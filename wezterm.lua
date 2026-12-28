@@ -48,7 +48,7 @@ config.window_background_opacity = TINT
 -- config.background = backdrop(0.7)
 config.prefer_egl = true
 config.font_size = 18.0
--- GlazeWM sizes the window; zooming the text mustn't fight it.
+-- MotionWM sizes the window; zooming the text mustn't fight it.
 config.adjust_window_size_when_changing_font_size = false
 config.scrollback_lines = 10000
 config.audible_bell = "Disabled"
@@ -140,7 +140,7 @@ config.keys = {
 config.color_scheme = "Cloud (terminal.sexy)"
 config.colors = {
 	background = "#0c0b0f", -- dark purple
-	-- The desktop's silver (the bar's --silver, GlazeWM's focused border).
+	-- The desktop's silver (the bar's ink).
 	cursor_border = "#d9d7df",
 	cursor_bg = "#d9d7df",
 	cursor_fg = "#0c0b0f",
