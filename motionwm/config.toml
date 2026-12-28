@@ -282,6 +282,7 @@ workspace = 5
 # MotionWM's own defaults on keys that AutoHotkey or an app needs.
 "Alt+T" = "unbind"
 "Alt+P" = "unbind"
+"Alt+X" = "unbind"
 "Alt+Shift+B" = "unbind"
 "Alt+Shift+T" = "unbind"
 "Alt+Minus" = "unbind"

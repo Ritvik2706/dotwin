@@ -147,6 +147,28 @@ copy_motionwm_config() {
     mv "$dest.new" "$dest"
 }
 
+is_running() {
+    tasklist.exe /FI "IMAGENAME eq $1" 2>/dev/null | grep -i "^$1" >/dev/null
+}
+
+# Copies the scripts, then restarts the running one if any of them changed. While
+# a game runs it isn't running, and it's not started here then. A script that
+# doesn't parse isn't started either: the old one keeps running.
+deploy_autohotkey() {
+    local dest="$WIN_USER/Documents/AutoHotkey" script='C:\Users\Ritvik\Documents\AutoHotkey\CapsEscSwap.ahk'
+    diff -rq -x '*.log' "$REPO_DIR/autohotkey" "$dest" >/dev/null 2>&1 && return 0
+    rm -rf "$dest/modules"   # so deleted modules don't linger
+    copy_dir "$REPO_DIR/autohotkey" "$dest"
+    if ! (cd "$dest" && "/mnt/c/Program Files/AutoHotkey/v2/AutoHotkey64.exe" /ErrorStdOut=UTF-8 /validate "$script"); then
+        echo "    the new script has an error, so the old one was left running"
+        return 0
+    fi
+    # Through PowerShell, so it isn't a child of this WSL session.
+    (cd "$dest" && powershell.exe -NoProfile -Command "
+        if (Get-CimInstance Win32_Process -Filter \"Name='AutoHotkey64.exe'\" | ? CommandLine -match 'CapsEscSwap\.ahk') {
+            Start-Process '$script'; '    script restarted' }" </dev/null)
+}
+
 deploy_motionwm() {
     local exe
     if ! exe="$("$REPO_DIR/motionwm/build.sh")"; then
@@ -176,14 +198,18 @@ deploy() {
     echo "=== Deploying configs to Windows ==="
 
     echo "  autohotkey"
-    rm -rf "$WIN_USER/Documents/AutoHotkey/modules"   # so deleted modules don't linger
-    copy_dir "$REPO_DIR/autohotkey" "$WIN_USER/Documents/AutoHotkey"
+    deploy_autohotkey
 
     # glazewm/ and zebar/ are retired (kept to go back to), so they aren't deployed.
     echo "  motionwm"
     mkdir -p "$WIN_ROAMING/MotionWM"
+    local motion_before motion_exe="$WIN_LOCAL/Programs/MotionWM/motionwm.exe"
+    motion_before="$(cat "$WIN_ROAMING/MotionWM/config.toml" 2>/dev/null)" || true
     copy_motionwm_config "$REPO_DIR/motionwm/config.toml" "$WIN_ROAMING/MotionWM/config.toml"
     deploy_motionwm
+    if [[ "$motion_before" != "$(cat "$WIN_ROAMING/MotionWM/config.toml")" ]] && is_running motionwm.exe; then
+        "$motion_exe" reload >/dev/null 2>&1 && echo "    reloaded" || echo "    couldn't reload; press Alt+Shift+C"
+    fi
 
     echo "  caelestia-win"
     mkdir -p "$WIN_ROAMING/caelestia-win"
