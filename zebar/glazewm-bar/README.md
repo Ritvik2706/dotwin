@@ -41,6 +41,7 @@ glazewm-bar/
         ├── monitorTree.js  keeps the window list current (the provider misses closes)
         ├── dwindle.js    Hyprland-style tiling: splits along the focused window's longer side
         ├── appIcons.js   real app icons for windows (useAppIcon)
+        ├── nowPlaying.js  current media session and its controls (media.ps1)
         ├── system.js     network and Bluetooth state for the start panel (bluetooth.ps1)
         ├── store.js      persistent key/value store (scripts/state.ps1)
         └── format.js     cx() class names, truncate()
@@ -62,7 +63,7 @@ glazewm-bar/
 | GPU temp | `Gpu.jsx` | Task Manager | | votive flame; `nvidia-smi` every 10 s, red at 80 °C; paused while GlazeWM is paused |
 | Weather | `Weather.jsx` | | | sits with the date |
 | Volume | `Volume.jsx` | mute | output device picker | scroll ±2% |
-| Brightness | `Brightness.jsx` | | | monitor brightness (DDC/CI) via `brightness.ahk` every 5 s; scroll ±5%; paused while GlazeWM is paused |
+| Brightness | `Brightness.jsx` | | | Twinkle Tray's monitor brightness via `brightness.ahk` every 5 s; scroll ±5%; paused while GlazeWM is paused |
 
 Every widget returns `null` when it has nothing to show, so `Bar.jsx` places them all
 unconditionally.
@@ -122,7 +123,7 @@ All of this lives in `lib/commands.js`:
 - `openUri('ms-settings:...')` and `launch(program)` start something without waiting for it.
 - `runScript('name', ...args)` runs `scripts/name.ps1`; `runTaskbarAhk(...)` and
   `runBrightnessAhk(...)` run `autohotkey/taskbar.ahk` and `autohotkey/brightness.ahk`, which
-  relay to the running `CapsEscSwap.ahk`. All go through Zebar's `shellExec`, which returns output.
+  relay to the running `CapsEscSwap.ahk` and to Twinkle Tray. All go through Zebar's `shellExec`, which returns output.
   The program plus its argument string must match a `shellCommands` privilege in
   `zpack.json`, and new privileges only apply after Zebar restarts (Alt+F7).
 - Before launching either `.ahk` bridge, check `isAhkRunning(systray)` (`lib/ahk.js`): it looks
@@ -136,6 +137,7 @@ All of this lives in `lib/commands.js`:
 | `audiodevice.ps1 set <id>` | `Volume.jsx` | sets the default playback device (IPolicyConfig COM) |
 | `endtask.ps1 <hwnd>` | `OpenApps.jsx` | kills the process owning a window |
 | `windowvisible.ps1 <hwnd>` | `lib/glazewm.js` | whether a window closed on a hidden workspace is really gone from view |
+| `media.ps1 watch\|toggle\|next\|previous` | `lib/nowPlaying.js` | now playing, one JSON line per change from a process that stays running, and its controls. Zebar's own `media` provider corrupts `zebar.exe`'s heap (`0xc0000374` in ntdll) and crashes the bar, so don't use it. `watch` quits when Zebar exits or a newer copy starts (`%APPDATA%\zebar\ritvik-bar-media.pid`) |
 | `state.ps1 get\|set <base64>` | `lib/store.js` | persistent JSON at `%APPDATA%\zebar\ritvik-bar-state.json`, because WebView2 localStorage is corrupted whenever Zebar exits |
 
 ## Build and deploy

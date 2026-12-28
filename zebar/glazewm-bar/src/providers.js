@@ -18,7 +18,7 @@ const providers = zebar.createProviderGroup({
     host: { type: 'host' },
     systray: { type: 'systray' },
     audio: { type: 'audio' },
-    media: { type: 'media' },
+    // No `media`: it crashes Zebar (lib/nowPlaying.js).
     network: { type: 'network', refreshInterval: 15_000 },
 });
 

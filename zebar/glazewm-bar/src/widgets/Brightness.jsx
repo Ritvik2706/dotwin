@@ -6,13 +6,13 @@ import Glyph from '../ui/Glyph.jsx';
 import './Brightness.css';
 
 /**
- * Monitor brightness (DDC/CI), owned by CapsEscSwap.ahk: Alt + volume knob
- * changes it there, and this polls the cached level through brightness.ahk
+ * Monitor brightness (DDC/CI), owned by Twinkle Tray: Alt + volume knob is a
+ * hotkey in its settings, and this polls its level through brightness.ahk
  * (one short AutoHotkey process, no PowerShell, no monitor I/O per poll).
- * Scroll: ±5% (the step is set in CapsEscSwap.ahk). Hidden when no monitor
- * answers DDC/CI or the AutoHotkey script isn't running.
+ * Scroll: ±5% (the step is set in brightness.ahk). Hidden when
+ * Twinkle Tray isn't running or has no monitor, or the AutoHotkey script is gone.
  * Every poll starts a process, so it polls every 5 s (scrolling here updates
- * at once; the knob's OSD shows the level immediately), not at all while GlazeWM
+ * at once; Twinkle Tray's overlay shows the level immediately), not at all while GlazeWM
  * is paused, and never while the script isn't running (lib/ahk.js).
  */
 const POLL_MS = 5_000;

@@ -1,5 +1,6 @@
 import React from 'react';
 import { truncate } from '../lib/format.js';
+import { controlMedia, useNowPlaying } from '../lib/nowPlaying.js';
 import './Media.css';
 
 /**
@@ -8,9 +9,9 @@ import './Media.css';
  */
 const MAX_LABEL = 32;
 
-export default function Media({ media }) {
-    const session = media?.currentSession;
-    if (!session || !session.title) return null;
+export default function Media() {
+    const session = useNowPlaying();
+    if (!session?.title) return null;
 
     const label = session.artist ? `${session.title} — ${session.artist}` : session.title;
 
@@ -20,12 +21,12 @@ export default function Media({ media }) {
             <span className="media-label" title={label}>{truncate(label, MAX_LABEL)}</span>
             <div className="media-controls">
                 <button className="clean-button nf nf-md-skip_previous" title="Previous"
-                        onClick={() => media.previous()}></button>
+                        onClick={() => controlMedia('previous')}></button>
                 <button className={`clean-button nf ${session.isPlaying ? 'nf-md-pause' : 'nf-md-play'}`}
                         title={session.isPlaying ? 'Pause' : 'Play'}
-                        onClick={() => media.togglePlayPause()}></button>
+                        onClick={() => controlMedia('toggle')}></button>
                 <button className="clean-button nf nf-md-skip_next" title="Next"
-                        onClick={() => media.next()}></button>
+                        onClick={() => controlMedia('next')}></button>
             </div>
         </div>
     );

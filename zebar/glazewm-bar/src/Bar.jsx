@@ -25,7 +25,7 @@ import Brightness from './widgets/Brightness.jsx';
  * To add a widget: create widgets/Foo.jsx (+ Foo.css), then place it here.
  */
 export default function Bar() {
-    const { glazewm, host, date, media, systray, memory, cpu, weather, network, audio } = useProviders();
+    const { glazewm, host, date, systray, memory, cpu, weather, network, audio } = useProviders();
     // For the start panel's System row.
     const bluetooth = useBluetooth(glazewm);
 
@@ -43,7 +43,7 @@ export default function Bar() {
             {/* Media and the clock are centred together as one group; with nothing
                 playing it's the clock alone, dead centre. */}
             <div className="bar-center">
-                <Media media={media}/>
+                <Media/>
                 <Island className="clock-island">
                     <Clock date={date}/>
                 </Island>

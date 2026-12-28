@@ -13,7 +13,7 @@ export const SCRIPTS_DIR = `${PACK_DIR}\\scripts`;
 // hide/show the Windows taskbar and to focus windows while GlazeWM is paused.
 export const AUTOHOTKEY_EXE = 'C:\\Program Files\\AutoHotkey\\v2\\AutoHotkey64.exe';
 export const TASKBAR_AHK = 'C:\\Users\\Ritvik\\Documents\\AutoHotkey\\taskbar.ahk';
-// Same idea for monitor brightness over DDC/CI (dotwin: autohotkey/brightness.ahk).
+// Bridge to Twinkle Tray for monitor brightness (dotwin: autohotkey/brightness.ahk).
 export const BRIGHTNESS_AHK = 'C:\\Users\\Ritvik\\Documents\\AutoHotkey\\brightness.ahk';
 
 // NVIDIA's own tray icon runs elevated, so Zebar can't pick it up; the tray

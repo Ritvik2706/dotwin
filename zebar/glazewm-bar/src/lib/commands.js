@@ -40,10 +40,23 @@ export function openTaskManager() {
  * Privilege: an argsRegex ending in `<name>\.ps1 <args>$`.
  */
 export function runScript(name, ...args) {
-    return shellExec('powershell', [
+    return shellExec('powershell', scriptArgs(name, args));
+}
+
+/**
+ * Start scripts/<name>.ps1 and leave it running; resolves to Zebar's process
+ * object (onStdout gets one line at a time, onExit). Zebar 3.3.1 can't kill it and
+ * doesn't stop it with the bar, so the script must know when to quit.
+ */
+export function spawnScript(name, ...args) {
+    return shellSpawn('powershell', scriptArgs(name, args));
+}
+
+function scriptArgs(name, args) {
+    return [
         '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
         '-File', `${SCRIPTS_DIR}\\${name}.ps1`, ...args.map(String),
-    ]);
+    ];
 }
 
 /** Run scripts/<name>.ps1 and parse its stdout as JSON. */
@@ -63,7 +76,7 @@ export function runTaskbarAhk(...args) {
 }
 
 /**
- * Monitor brightness through brightness.ahk -> CapsEscSwap.ahk (DDC/CI).
+ * Monitor brightness through brightness.ahk -> Twinkle Tray (DDC/CI).
  * action 'get' | 'up' | 'down'; resolves to { available, level }.
  */
 export async function runBrightnessAhk(action) {

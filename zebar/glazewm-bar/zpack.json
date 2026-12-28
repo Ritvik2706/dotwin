@@ -47,6 +47,10 @@
           },
           {
             "program": "powershell",
+            "argsRegex": "media\\.ps1 (watch|toggle|next|previous)$"
+          },
+          {
+            "program": "powershell",
             "argsRegex": "state\\.ps1 (get|set [A-Za-z0-9+/=]+)$"
           },
           {

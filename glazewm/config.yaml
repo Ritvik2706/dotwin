@@ -89,7 +89,11 @@ workspaces:
     bind_to_monitor: 1
 
 window_rules:
+  # Placement rules run on "manage" only. GlazeWM's default also re-runs them on
+  # every title change, and a browser's title is its active tab's: each tab switch
+  # or "(3) Inbox" update pulled you back to the browser's workspace.
   - commands: ["move --workspace 1", "focus --workspace 1"]
+    on: ["manage"]
     match:
       - window_title: { regex: "(?i) - Helium$" }
         window_process: { equals: "chrome" }
@@ -98,10 +102,12 @@ window_rules:
         window_class: { equals: "MozillaWindowClass" }
 
   - commands: ["move --workspace 2", "focus --workspace 2"]
+    on: ["manage"]
     match:
       - window_process: { equals: "wezterm-gui" }
 
   - commands: ["move --workspace 3", "focus --workspace 3"]
+    on: ["manage"]
     match:
       - window_process: { equals: "sioyek" }
       - window_process: { equals: "SumatraPDF" }
@@ -114,12 +120,14 @@ window_rules:
         window_class: { equals: "PPTFrameClass" }
 
   - commands: ["move --workspace 4", "focus --workspace 4"]
+    on: ["manage"]
     match:
       - window_process: { equals: "mpv" }
 
   # qBittorrent lives in the tray: reopening it just shows its window, which
   # landed on workspace 5 unseen without the focus.
   - commands: ["move --workspace 5", "focus --workspace 5"]
+    on: ["manage"]
     match:
       - window_process: { equals: "obs64" }
       - window_process: { equals: "qbittorrent" }
@@ -136,6 +144,7 @@ window_rules:
 
   # Can start with Windows, so it goes home without pulling focus along.
   - commands: ["move --workspace 4"]
+    on: ["manage"]
     match:
       - window_process: { equals: "Spotify" }
 
@@ -184,7 +193,6 @@ window_rules:
         window_process: { not_regex: "(?i)^(zen|chrome|msedge|firefox|brave|opera|vivaldi|discord|spotify|explorer|wezterm-gui|obs64|sumatrapdf|sioyek|mpv|code|notepad|obsidian)$" }
       - window_process: { equals: "EADesktop" }
       - window_process: { equals: "EALauncher" }
-      - window_process: { equals: "EpicGamesLauncher" }
       - window_process: { equals: "steam" }
       - window_process: { equals: "steamwebhelper" }
       - window_process: { equals: "UbisoftConnect" }
@@ -194,6 +202,13 @@ window_rules:
       - window_process: { equals: "XboxApp" }
       - window_process: { equals: "itch" }
       - window_process: { regex: "(?i)^Amazon Games" }
+
+  # The Epic launcher (a Tauri window since its 2026 redesign) floats too, but
+  # shown on top: unpinned, it drops behind the tiled windows and clicking it
+  # doesn't raise it again.
+  - commands: ["set-floating --shown-on-top --centered"]
+    match:
+      - window_process: { equals: "EpicGamesLauncher" }
 
   # Game Bar is an overlay over whatever's in front, so it stays out of GlazeWM.
   - commands: ["ignore"]
@@ -223,18 +238,21 @@ window_rules:
       # Engine window classes, except launchers built on them (Steam's window is
       # SDL_app, Epic's is UnrealWindow): those float (rule above). Same list as
       # notGames in autohotkey/modules/AntiCheatGames.ahk. KovaaK's is an Unreal
-      # game but stays managed (rule below).
+      # game but stays managed (rule below), like GTA V.
       - window_class: { regex: "SDL_app|UnityWndClass|UnrealWindow" }
         window_process: { not_regex: "(?i)^(steam|steamwebhelper|EpicGamesLauncher|FPSAimTrainer.*)$" }
 
-  # KovaaK's (its window belongs to FPSAimTrainer-Win64-Shipping) runs alongside
-  # GlazeWM, so it's managed rather than ignored: an ignored window shows on every
-  # workspace, a managed one belongs to its workspace and hides with it. Its
-  # borderless fullscreen becomes GlazeWM's fullscreen, which covers the bar and
-  # stays above the tiled windows. Alt bindings still work while it's focused.
+  # KovaaK's (its window belongs to FPSAimTrainer-Win64-Shipping) and GTA V
+  # (GTA5 Legacy, GTA5_Enhanced) run alongside GlazeWM, so they're managed rather
+  # than ignored: an ignored window shows on every workspace, a managed one
+  # belongs to the workspace it opened on and hides with it. Their borderless
+  # fullscreen becomes GlazeWM's fullscreen, which covers the bar and stays above
+  # the tiled windows. Alt bindings still work while one is focused. Both are in
+  # notGames (AntiCheatGames.ahk), so the desktop doesn't quit for them.
   - commands: ["set-fullscreen"]
     match:
       - window_process: { regex: "(?i)^FPSAimTrainer" }
+      - window_process: { regex: "(?i)^GTA5" }
 
 binding_modes:
   - name: "resize"
@@ -293,6 +311,9 @@ keybindings:
     bindings: ["alt+t"]
   - commands: ["toggle-floating --centered"]
     bindings: ["alt+space", "alt+shift+space"]
+  # Floats above the tiled windows, e.g. a video while working.
+  - commands: ["toggle-floating --shown-on-top --centered"]
+    bindings: ["alt+shift+t"]
   - commands: ["wm-cycle-focus"]
     bindings: ["alt+ctrl+space"]
   - commands: ["toggle-tiling"]
