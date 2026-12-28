@@ -1,0 +1,56 @@
+Kill #,Timestamp,Bot,Weapon,TTK,Shots,Hits,Accuracy,Damage Done,Damage Possible,Efficiency,Cheated,OverShots
+1,23:42:24.985,air1_close_long,Track Master 100,11.239000s,1125,800,0.711111,800.000000,1125.000000,0.711111,0,25
+2,23:42:39.105,air1_far_long,Track Master 100,13.865001s,1276,800,0.626959,800.000000,1276.000000,0.626959,0,24
+3,23:42:57.071,air_close_short,Track Master 100,16.716002s,1652,800,0.484262,800.000000,1652.000000,0.484262,0,22
+4,23:43:15.320,air1_far_short,Track Master 100,16.706001s,1672,800,0.478469,800.000000,1672.000000,0.478469,0,25
+5,23:43:32.547,air1F_close_long,Track Master 100,16.964001s,1518,800,0.527009,800.000000,1518.000000,0.527009,0,26
+6,23:43:48.967,air1F_far_long,Track Master 100,14.848001s,1486,800,0.538358,800.000000,1486.000000,0.538358,0,25
+7,23:44:14.009,air1F_close_short,Track Master 100,24.788002s,2233,800,0.358262,800.000000,2233.000000,0.358262,0,24
+8,23:44:37.064,air1F_far_short,Track Master 100,21.564001s,2158,800,0.370714,800.000000,2158.000000,0.370714,0,0
+
+Weapon,Shots,Hits,Damage Done,Damage Possible,,Sens Scale,Horiz Sens,Vert Sens,FOV,Hide Gun,Crosshair,Crosshair Scale,Crosshair Color,ADS Sens,ADS Zoom Scale,Avg Target Scale,Avg Time Dilation
+Track Master 100,13120,6400,6400.0,13120.0,
+
+Kills:,8
+Deaths:,0
+Fight Time:,136.690002
+Time Remaining:,0.0
+Avg TTK:,17.945938
+Damage Done:,6400.0
+Total Overshots:,171
+Damage Taken:,0.0
+Hit Count:,6400
+Miss Count:,6720
+Midairs:,0
+Midaired:,0
+Directs:,0
+Directed:,0
+Reloads:,0
+Distance Traveled:,0.0
+MBS Points:,0.0
+Score:,856.417908
+Scenario:,Air CELESTIAL No UFO Easier
+Hash:,21ea3a595f5dd0cf39182884bddd5b70
+Game Version:,3.9.15.2026-11-23-20-56-55-4b9d6d3f7e31
+Challenge Start:,23:42:13.479
+Pause Count:,0
+Pause Duration:,0
+Avg Target Scale:,1.0
+Avg Time Dilation:,1.0
+
+Input Lag:,0
+Max FPS (config):,180.0
+Sens Scale:,cm/360
+Sens Increment:,0.388775
+Horiz Sens:,42.0
+Vert Sens:,42.0
+DPI:,800
+FOV:,107.0
+FOVScale:,Overwatch
+Hide Gun:,false
+Crosshair:,OPDot.png
+Crosshair Scale:,1.0
+Crosshair Color:,000000FF
+Resolution:,1920x1080
+Avg FPS:,180.389008
+Resolution Scale:,100.0

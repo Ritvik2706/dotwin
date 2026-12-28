@@ -1,0 +1,51 @@
+{
+	"playlistName": "Inovha REACTIVITY",
+	"playlistId": 497506,
+	"authorSteamId": "76561198009704694",
+	"authorName": "inovha",
+	"scenarioList": [
+		{
+			"scenario_name": "inovaTrack bo7",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "Peepo CFSI Blink",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "inovaTrack WZ",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "Peepo CFSI",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "Prediction Cancelling - Close I Thin",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "Peepo CFSI OW",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "inovaTrack",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "Peepo MFSI",
+			"play_Count": 1
+		},
+		{
+			"scenario_name": "inovaTrack MW4",
+			"play_Count": 1
+		}
+	],
+	"description": "put on shuffle\r\n",
+	"hasOfflineScenarios": false,
+	"hasEdited": false,
+	"shareCode": "KovaaKsTrackingCamouflagedBait",
+	"version": 31,
+	"updated": 1792091072,
+	"isPrivate": false
+}

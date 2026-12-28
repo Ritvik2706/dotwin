@@ -1,0 +1,54 @@
+Kill #,Timestamp,Bot,Weapon,TTK,Shots,Hits,Accuracy,Damage Done,Damage Possible,Efficiency,Cheated,OverShots
+1,23:57:41.859,air_close_short,Track Master 100,11.847000s,1186,800,0.674536,800.000000,1186.000000,0.674536,0,0
+2,23:57:54.093,air1_far_long,Track Master 100,12.226001s,1109,800,0.721371,800.000000,1109.000000,0.721371,0,0
+3,23:58:10.850,air1F_close_short 7,Track Master 100,16.749001s,1550,800,0.516129,800.000000,1550.000000,0.516129,0,0
+4,23:58:24.633,air1_far_short,Track Master 100,13.775001s,1279,800,0.625489,800.000000,1279.000000,0.625489,0,0
+5,23:58:39.669,air1F_close_long,Track Master 100,15.027000s,1354,800,0.590842,800.000000,1354.000000,0.590842,0,0
+6,23:58:55.065,air1F_far_short,Track Master 100,15.387001s,1437,800,0.556715,800.000000,1437.000000,0.556715,0,0
+
+Weapon,Shots,Hits,Damage Done,Damage Possible,,Sens Scale,Horiz Sens,Vert Sens,FOV,Hide Gun,Crosshair,Crosshair Scale,Crosshair Color,ADS Sens,ADS Zoom Scale,Avg Target Scale,Avg Time Dilation
+Track Master 100,7915,4800,4800.0,7915.0,
+
+Kills:,6
+Deaths:,0
+Fight Time:,85.011002
+Time Remaining:,0.0
+Avg TTK:,14.185023
+Damage Done:,4800.0
+Total Overshots:,0
+Damage Taken:,0.0
+Hit Count:,4800
+Miss Count:,3115
+Midairs:,0
+Midaired:,0
+Directs:,0
+Directed:,0
+Reloads:,0
+Distance Traveled:,0.0
+MBS Points:,0.0
+Score:,914.865723
+Scenario:,Air Spectral Easy 85%
+Hash:,5ec5213363d0820daa696f0904ac1be4
+Game Version:,3.9.15.2026-11-23-20-56-55-4b9d6d3f7e31
+Challenge Start:,23:57:29.941
+Pause Count:,0
+Pause Duration:,0
+Avg Target Scale:,1.0
+Avg Time Dilation:,1.0
+
+Input Lag:,0
+Max FPS (config):,111.0
+Sens Scale:,cm/360
+Sens Increment:,0.388775
+Horiz Sens:,42.0
+Vert Sens:,42.0
+DPI:,800
+FOV:,107.0
+FOVScale:,Overwatch
+Hide Gun:,false
+Crosshair:,OPDot.png
+Crosshair Scale:,1.0
+Crosshair Color:,000000FF
+Resolution:,1920x1080
+Avg FPS:,111.408585
+Resolution Scale:,100.0
