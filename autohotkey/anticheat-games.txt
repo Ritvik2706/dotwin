@@ -91,3 +91,8 @@ Overwatch.exe
 
 # Krunker (Steam client)
 Official Krunker.io Client.exe
+
+# No anti-cheat, but IsGameWindow misses it (own window class, not in steamapps),
+# and the CapsLock/Esc swap would turn its Focus key (CapsLock) into Esc.
+vodka-continued.exe                      # GTA VI through Vodka Continued (C:\Games\VODKA); not vodka-continued-launcher.exe
+vodka-native.exe                         # its experimental native renderer

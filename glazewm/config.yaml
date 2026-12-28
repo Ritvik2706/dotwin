@@ -57,34 +57,36 @@ window_behavior:
 # Like niri's fixed homes: 1 browser, 2 terminal, 3 docs, 4 media, 5 tools. Apps
 # open on theirs (window_rules) and stay where you move them. keep_alive only
 # keeps one once it's been opened; GlazeWM doesn't create them all at startup.
+# A monitor opens on the first workspace bound to it, so 1-6 must be on monitor 0,
+# the only one there is with a single monitor. 7-0 go to a second one.
 workspaces:
   - name: "1"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
     keep_alive: true
   - name: "2"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
     keep_alive: true
   - name: "3"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
     keep_alive: true
   - name: "4"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
     keep_alive: true
   - name: "5"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
     keep_alive: true
   - name: "6"
-    bind_to_monitor: 1
+    bind_to_monitor: 0
   - name: "7"
-    bind_to_monitor: 0
+    bind_to_monitor: 1
   - name: "8"
-    bind_to_monitor: 0
+    bind_to_monitor: 1
   - name: "9"
-    bind_to_monitor: 0
+    bind_to_monitor: 1
   # "0" would read as no number in the bar's workspace split.
   - name: "10"
     display_name: "0"
-    bind_to_monitor: 0
+    bind_to_monitor: 1
 
 window_rules:
   - commands: ["move --workspace 1", "focus --workspace 1"]
@@ -99,13 +101,10 @@ window_rules:
     match:
       - window_process: { equals: "wezterm-gui" }
 
-  - commands: ["move --workspace 7", "focus --workspace 7"]
-    match:
-      - window_process: { equals: "SumatraPDF" }
-
   - commands: ["move --workspace 3", "focus --workspace 3"]
     match:
       - window_process: { equals: "sioyek" }
+      - window_process: { equals: "SumatraPDF" }
       - window_process: { equals: "Obsidian" }
       - window_process: { equals: "WINWORD" }
         window_class: { equals: "OpusApp" }
