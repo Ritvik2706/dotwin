@@ -26,7 +26,10 @@ Where things are in the source:
 | The Control Center (no brightness: that's Twinkle Tray's) | `render/draw/panels/control.rs` |
 | The background apps' panel | `render/draw/panels.rs`: `TRAY_*`, `PopoutKind::TrayOverflow` |
 | The cover of what's playing, re-read after a track change since browsers send it late | `services/media.rs`: `Cover` |
-| The clock, date and volume, in Inter Semibold, the nearest to San Francisco (`assets/fonts/Inter.ttf` holds only their characters) | `render/draw/numerals.rs` |
+| The typeface, Inter, the nearest to San Francisco: `InterText-*.ttf` for text, `Inter.ttf` ("Inter Display") for the clock and large numbers, `InterDigits.ttf` for numbers that count (digits of one width). The last two hold only the characters they need | `render/fonts.rs`, `render/draw/numerals.rs` |
+| The waveform's colour, from the cover | `render/draw.rs`: `cover_accent` |
+| The rings, orange from 90% | `render/draw.rs`: `draw_m3_segmented_arc`; `island.rs`: `NEARLY_FULL` |
+| What opens grows from 92% to full size with the pill; the clock stays away until the pill is nearly closed | `render/compositor.rs`: `set_panel_bounds`; `main.rs`: `face_opacity` |
 | Sizes per panel, hover and closing | `main.rs`: `island_target`, `drop_target`, `compute_island_spec`, `check_timers` |
 | The outline, its hairline and the clips | `caelestia-core/src/geometry.rs`, `render/compositor.rs` |
 | The black palette | `caelestia-core/src/color.rs`: `black()` |
