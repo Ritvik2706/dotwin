@@ -25,9 +25,35 @@ config.term = "xterm-256color" -- Set the terminal type
 config.font = wezterm.font("JetBrains Mono")
 
 config.cell_width = 0.9
-config.window_background_opacity = 0.9
+-- The live wallpaper shows through the terminal, darkened by this much (1 is
+-- solid; a bright wallpaper needs 0.85 for grey text, a dark one 0.8). For a softly blurred still of it instead, call `backdrop(0.7)` below:
+-- frame-rust/blur.py makes that picture. Windows' own blur has one, very strong,
+-- setting and vanishes while MotionWM slides the window.
+local TINT = 0.85
+local function backdrop(tint)
+	return {
+		{
+			source = { File = wezterm.home_dir .. "\\Pictures\\Wallpapers\\terminal-blur.png" },
+			width = "Cover",
+			height = "Cover",
+			horizontal_align = "Center",
+			vertical_align = "Middle",
+			repeat_x = "NoRepeat",
+			repeat_y = "NoRepeat",
+		},
+		{ source = { Color = "#0c0b0f" }, width = "100%", height = "100%", opacity = tint },
+	}
+end
+config.window_background_opacity = TINT
+-- config.background = backdrop(0.7)
 config.prefer_egl = true
 config.font_size = 18.0
+-- GlazeWM sizes the window; zooming the text mustn't fight it.
+config.adjust_window_size_when_changing_font_size = false
+config.scrollback_lines = 10000
+config.audible_bell = "Disabled"
+-- The pane that isn't focused fades back a little.
+config.inactive_pane_hsb = { saturation = 0.8, brightness = 0.6 }
 
 -- Room between the text and the window border (pixels).
 config.window_padding = {
@@ -103,11 +129,8 @@ config.keys = {
 		mods = "CTRL|ALT",
 		action = wezterm.action_callback(function(window, _)
 			local overrides = window:get_config_overrides() or {}
-			if overrides.window_background_opacity == 1.0 then
-				overrides.window_background_opacity = 0.9
-			else
-				overrides.window_background_opacity = 1.0
-			end
+			-- Solid, and back.
+			overrides.window_background_opacity = not overrides.window_background_opacity and 1.0 or nil
 			window:set_config_overrides(overrides)
 		end),
 	},
@@ -117,14 +140,16 @@ config.keys = {
 config.color_scheme = "Cloud (terminal.sexy)"
 config.colors = {
 	background = "#0c0b0f", -- dark purple
-	cursor_border = "#bea3c7",
-	cursor_bg = "#bea3c7",
+	-- The desktop's silver (the bar's --silver, GlazeWM's focused border).
+	cursor_border = "#d9d7df",
+	cursor_bg = "#d9d7df",
+	cursor_fg = "#0c0b0f",
 
 	tab_bar = {
 		background = "#0c0b0f",
 		active_tab = {
 			bg_color = "#0c0b0f",
-			fg_color = "#bea3c7",
+			fg_color = "#d9d7df",
 			intensity = "Normal",
 			underline = "None",
 			italic = false,
@@ -132,7 +157,7 @@ config.colors = {
 		},
 		inactive_tab = {
 			bg_color = "#0c0b0f",
-			fg_color = "#f8f2f5",
+			fg_color = "#76747e",
 			intensity = "Normal",
 			underline = "None",
 			italic = false,

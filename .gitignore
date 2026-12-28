@@ -11,3 +11,10 @@ mpv/cache/
 # Zebar bar build (deploy.sh rebuilds it)
 zebar/glazewm-bar/node_modules/
 zebar/glazewm-bar/dist/
+
+# Wallpapers: other people's work, and 400 MB that git would keep for good. The
+# videos are from moewalls.com. Only our own loop is tracked.
+frame-rust/*.mp4
+!frame-rust/reliquary-loop.mp4
+frame-rust/sunset-cat.png
+frame-rust/terminal-blur.png
