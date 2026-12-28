@@ -2,10 +2,6 @@
 ; Used by more than one module. Everything else lives in the module
 ; that owns it.
 
-GLAZE_EXE := "C:\Program Files\glzr.io\GlazeWM\glazewm.exe"
-GLAZE_CLI := "C:\Program Files\glzr.io\GlazeWM\cli\glazewm.exe"
-ZEBAR_EXE := "C:\Program Files\glzr.io\Zebar\zebar.exe"
-
 WM_DISPLAYCHANGE  := 0x7E
 WM_TASKBARCREATED := DllCall("RegisterWindowMessage", "Str", "TaskbarCreated", "UInt")  ; Explorer restarted
 

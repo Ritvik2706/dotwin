@@ -1,0 +1,889 @@
+diff --git a/build.rs b/build.rs
+index 97913a0..187560a 100644
+--- a/build.rs
++++ b/build.rs
+@@ -141,7 +141,12 @@ mod shader {
+ 
+ #[cfg(not(windows))]
+ mod shader {
+-    pub fn compile(_: &[u8], _: &str, _: &str, _: &str) -> Result<Vec<u8>, String> {
+-        Err("the shader compiler only exists on Windows".to_owned())
++    /// Reads what dotwin's shaders.ps1 has compiled on Windows.
++    pub fn compile(_: &[u8], name: &str, entry: &str, _: &str) -> Result<Vec<u8>, String> {
++        println!("cargo:rerun-if-env-changed=MOTIONWM_SHADERS");
++        let dir = std::env::var("MOTIONWM_SHADERS")
++            .map_err(|_| "the shader compiler only exists on Windows".to_owned())?;
++        let stem = name.rsplit('/').next().unwrap_or(name).trim_end_matches(".hlsl");
++        std::fs::read(format!("{dir}/{stem}.{entry}.cso")).map_err(|e| e.to_string())
+     }
+ }
+diff --git a/desktop/ui/Bars.cs b/desktop/ui/Bars.cs
+index a06041b..439d95c 100644
+--- a/desktop/ui/Bars.cs
++++ b/desktop/ui/Bars.cs
+@@ -2,6 +2,8 @@ using System;
+ using System.Collections.Generic;
+ using System.Diagnostics;
+ using System.Drawing;
++using System.Drawing.Drawing2D;
++using System.Drawing.Imaging;
+ using System.IO;
+ using System.Linq;
+ using System.Net;
+@@ -33,6 +35,7 @@ namespace MotionWM.Desktop
+             public int borderWidth { get; set; }
+             public string focusedBorder { get; set; }
+             public string unfocusedBorder { get; set; }
++            public bool roundedCorners { get; set; }
+         }
+         sealed class Snapshot { public Monitor[] monitors { get; set; } }
+         sealed class Monitor
+@@ -286,9 +289,11 @@ namespace MotionWM.Desktop
+                                 new Rectangle(w.x, w.y - w.stackBarHeight, w.width, w.stackBarHeight), color, 0, items);
+                             usedTabs.Add(h);
+                         }
+-                        if (border > 0 && w.width > 2 * border && w.height > 2 * border)
++                        // The others keep the thin line that Windows draws.
++                        if (border > 0 && w.hasFocus && w.width > 2 * border && w.height > 2 * border)
+                         {
+-                            Surface(frames, h, false).Place(h, new Rectangle(w.x, w.y, w.width, w.height), color, border, null);
++                            Surface(frames, h, false).Ring(h, new Rectangle(w.x, w.y, w.width, w.height), color, border,
++                                theme.roundedCorners ? (float)(8 * monitor.scaleFactor) : 0);
+                             usedFrames.Add(h);
+                         }
+                     }
+@@ -304,7 +309,14 @@ namespace MotionWM.Desktop
+         {
+             sealed class OwnerHandle : IWin32Window { public IntPtr Handle { get; set; } }
+             [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr hwnd);
+-            [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr hwnd, uint key, byte alpha, uint flags);
++            [DllImport("user32.dll")] static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr screen, ref Point at,
++                ref Size size, IntPtr source, ref Point from, int key, ref Blend blend, int flags);
++            [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
++            [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
++            [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr item);
++            [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr item);
++            [StructLayout(LayoutKind.Sequential, Pack = 1)]
++            struct Blend { public byte Op, Flags, Alpha, Format; }
+             readonly bool bar;
+             readonly Action<string> focus;
+             Window[] items;
+@@ -326,13 +338,6 @@ namespace MotionWM.Desktop
+ 
+             protected override bool ShowWithoutActivation { get { return true; } }
+ 
+-            protected override void OnHandleCreated(EventArgs e)
+-            {
+-                base.OnHandleCreated(e);
+-                // Layered windows stay invisible until their opacity is initialized.
+-                if (!bar) SetLayeredWindowAttributes(Handle, 0, 255, 2);
+-            }
+-
+             protected override CreateParams CreateParams
+             {
+                 get
+@@ -365,6 +370,61 @@ namespace MotionWM.Desktop
+                 return true;
+             }
+ 
++            // A smooth ring inside the edges of a window. It is drawn once per size and color.
++            internal void Ring(IntPtr h, Rectangle bounds, Color color, int border, float radius)
++            {
++                bool redraw = !Visible || Size != bounds.Size || accent != color || borderWidth != border;
++                if (!redraw && Location == bounds.Location) return;
++                if (Bounds != bounds) Bounds = bounds;
++                accent = color;
++                borderWidth = border;
++                // Showing it makes a new window, and a picture drawn before that is lost.
++                if (!Visible) Show(new OwnerHandle { Handle = h });
++                if (redraw) DrawRing(radius);
++            }
++
++            void DrawRing(float radius)
++            {
++                using (var picture = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb))
++                {
++                    using (var g = Graphics.FromImage(picture))
++                    using (var path = new GraphicsPath())
++                    using (var pen = new Pen(accent, borderWidth))
++                    {
++                        // The pen runs along the middle of the line.
++                        float half = borderWidth / 2f, d = 2 * Math.Max(0, radius - half);
++                        var r = new RectangleF(half, half, Width - borderWidth, Height - borderWidth);
++                        if (d > 0)
++                        {
++                            path.AddArc(r.Left, r.Top, d, d, 180, 90);
++                            path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
++                            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
++                            path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
++                            path.CloseFigure();
++                        }
++                        else path.AddRectangle(r);
++                        g.SmoothingMode = SmoothingMode.AntiAlias;
++                        g.PixelOffsetMode = PixelOffsetMode.Half;
++                        g.DrawPath(pen, path);
++                    }
++                    IntPtr dc = CreateCompatibleDC(IntPtr.Zero), bits = picture.GetHbitmap(Color.FromArgb(0));
++                    IntPtr old = SelectObject(dc, bits);
++                    try
++                    {
++                        Point at = Location, from = Point.Empty;
++                        var size = Size;
++                        var blend = new Blend { Alpha = 255, Format = 1 }; // AC_SRC_ALPHA
++                        UpdateLayeredWindow(Handle, IntPtr.Zero, ref at, ref size, dc, ref from, 0, ref blend, 2);
++                    }
++                    finally
++                    {
++                        SelectObject(dc, old);
++                        DeleteObject(bits);
++                        DeleteDC(dc);
++                    }
++                }
++            }
++
+             internal void Place(IntPtr h, Rectangle bounds, Color color, int border, Window[] members)
+             {
+                 if (Visible && Bounds == bounds && accent == color && borderWidth == border && SameItems(members))
+@@ -374,14 +434,8 @@ namespace MotionWM.Desktop
+                 accent = color;
+                 items = members;
+                 borderWidth = border;
+-                BackColor = bar ? Color.FromArgb(15, 23, 42) : accent;
+-                if (reshape && !bar)
+-                {
+-                    var ring = new Region(ClientRectangle);
+-                    ring.Exclude(Rectangle.Inflate(ClientRectangle, -border, -border));
+-                    Region = ring;
+-                }
+-                if (bar && (reshape || tabFont == null))
++                BackColor = Color.FromArgb(15, 23, 42);
++                if (reshape || tabFont == null)
+                 {
+                     if (tabFont != null) tabFont.Dispose();
+                     tabFont = new Font("Segoe UI Semibold", Math.Max(8, Height * .47f), GraphicsUnit.Pixel);
+diff --git a/src/compat_ws.rs b/src/compat_ws.rs
+index 0cf54a6..6eb3318 100644
+--- a/src/compat_ws.rs
++++ b/src/compat_ws.rs
+@@ -605,7 +605,7 @@ impl CompatWsServer {
+ 
+     pub fn set_appearance(&self, a: &crate::config::AppearanceSection) {
+         if let Ok(mut value) = self.hub.appearance.write() {
+-            *value = json!({"stackTabs":a.stack_tabs,"borderWidth":a.border_width,"focusedBorder":a.focused_border_hex,"unfocusedBorder":a.unfocused_border_hex});
++            *value = json!({"stackTabs":a.stack_tabs,"borderWidth":a.border_width,"focusedBorder":a.focused_border_hex,"unfocusedBorder":a.unfocused_border_hex,"roundedCorners":a.rounded_corners});
+         }
+     }
+     pub fn update_snapshot(&self, snapshot: BarStateSnapshot) {
+diff --git a/src/config.rs b/src/config.rs
+index 0afd39a..cdcb444 100644
+--- a/src/config.rs
++++ b/src/config.rs
+@@ -759,6 +759,14 @@ impl MotionConfig {
+                 )));
+             }
+         }
++        for rule in &self.rules {
++            if rule.width.is_some_and(|w| !(10..=100).contains(&w)) {
++                return Err(ConfigError::Validation(format!(
++                    "width must be 10..100 in {}",
++                    rule.name
++                )));
++            }
++        }
+         // Validate every user rule cleanly before accepting config swap.
+         Ok((self.build_rule_engine()?, bindings))
+     }
+diff --git a/src/controller.rs b/src/controller.rs
+index 6ba39ba..38efbef 100644
+--- a/src/controller.rs
++++ b/src/controller.rs
+@@ -623,11 +623,7 @@ impl<B: PlatformBackend> Controller<B> {
+             Vec::new()
+         } else if let Some(slide) = slide {
+             let monitor = slide.monitor;
+-            let area = self
+-                .model
+-                .monitor_spec(monitor)
+-                .expect("validated workspace monitor")
+-                .work_rect;
++            let area = self.model.slide_area(monitor);
+             let offset = slide_offset(&seen, monitor, area, (slide.direction, slide.axis));
+             let fades = self.timeline().fades_workspaces();
+             let mut tracks = workspace_tracks(&seen, monitor, offset, fades);
+@@ -1324,6 +1320,7 @@ impl<B: PlatformBackend> Controller<B> {
+     ) -> Option<usize> {
+         let monitor = transition.focused_monitor_after;
+         let area = self.model.monitor_spec(monitor)?.work_rect;
++        let way = self.model.slide_area(monitor);
+         let on = |tiles: &[TilePlacement]| {
+             tiles
+                 .iter()
+@@ -1337,7 +1334,7 @@ impl<B: PlatformBackend> Controller<B> {
+         }
+         let direction = (i32::from(to) - i32::from(from)).signum();
+         let axis = self.model.workspace_axis(monitor);
+-        let offset = slide_offset(transition, monitor, area, (direction, axis));
++        let offset = slide_offset(transition, monitor, way, (direction, axis));
+         // A hidden window still has the size it had when it was last seen. Nothing on a strip
+         // makes room.
+         let resting = |tile: &TilePlacement| {
+diff --git a/src/model.rs b/src/model.rs
+index 23f541b..f8decb2 100644
+--- a/src/model.rs
++++ b/src/model.rs
+@@ -467,6 +467,8 @@ pub struct WorkspaceModel {
+     /// Strips stay where they are, see [`Self::hold_views`].
+     holds_views: bool,
+     dragging_window: Option<WindowId>,
++    /// How wide the column of a window that opens next gets, in percent.
++    opening_width: Option<(WindowId, u8)>,
+     generation: u64,
+ }
+ 
+@@ -515,6 +517,7 @@ impl WorkspaceModel {
+             paused: false,
+             holds_views: false,
+             dragging_window: None,
++            opening_width: None,
+             generation: 0,
+         };
+         model.settle_strips();
+@@ -717,6 +720,12 @@ impl WorkspaceModel {
+         Ok(())
+     }
+ 
++    /// The rules give this window's column a width of its own when it opens. Always said before
++    /// that, because an id can go to another window in the end.
++    pub fn expect_width(&mut self, window: WindowId, percent: Option<u8>) {
++        self.opening_width = percent.map(|p| (window, p));
++    }
++
+     pub fn open_window(
+         &mut self,
+         window: WindowId,
+@@ -771,7 +780,11 @@ impl WorkspaceModel {
+                 }
+             }
+             None => {
+-                mon.workspaces[ws_idx].insert_tiled(window, usable, gap)?;
++                let ws = &mut mon.workspaces[ws_idx];
++                ws.insert_tiled(window, usable, gap)?;
++                if let Some((_, percent)) = self.opening_width.take_if(|w| w.0 == window) {
++                    ws.widen_new(window, percent);
++                }
+                 WindowMode::Tiling
+             }
+         };
+diff --git a/src/model/strip.rs b/src/model/strip.rs
+index 14840dd..f926b2c 100644
+--- a/src/model/strip.rs
++++ b/src/model/strip.rs
+@@ -595,6 +595,14 @@ impl AuthoritativeWorkspace {
+         };
+     }
+ 
++    /// A window that has just opened gets this much of the display, in percent.
++    pub(super) fn widen_new(&mut self, id: WindowId, percent: u8) {
++        if let Some(index) = self.index_of(id) {
++            let head = self.column_of(index).start;
++            self.set_share(head, i32::from(percent) * 100);
++        }
++    }
++
+     /// Puts one end of a column somewhere else on the display. The other end stays where it is,
+     /// and the columns behind the line move along. If the display shows the whole strip, or
+     /// there is not enough outside of it to come in, the next column gives or takes the space.
+@@ -952,10 +960,40 @@ impl WorkspaceModel {
+     /// overlay has to cover that, because one can see windows through some bars.
+     pub fn reaches(&self) -> Vec<(Rect, Rect)> {
+         let monitors = self.monitors.iter().enumerate();
+-        let reaches = monitors.map(|(i, mon)| (mon.spec.work_rect, self.reach(i)));
++        let reaches = monitors.map(|(i, mon)| {
++            let (reach, slides) = (self.reach(i), self.slide_area(i));
++            let place = Rect::from_ltrb(
++                reach.left().min(slides.left()),
++                reach.top().min(slides.top()),
++                reach.right().max(slides.right()),
++                reach.bottom().max(slides.bottom()),
++            );
++            (mon.spec.work_rect, place)
++        });
+         reaches.collect()
+     }
+ 
++    /// Where a workspace that slides away still shows: on its way up or down the whole
++    /// display, also behind the bars, like in niri. Only an edge next to another display cuts it off.
++    pub(crate) fn slide_area(&self, monitor: usize) -> Rect {
++        let spec = &self.monitors[monitor].spec;
++        let axis = self.workspace_axis(monitor);
++        if axis != SplitAxis::Vertical {
++            return spec.work_rect;
++        }
++        let ends = ends(axis);
++        let edge = |side: Direction| {
++            let is_free = ends.contains(&side) && self.adjacent_monitor(monitor, side).is_none();
++            if is_free { spec.monitor_rect.edge(side) } else { spec.work_rect.edge(side) }
++        };
++        Rect::from_ltrb(
++            edge(Direction::Left),
++            edge(Direction::Up),
++            edge(Direction::Right),
++            edge(Direction::Down),
++        )
++    }
++
+     /// What windows cover at most: the area for them, and at the free ends of a strip also what
+     /// lies below the frame of a bar.
+     fn reach(&self, monitor: usize) -> Rect {
+diff --git a/src/render/compositor/mod.rs b/src/render/compositor/mod.rs
+index 6a028db..a9b31d2 100644
+--- a/src/render/compositor/mod.rs
++++ b/src/render/compositor/mod.rs
+@@ -94,6 +94,7 @@ mod active {
+                 &config.appearance.unfocused_border_hex,
+                 defaults.unfocused_border_bgra,
+             ),
++            border_width: config.appearance.border_width,
+             focused_opacity: config.appearance.focused_opacity,
+             unfocused_opacity: config.appearance.unfocused_opacity,
+             adaptive_repaint_protection: config.motion.adaptive_repaint_protection,
+diff --git a/src/render/compositor/scene/film/looks.rs b/src/render/compositor/scene/film/looks.rs
+index 88cb322..761e53c 100644
+--- a/src/render/compositor/scene/film/looks.rs
++++ b/src/render/compositor/scene/film/looks.rs
+@@ -144,6 +144,7 @@ fn compare_on(mut display: DisplayInfo) {
+         framed: true,
+         rounded: true,
+         small: false,
++        thick: 1,
+         dark: false,
+         active: false,
+         border_bgra: BORDER_BGRA,
+@@ -185,6 +186,7 @@ fn compare_on(mut display: DisplayInfo) {
+                         visual,
+                         _thumb,
+                         origin: (0, 0),
++                        size: (w, h),
+                     };
+                     (None, Some(live))
+                 }
+diff --git a/src/render/compositor/scene/mod.rs b/src/render/compositor/scene/mod.rs
+index 62b4b49..5b69357 100644
+--- a/src/render/compositor/scene/mod.rs
++++ b/src/render/compositor/scene/mod.rs
+@@ -278,6 +278,8 @@ pub struct HybridCompositorConfig {
+     pub rounded_corners: bool,
+     pub focused_border_bgra: [u8; 4],
+     pub unfocused_border_bgra: [u8; 4],
++    /// Of the focused window, in logical pixels. 0 is what Windows draws.
++    pub border_width: u8,
+     /// Percent, as in the configuration.
+     pub focused_opacity: u8,
+     pub unfocused_opacity: u8,
+@@ -293,6 +295,7 @@ impl Default for HybridCompositorConfig {
+             rounded_corners: true,
+             focused_border_bgra: [0xF8, 0xB8, 0xCE, 0xFF], // #ceb8f8 in BGRA
+             unfocused_border_bgra: [0x4F, 0x43, 0x47, 0xFF], // #47434f in BGRA
++            border_width: 0,
+             focused_opacity: 100,
+             unfocused_opacity: 100,
+             adaptive_repaint_protection: true,
+diff --git a/src/render/compositor/scene/others.rs b/src/render/compositor/scene/others.rs
+index d3f4fc8..bc5d1e3 100644
+--- a/src/render/compositor/scene/others.rs
++++ b/src/render/compositor/scene/others.rs
+@@ -157,6 +157,7 @@ pub(super) fn look_of_other(
+         framed,
+         rounded: framed,
+         small: is_tool_window(hwnd),
++        thick: 1,
+         border_bgra: DEFAULT_BORDER_BGRA,
+         ..look
+     }
+diff --git a/src/render/compositor/scene/prepare.rs b/src/render/compositor/scene/prepare.rs
+index 82b791a..be64102 100644
+--- a/src/render/compositor/scene/prepare.rs
++++ b/src/render/compositor/scene/prepare.rs
+@@ -101,6 +101,8 @@ pub(super) fn frame_look(
+         framed: !fullscreen && hwnd.is_none_or(has_frame),
+         rounded: config.rounded_corners && corner != Some(Corner::Square),
+         small: false,
++        // Only the focused window gets the wide one, see `Bars.cs`.
++        thick: if active { config.border_width.max(1) } else { 1 },
+         dark,
+         active,
+         border_bgra: if active {
+@@ -1272,6 +1274,7 @@ impl HybridCompositor {
+                             visual,
+                             _thumb: thumb,
+                             origin: (pad_l, pad_t),
++                            size: (live_w, live_h),
+                         })
+                 } else {
+                     None
+diff --git a/src/render/compositor/scene/stage.rs b/src/render/compositor/scene/stage.rs
+index a37307b..6b07173 100644
+--- a/src/render/compositor/scene/stage.rs
++++ b/src/render/compositor/scene/stage.rs
+@@ -319,6 +319,13 @@ impl MonitorStage {
+     /// Covers more than the area for windows, or only that again. A column can hang over the
+     /// edge there, and one may see it through a bar. Returns whether something has changed.
+     pub(super) fn cover(&mut self, dev: &SharedCompositorDevice, place: Rect) -> bool {
++        // Windows may treat a window over the whole display like a fullscreen app, with its own
++        // way to the screen. The last row is wallpaper, so nobody misses it.
++        let place = if intersect_rect(place, self.screen) == Some(self.screen) {
++            Rect::new(place.x, place.y, place.width, place.height - 1)
++        } else {
++            place
++        };
+         let is_seen = self.visible || self.left_at.is_some_and(|at| at.elapsed() < NOTICED);
+         if self.place == place || is_seen || !self.surface.move_to(place) {
+             return false;
+@@ -885,5 +892,6 @@ pub(super) fn live_thumbnail(
+         visual,
+         _thumb: thumb,
+         origin,
++        size: (end.width, end.height),
+     })
+ }
+diff --git a/src/render/compositor/window_node/frame.rs b/src/render/compositor/window_node/frame.rs
+index 6136721..dd1d256 100644
+--- a/src/render/compositor/window_node/frame.rs
++++ b/src/render/compositor/window_node/frame.rs
+@@ -18,6 +18,8 @@ pub struct FrameLook {
+     pub rounded: bool,
+     /// Palettes and other tool windows have smaller corners and a faint shadow.
+     pub small: bool,
++    /// Width of the border in logical pixels. Windows draws 1.
++    pub thick: u8,
+     /// Windows with a dark title bar cast a stronger shadow.
+     pub dark: bool,
+     pub active: bool,
+@@ -35,7 +37,7 @@ impl FrameLook {
+     }
+ 
+     pub fn border_px(self) -> i32 {
+-        self.scale().round() as i32
++        (f32::from(self.thick) * self.scale()).round() as i32
+     }
+ 
+     /// How far the content stays inside the tile, so that it ends below the border. It would
+@@ -353,6 +355,7 @@ mod visuals {
+     use crate::timeline::SlideTiming;
+     use std::collections::HashMap;
+     use std::rc::Rc;
++    use crate::win32::Win32Backend;
+     use windows::Win32::Graphics::DirectComposition::{
+         DCOMPOSITION_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, IDCompositionDesktopDevice,
+         IDCompositionSurface, IDCompositionVisual2,
+@@ -545,8 +548,8 @@ mod visuals {
+         shared: HashMap<(BorderKey, Option<u8>), Rc<Skin>>,
+     }
+ 
+-    /// What a border depends on: scale, round corners, small ones, and color.
+-    type BorderKey = (u32, [bool; 2], [u8; 4]);
++    /// What a border depends on: scale, round corners, small ones, color, and width.
++    type BorderKey = (u32, [bool; 2], [u8; 4], u8);
+ 
+     /// The shadow of a window, its border, and the pixels that border and page share.
+     struct Worn {
+@@ -584,7 +587,7 @@ mod visuals {
+             let key = [look.dark, look.active, look.small, is_cut[0], is_cut[1]];
+             let key = (look.dpi, key);
+             let shadow = drawn(&mut self.shadows, key, || Skin::shadow(gpu, device, look))?;
+-            let key = (look.dpi, round, look.border_bgra);
++            let key = (look.dpi, round, look.border_bgra, look.thick);
+             let border = drawn(&mut self.borders, key, || Skin::border(gpu, device, look))?;
+             let mut shared = |corner: usize| {
+                 let page = look.hdr_page.map(|page| page[corner]);
+@@ -798,7 +801,8 @@ mod visuals {
+ 
+         pub fn place(&self, device: &IDCompositionDesktopDevice, size: (f32, f32)) -> Result<()> {
+             let framed = self.look.is_some_and(|look| look.framed);
+-            self.shadow.place(device, size, size, None, framed)?;
++            let shaded = framed && Win32Backend::draws_shadows();
++            self.shadow.place(device, size, size, None, shaded)?;
+             self.border.place(device, size, size, None, framed)?;
+             let shares = framed && self.shares.get();
+             self.shared.place(device, size, size, None, shares)
+@@ -841,7 +845,8 @@ mod visuals {
+         ) -> Result<()> {
+             let curve = Some((timing, begin));
+             let framed = self.look.is_some_and(|look| look.framed);
+-            self.shadow.place(device, from, to, curve, framed)?;
++            let shaded = framed && Win32Backend::draws_shadows();
++            self.shadow.place(device, from, to, curve, shaded)?;
+             self.border.place(device, from, to, curve, framed)?;
+             let shares = framed && self.shares.get();
+             self.shared.place(device, from, to, curve, shares)
+@@ -859,6 +864,7 @@ mod tests {
+             framed: true,
+             rounded: true,
+             small: false,
++            thick: 1,
+             dark,
+             active,
+             border_bgra: [0xf8, 0xb8, 0xce, 0xff],
+diff --git a/src/render/compositor/window_node/layers.rs b/src/render/compositor/window_node/layers.rs
+index f501156..7601268 100644
+--- a/src/render/compositor/window_node/layers.rs
++++ b/src/render/compositor/window_node/layers.rs
+@@ -113,7 +113,7 @@ impl WindowNode {
+         source_backing_dpi: u32,
+         target_dpi: u32,
+         source_covers_end: bool,
+-        live_visual: Option<LiveThumbVisual>,
++        mut live_visual: Option<LiveThumbVisual>,
+         backdrop_bgra: Option<[u8; 4]>,
+         edge_bands: Option<SafeEdgeBands>,
+         area: Rect,
+@@ -222,6 +222,19 @@ impl WindowNode {
+         }
+         self.carried = None;
+ 
++        // The last live picture of the same part is as good as a new one, and is there already.
++        // Both on top of each other would make a window darker that one sees through.
++        let is_same = |old: &LiveThumbVisual, new: &LiveThumbVisual| {
++            (old.hwnd, old.origin, old.size) == (new.hwnd, new.origin, new.size)
++        };
++        if plan.attach_live_layer()
++            && let (Some(old), Some(new)) = (&self.detached_live, &live_visual)
++            && is_same(old, new)
++        {
++            live_visual = self.detached_live.take();
++            self.shows_detached_live = false;
++            self.has_new_live = false;
++        }
+         if plan.attach_live_layer()
+             && let Some(live) = &live_visual
+         {
+@@ -230,7 +243,7 @@ impl WindowNode {
+             let last = self
+                 .detached_live
+                 .as_ref()
+-                .filter(|old| old.hwnd == live.hwnd);
++                .filter(|old| old.hwnd == live.hwnd && !shows_through(self.page_alpha));
+             unsafe {
+                 if let Some(last) = last {
+                     self.live_slot.AddVisual(&last.visual, false, None)?;
+diff --git a/src/render/compositor/window_node/mod.rs b/src/render/compositor/window_node/mod.rs
+index f916c6f..f635fd4 100644
+--- a/src/render/compositor/window_node/mod.rs
++++ b/src/render/compositor/window_node/mod.rs
+@@ -266,6 +266,8 @@ pub struct LiveThumbVisual {
+     pub visual: IDCompositionVisual2,
+     pub _thumb: SharedThumbHandle,
+     pub origin: (i32, i32),
++    /// How much of the window it shows.
++    pub size: (i32, i32),
+ }
+ 
+ #[cfg(windows)]
+diff --git a/src/render/compositor/window_node/tests.rs b/src/render/compositor/window_node/tests.rs
+index e6d8012..0884533 100644
+--- a/src/render/compositor/window_node/tests.rs
++++ b/src/render/compositor/window_node/tests.rs
+@@ -425,6 +425,7 @@ mod direct_composition {
+                 framed: true,
+                 rounded: true,
+                 small: false,
++                thick: 1,
+                 dark: true,
+                 active: true,
+                 border_bgra: DEFAULT_BACKDROP_BGRA,
+@@ -606,6 +607,7 @@ mod direct_composition {
+                 visual: unsafe { device.CreateVisual() }.unwrap(),
+                 _thumb: SharedThumbHandle(0),
+                 origin: (0, 0),
++                size: (0, 0),
+             };
+             node.configure_layers(
+                 &gpu,
+@@ -698,6 +700,7 @@ mod direct_composition {
+                 visual: unsafe { device.CreateVisual() }.unwrap(),
+                 _thumb: SharedThumbHandle(0),
+                 origin: (0, 0),
++                size: (0, 0),
+             });
+             node.configure_layers(
+                 &gpu,
+diff --git a/src/rules.rs b/src/rules.rs
+index b08166c..3638399 100644
+--- a/src/rules.rs
++++ b/src/rules.rs
+@@ -115,6 +115,9 @@ pub struct WindowRule {
+     pub title_equals: Option<String>,
+     #[serde(default)]
+     pub title_contains: Option<String>,
++    /// The width of the column that the window opens in, in percent of the display.
++    #[serde(default)]
++    pub width: Option<u8>,
+     #[serde(flatten)]
+     pub action: WindowRuleAction,
+ }
+@@ -163,6 +166,7 @@ impl WindowRule {
+             title_equals: None,
+             title_contains: None,
+             patterns: Patterns::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         }
+     }
+@@ -178,6 +182,7 @@ impl WindowRule {
+             title_equals: None,
+             title_contains: None,
+             patterns: Patterns::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         }
+     }
+@@ -280,6 +285,8 @@ pub struct RuleEngine {
+ pub struct RuleDecision<'a> {
+     pub action: WindowRuleAction,
+     pub reason: &'a str,
++    /// See [`WindowRule::width`].
++    pub width: Option<u8>,
+     matched_rule: bool,
+ }
+ 
+@@ -288,6 +295,7 @@ impl RuleDecision<'_> {
+         Self {
+             action,
+             reason,
++            width: None,
+             matched_rule: false,
+         }
+     }
+@@ -380,6 +388,7 @@ impl RuleEngine {
+                 return RuleDecision {
+                     action: rule.action,
+                     reason: &rule.name,
++                    width: rule.width,
+                     matched_rule: true,
+                 };
+             }
+diff --git a/src/runtime/events.rs b/src/runtime/events.rs
+index 0636bce..d0fc8aa 100644
+--- a/src/runtime/events.rs
++++ b/src/runtime/events.rs
+@@ -437,7 +437,10 @@ impl LiveSession {
+             let already_fullscreen = !self.fills_its_tile(&win)
+                 && is_managed_window_fullscreen(&self.controller, hwnd, resolved_mon);
+             let fingerprint = win.fingerprint;
+-            let float_options = self.rules.decide(&win.identity).float_options();
++            let decision = self.rules.decide(&win.identity);
++            let float_options = decision.float_options();
++            let width = decision.width;
++            self.controller.model_mut().expect_width(win_id, width);
+             self.windows.register(hwnd, win_id, win, float_options);
+             if already_fullscreen {
+                 self.renderer.hide_preview(None);
+diff --git a/src/runtime/openings.rs b/src/runtime/openings.rs
+index 3497b62..9fb1b94 100644
+--- a/src/runtime/openings.rs
++++ b/src/runtime/openings.rs
+@@ -177,6 +177,9 @@ impl LiveSession {
+             return;
+         };
+         let fingerprint = win.fingerprint;
++        let width = self.rules.decide(&win.identity).width;
++        let next = self.windows.next_id();
++        self.controller.model_mut().expect_width(next, width);
+         let tile = self
+             .controller
+             .tile_for_new(command)
+diff --git a/src/runtime/session.rs b/src/runtime/session.rs
+index 41f7a15..b8ef675 100644
+--- a/src/runtime/session.rs
++++ b/src/runtime/session.rs
+@@ -533,6 +533,7 @@ pub(super) fn discover_windows(
+         if destination.is_some() {
+             routed.push(win_id);
+         }
++        controller.model_mut().expect_width(win_id, decision.width);
+         // Build the model first. No intermediate all-on-workspace-one placement.
+         let opened = controller
+             .model_mut()
+diff --git a/src/win32/mod.rs b/src/win32/mod.rs
+index b019b11..4af4cc0 100644
+--- a/src/win32/mod.rs
++++ b/src/win32/mod.rs
+@@ -744,6 +744,15 @@ impl Win32Backend {
+         };
+     }
+ 
++    /// Whether Windows draws shadows around windows ("Show shadows under windows").
++    pub fn draws_shadows() -> bool {
++        use windows::Win32::UI::WindowsAndMessaging::{SPI_GETDROPSHADOW, SystemParametersInfoW};
++        let mut on = windows::core::BOOL::from(true);
++        let at = Some((&raw mut on).cast());
++        let asked = unsafe { SystemParametersInfoW(SPI_GETDROPSHADOW, 0, at, Default::default()) };
++        asked.is_err() || on.as_bool()
++    }
++
+     /// "Animation effects" in the settings of Windows. Many turn them off because moving things
+     /// make them dizzy.
+     pub fn has_animations() -> bool {
+diff --git a/tests/commands.rs b/tests/commands.rs
+index ab4a124..01e751d 100644
+--- a/tests/commands.rs
++++ b/tests/commands.rs
+@@ -284,6 +284,7 @@ fn rules_engine_excludes_shell_wincast_lab_and_validates_user_rules() {
+         title_equals: None,
+         title_contains: None,
+         patterns: Default::default(),
++        width: None,
+         action: WindowRuleAction::Ignore,
+     };
+     assert!(RuleEngine::with_builtin_defaults(vec![bad]).is_err());
+@@ -326,6 +327,7 @@ fn tile_rule_overrides_fixed_size_default_but_cannot_capture_excluded_processes(
+         title_equals: None,
+         title_contains: None,
+         patterns: Default::default(),
++        width: None,
+         action: WindowRuleAction::Tile,
+     }])
+     .unwrap();
+@@ -400,6 +402,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Float {
+                 centered: true,
+                 topmost: false,
+@@ -415,6 +418,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+         WindowRule {
+@@ -427,6 +431,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+         WindowRule {
+@@ -439,6 +444,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: Some("Game Launcher".to_owned()),
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+     ];
+@@ -488,6 +494,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+         title_equals: None,
+         title_contains: None,
+         patterns: Default::default(),
++        width: None,
+         action: WindowRuleAction::Ignore,
+     }])
+     .unwrap();
+@@ -520,6 +527,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+         WindowRule {
+@@ -532,6 +540,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+         WindowRule {
+@@ -544,6 +553,7 @@ fn game_ignore_rules_exe_normalization_extra_matchers_and_inaccessible_fallback(
+             title_equals: None,
+             title_contains: None,
+             patterns: Default::default(),
++            width: None,
+             action: WindowRuleAction::Ignore,
+         },
+     ] {
+diff --git a/tests/placement.rs b/tests/placement.rs
+index 061ebac..ba3331e 100644
+--- a/tests/placement.rs
++++ b/tests/placement.rs
+@@ -4729,7 +4729,8 @@ mod strips {
+         assert_eq!(ids(&tracks), [1, 2]);
+         for track in &tracks {
+             assert_eq!(track.start.rect.x, track.end.rect.x);
+-            assert_eq!(track.end.rect.y - track.start.rect.y, -AREA.height);
++            // The whole display, also what lies behind a bar.
++            assert_eq!(track.end.rect.y - track.start.rect.y, -1800);
+         }
+         rest(&mut ctrl, 201_000);
+         open(&mut ctrl, 3, 1, 202_000_000_000);
+@@ -4743,7 +4744,7 @@ mod strips {
+         let tracks = motion_of(&mut ctrl, takes, 210_000);
+         // It opens a column behind 2, and 1 has no room any more.
+         assert_eq!(ids(&tracks), [2, 3]);
+-        assert_eq!(of(&tracks, 2).0.y - of(&tracks, 2).1.y, -AREA.height);
++        assert_eq!(of(&tracks, 2).0.y - of(&tracks, 2).1.y, -1800);
+         let (from, to) = of(&tracks, 3);
+         assert!(from.overlaps(AREA) && to.overlaps(AREA));
+         // On the portrait display they lie side by side, because its strips go down.
+diff --git a/tests/strip.rs b/tests/strip.rs
+index d212838..84f6f34 100644
+--- a/tests/strip.rs
++++ b/tests/strip.rs
+@@ -330,6 +330,23 @@ fn a_column_moves_as_a_whole() {
+     assert_eq!(desk.model.strips(), before);
+ }
+ 
++#[test]
++fn a_rule_gives_a_new_column_its_width() {
++    let mut desk = Desk::new(NIRI, &[wide()]);
++    desk.model.expect_width(WindowId(1), Some(100));
++    desk.open([1]);
++    assert_eq!(desk.at(1), (10, 1000));
++    // Only that window.
++    desk.open([2]);
++    assert_eq!(desk.at(2).1, 495);
++    assert_eq!(desk.at(1).1, 1000);
++    // The id went to another window in the end.
++    desk.model.expect_width(WindowId(3), Some(100));
++    desk.model.expect_width(WindowId(3), None);
++    desk.open([3]);
++    assert_eq!(desk.at(3).1, 495);
++}
++
+ #[test]
+ fn a_column_takes_other_widths() {
+     let mut desk = Desk::niri(2);
+@@ -606,7 +623,8 @@ fn a_strip_goes_on_below_the_frame_of_a_bar_at_its_free_end() {
+     assert_eq!(
+         desk.model.reaches(),
+         [
+-            (area, Rect::from_ltrb(16, 16, 1052, 836)),
++            // Up and down, workspaces slide below the bars.
++            (area, Rect::from_ltrb(16, 0, 1052, 852)),
+             // This one is a portrait display.
+             (left.inset(16), Rect::from_ltrb(-484, 0, -16, 852)),
+         ]
+@@ -625,7 +643,7 @@ fn a_strip_goes_on_below_the_frame_of_a_bar_at_its_free_end() {
+         workspace: 1,
+         mode,
+     });
+-    assert_eq!(desk.model.reaches()[0], (area, area));
++    assert_eq!(desk.model.reaches()[0], (area, Rect::from_ltrb(16, 0, 1036, 852)));
+ 
+     // Nobody sees through a wide bar, and the gaps between the columns stay even.
+     let mut desk = Desk::with_bars(NIRI, &[Rect::new(0, 0, 1140, 940)], 60);
+@@ -633,7 +651,7 @@ fn a_strip_goes_on_below_the_frame_of_a_bar_at_its_free_end() {
+     desk.focus(1);
+     assert_eq!(desk.at(3), (1080, 495));
+     let area = Rect::new(60, 60, 1020, 820);
+-    assert_eq!(desk.model.reaches(), [(area, area)]);
++    assert_eq!(desk.model.reaches(), [(area, Rect::from_ltrb(60, 0, 1080, 940))]);
+     // A column hanging into a wide bar becomes a clipped picture instead of bleeding over it.
+     desk.change(ColumnChange::Width(40));
+     assert_eq!(desk.seen(), [1, 2]);

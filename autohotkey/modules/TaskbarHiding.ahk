@@ -1,16 +1,16 @@
-; ── Windows taskbar: hidden (Zebar replaces it) — Win+F4 ──
+; ── Windows taskbar: hidden (caelestia-win replaces it) — Win+F4 ──
 ; While "hidden" the taskbar is on auto-hide, which releases its reserved
-; strip (so GlazeWM tiles up to the bottom edge), and its windows are hidden
+; strip (so MotionWM tiles up to the bottom edge), and its windows are hidden
 ; too, so nothing slides up at the bottom edge. Explorer shows the taskbar
 ; again by itself (Start opening, an app asking for attention, a display
 ; change); a WinEvent hook on Explorer's "window shown" events hides it again
 ; at once, so nothing polls. Start is kept out of the way: a lone Win tap
-; doesn't open it (Win+key combos still work); the bar's start button opens
-; it instead (taskbar.ahk start). Win+F4 or the Zebar start-button menu
-; (through taskbar.ahk, WM_TASKBAR) brings the taskbar back, always on top.
+; doesn't open it (Win+key combos still work); this opens
+; it instead (Ctrl+Esc, or taskbar.ahk start). Win+F4 (or taskbar.ahk, WM_TASKBAR)
+; brings the taskbar back, always on top.
 ; Restored on script exit.
 
-; Explorer's taskbars only: Zebar owns a hidden, blank Shell_TrayWnd of its
+; Explorer's taskbars only: caelestia-win owns a hidden, blank Shell_TrayWnd of its
 ; own (for tray icons), which must never be shown.
 TASKBAR_WINDOWS := ["ahk_class Shell_TrayWnd ahk_exe explorer.exe"
                  , "ahk_class Shell_SecondaryTrayWnd ahk_exe explorer.exe"]
@@ -20,7 +20,7 @@ taskbarShowCallback := 0
 
 ; WM_APP+1 from taskbar.ahk: wParam 0 = query, 1 = toggle, 2 = focus the
 ; window lParam the way a taskbar click does, 3 = quit the script, 4 = open
-; Start, 5 = show the taskbar (GlazeWM quit: stop-glazewm.ps1). Replies 1 when the taskbar is hidden, 2 when always on top.
+; Start, 5 = show the taskbar (MotionWM quit: stop-desktop.ps1). Replies 1 when the taskbar is hidden, 2 when always on top.
 WM_TASKBAR := 0x8001
 
 StartTaskbarHiding() {
@@ -41,7 +41,7 @@ StartTaskbarHiding() {
 
 ; Show the taskbar again when the script exits, except when it quits for an
 ; anti-cheat game (AntiCheatGames.ahk): then it stays hidden. Not on a
-; reload either: the new instance hides it at once, and in between GlazeWM would
+; reload either: the new instance hides it at once, and in between MotionWM would
 ; re-tile every window around it.
 RestoreTaskbarOnExit(reason, code) {
     WatchTaskbarShown(false)
@@ -144,9 +144,7 @@ OnTaskbarMessage(wParam, lParam, *) {
     return taskbarHidden ? 1 : 2
 }
 
-; Zebar's open-apps island focuses windows through GlazeWM, which ignores
-; commands while paused (Alt+\); then it calls taskbar.ahk focus <hwnd> and
-; this does what a taskbar click does: SC_RESTORE, then switch with foreground
+; For taskbar.ahk focus <hwnd>. Does what a taskbar click does: SC_RESTORE, then switch with foreground
 ; rights.
 ActivateLikeTaskbar(hwnd) {
     win := "ahk_id " hwnd

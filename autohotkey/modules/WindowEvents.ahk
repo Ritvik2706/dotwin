@@ -42,6 +42,8 @@ OnForegroundEvent(hook, event, hwnd, *) {
 OnForegroundChanged(hwnd) {
     proc := WindowProcess(hwnd)
     OnAppWindow(proc, hwnd)
+    RememberFocus(proc, hwnd)
+    NoteWallpaperApp(proc)
     if proc != ""
         OnGameFocused(proc, hwnd)
 }

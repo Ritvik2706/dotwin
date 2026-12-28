@@ -42,6 +42,8 @@ public static class GameDisplay {
     static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE m);
     [DllImport("user32.dll", EntryPoint = "ChangeDisplaySettingsEx")]
     static extern int ResetDisplaySettings(string device, IntPtr m, IntPtr hwnd, int flags, IntPtr param);
+    [DllImport("user32.dll", EntryPoint = "ChangeDisplaySettingsEx")]
+    static extern int ChangeDisplaySettings(string device, ref DEVMODE m, IntPtr hwnd, int flags, IntPtr param);
 
     static DEVMODE Settings(int which) {
         DEVMODE m = new DEVMODE();
@@ -55,6 +57,19 @@ public static class GameDisplay {
     public static string Mode() {
         DEVMODE m = Current();
         return m.dmPelsWidth + "x" + m.dmPelsHeight + " @ " + m.dmDisplayFrequency + " Hz";
+    }
+
+    // A desktop mode for a borderless game, at the current refresh rate.
+    // CDS_FULLSCREEN keeps it out of the registry, so RestoreMode (and a
+    // reboot) go back to the normal one. 0 is DISP_CHANGE_SUCCESSFUL.
+    public static int SetMode(int width, int height) {
+        const int DM_PELSWIDTH = 0x80000, DM_PELSHEIGHT = 0x100000, CDS_FULLSCREEN = 4;
+        DEVMODE m = Current();
+        if (m.dmPelsWidth == width && m.dmPelsHeight == height) return 0;
+        m.dmPelsWidth = width;
+        m.dmPelsHeight = height;
+        m.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
+        return ChangeDisplaySettings(null, ref m, IntPtr.Zero, CDS_FULLSCREEN, IntPtr.Zero);
     }
 
     // Back to the registry's mode, for a mode left behind.

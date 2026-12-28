@@ -10,7 +10,7 @@ $Launchers = 'EpicGamesLauncher', 'EADesktop', 'EABackgroundService', 'RiotClien
              'RiotClientUx', 'steam', 'RobloxPlayerBeta'
 # Never offered for closing. Everything else with a window at or above $HeavyMB is.
 $Keep = 'Discord', 'explorer', 'Battle.net', 'Agent', 'wezterm-gui', 'powershell', 'WindowsTerminal',
-        'zebar', 'glazewm', 'NVIDIA Overlay', 'NVIDIA App', 'voicemeeter*'
+        'MotionWMTray', 'motionwm', 'caelestia-shell', 'NVIDIA Overlay', 'NVIDIA App', 'voicemeeter*'
 $HeavyMB = 200
 # The game needs about 6 GB of this, plus room for Windows.
 $WantFreeMB = 8000

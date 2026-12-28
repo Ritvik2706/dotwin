@@ -1,0 +1,56 @@
+# The bar: caelestia-win with our island patch (README.md here). Look and theme
+# reload on save. Its own Settings page (the avatar on the dashboard) writes to
+# the deployed copy: run `./deploy.sh sync` afterwards.
+
+[appearance]
+profile_name = "Ritvik"
+# Solid black with white ink, like a phone's island. From our patch.
+theme = "black"
+dynamic_wallpaper = false
+surface_opacity = 1.0
+layer_opacity = 1.0
+blur_sigma_dp = 0.0
+# Corners of the open island. At rest it's a full pill.
+panel_rounding_dp = 28.0
+
+[bar]
+# "island" is from our patch: a pill at the top that every panel grows out of.
+# "frame" is the stock bar on the left.
+style = "island"
+# The strip kept free for it. The pill is 40 high and hangs 4 below the top, into
+# the gap of 8 that MotionWM leaves above windows, so 4 are left below it too.
+island_height_dp = 40.0
+# Right of the pill, left to right. "tray" is an arrow that shows the background
+# apps, "control" the Control Center. "network" hides while a cable works. A muted microphone and Caps Lock only show
+# while they're on. Also possible: "bluetooth" (while it's on), "notifications"
+# (while there are any), "battery" and "power".
+status_icons = ["tray", "lock_status", "microphone", "network", "audio", "control"]
+clock_24h = true
+
+[interaction]
+# Touching the pill opens the player or the time, with weather and performance; a click
+# there opens the dashboard. Resting on an icon on the right opens
+# its panel below it; notifications and power need a click.
+hover_popouts = true
+hover_dashboard = true
+# How long a panel below an icon waits for the pointer to cross the gap to it. The pill
+# and panels the pointer has been in close at once.
+hover_close_delay_ms = 150
+# The pill shows what was just copied (not what password managers mark as private).
+copy_preview = true
+hide_on_fullscreen = true
+
+[hotkeys]
+dashboard = "Alt+Shift+D"
+session = "Alt+Shift+P"
+# AutoHotkey also sends this for Alt+Shift+Backspace, niri's key.
+notifications = "Alt+Shift+N"
+launcher = ""
+
+# Alt+D opens Flow Launcher.
+[launcher]
+mode = "external"
+external_command = 'C:\Users\Ritvik\AppData\Local\FlowLauncher\Flow.Launcher.exe'
+
+[motionwm]
+ws_url = "ws://127.0.0.1:6123"

@@ -1,5 +1,5 @@
 # Games that must take the desktop setup down as soon as they open a window,
-# before their anti-cheat's first scan. When one does, GlazeWM, Zebar and
+# before their anti-cheat's first scan. When one does, MotionWM, caelestia-win and
 # CapsEscSwap.ahk quit, and relaunch-after-game.ps1 starts them again once none
 # of these is running. Other games are caught when focused (modules/AntiCheatGames.ahk);
 # list one here if it isn't. One process name per line; # starts a comment. Names

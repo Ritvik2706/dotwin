@@ -49,14 +49,16 @@ CLAUDE_APP  := "shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude"
 !x:: Run("taskmgr.exe")
 !e:: Send("#.")        ; emoji panel
 !v:: Send("#+s")       ; screenshot
-!+BackSpace:: Send("#n")   ; notifications
+!+v:: Send("#+t")      ; copy text off the screen (Snipping Tool)
+!+BackSpace:: Send("!+n")  ; notifications (caelestia-win's own hotkey)
+!p:: Run('"' EnvGet("LOCALAPPDATA") '\Programs\frame-rust\frame-rust.exe"')   ; wallpapers: brings its window up
 #HotIf
 
-; The app's main window, or 0. GlazeWM cloaks windows on other workspaces and
+; The app's main window, or 0. MotionWM cloaks windows on other workspaces and
 ; AutoHotkey counts cloaked windows as hidden, so a plain WinExist misses them
 ; and the launchers would open a second copy. Hidden windows are searched too,
 ; then narrowed to real app windows. Suspended UWP apps leave cloaked frames
-; behind, so a cloaked window only counts if GlazeWM manages it.
+; behind, so a cloaked window only counts if MotionWM manages it.
 FindAppWindow(winTitle) {
     static WS_VISIBLE := 0x10000000, WS_EX_TOOLWINDOW := 0x80, GW_OWNER := 4, DWMWA_CLOAKED := 14
     prev := DetectHiddenWindows(true)
@@ -80,7 +82,7 @@ FindAppWindow(winTitle) {
         cloakedWindows.Push(hwnd)
     }
     if !found && cloakedWindows.Length {
-        managed := GetGlazeWindowHandles()
+        managed := GetManagedWindowHandles()
         for hwnd in cloakedWindows
             if managed.Has(hwnd) {
                 found := hwnd
@@ -92,7 +94,7 @@ FindAppWindow(winTitle) {
 }
 
 ; Activate the window if it exists, otherwise launch it. Activating a window
-; on another workspace makes GlazeWM switch to that workspace.
+; on another workspace makes MotionWM switch to that workspace.
 FocusOrLaunch(winTitle, launchCmd) {
     if hwnd := FindAppWindow(winTitle) {
         DetectHiddenWindows(true)   ; this thread only: the window may be cloaked
@@ -104,7 +106,7 @@ FocusOrLaunch(winTitle, launchCmd) {
 
 ; Like FocusOrLaunch, but minimizes the window if it's already active. With
 ; `float`, a minimized window comes back centred on the cursor's monitor at 85%
-; size: only for windows GlazeWM ignores, since it wouldn't re-tile a managed
+; size: only for windows MotionWM ignores, since it wouldn't re-tile a managed
 ; window moved this way.
 ToggleOrLaunch(winTitle, launchCmd, float := false) {
     hwnd := FindAppWindow(winTitle)

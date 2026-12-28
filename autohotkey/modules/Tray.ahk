@@ -16,13 +16,18 @@ BuildTrayMenu() {
     A_TrayMenu.Add("Exit",          (*) => ExitApp())
 }
 
-; The Zebar bar treats a tray icon whose tooltip starts with "CapsLock Remap"
-; as "the script is running" (src/lib/ahk.js); keep that prefix.
 UpdateTray() {
     A_IconTip := "CapsLock Remap"
     SetTrayCheck(TRAY_REMAPS,  remapsActive)
     SetTrayCheck(TRAY_TASKBAR, taskbarHidden)
     SetTrayCheck(TRAY_AWAKE,   caffeineOn)
+}
+
+; Shows the icon again under its final tooltip. After a restart the bar can miss the
+; first one, and the bar then takes the script for dead (no brightness widget).
+ReannounceTrayIcon() {
+    A_IconHidden := true
+    A_IconHidden := false
 }
 
 SetTrayCheck(item, on) {

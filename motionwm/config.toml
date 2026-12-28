@@ -1,0 +1,287 @@
+# MotionWM: the tiling window manager, set up like dotnix/niri. Reload: Alt+Shift+C.
+# Check: motionwm.exe config-check <this file>. All options: config.example.toml
+# next to motionwm.exe.
+
+[layout]
+style = "niri"
+local_workspaces_per_monitor = 5
+max_workspaces_per_monitor = 10
+# New columns are half the display, like niri's default-column-width.
+scrolling_columns = 2
+scrolling_direction = "right"
+column_widths = [33.33, 50, 66.67, 100]
+center_focused_column = false
+# Off: Flow Launcher and Ditto close when they lose the focus.
+focus_follows_cursor = false
+
+[gaps]
+inner_logical_px = 8
+outer_logical_px = 8
+
+[appearance]
+focused_border_hex = "#d9d7df"
+unfocused_border_hex = "#26252a"
+# The focused window's border in pixels (slide.patch: a smooth ring; the others keep 1).
+border_width = 2
+rounded_corners = true
+# autohotkey/modules/TaskbarHiding.ahk hides the taskbar; two owners would fight.
+hide_taskbar = false
+
+# niri's timings where they map (window-open 220 ms; the springs settle in about 250).
+[motion]
+# The overview needs this one; without the line MotionWM uses "legacy".
+renderer = "hybrid"
+open_ms = 220
+workspace_switch_ms = 240
+reflow_or_swap_ms = 220
+swap_ms = 200
+
+[input]
+resize_step_percent = 5
+
+# caelestia-win reads the workspaces here, and AutoHotkey sends the commands for
+# keys MotionWM can't bind (modules/MotionWM.ahk). The paths must match exactly,
+# including case. Changes need a restart (Alt+F9).
+[bar_compat]
+enabled = true
+bind_addr = "127.0.0.1:6123"
+trusted_clients = [
+    'C:\Users\Ritvik\AppData\Local\Programs\caelestia-win\caelestia-shell.exe',
+    'C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe',
+]
+
+# niri's fixed homes. A named workspace stays when it's empty.
+[[workspaces]]
+name = "browser"
+workspace = 1
+
+[[workspaces]]
+name = "terminal"
+workspace = 2
+
+[[workspaces]]
+name = "docs"
+workspace = 3
+
+[[workspaces]]
+name = "media"
+workspace = 4
+
+[[workspaces]]
+name = "tools"
+workspace = 5
+
+# The first rule that matches a window counts, so exceptions come first.
+
+# AutoHotkey's Alt+S toggles Claude as a window over everything.
+[[rules]]
+name = "claude"
+process_equals = "claude"
+action = "ignore"
+
+[[rules]]
+name = "overlays"
+process_regex = '^(GameBar|XboxGameBarWidgets|Flow\.Launcher|Ditto|Twinkle Tray|frame-tools)$'
+action = "ignore"
+
+[[rules]]
+name = "powertoys-overlays"
+process_regex = '^PowerToys'
+class_regex = 'HwndWrapper\[PowerToys\.PowerAccent'
+action = "ignore"
+
+# Zen's dialogs open and close within a second.
+[[rules]]
+name = "zen-dialogs"
+process_equals = "zen"
+class_equals = "MozillaDialogClass"
+action = "ignore"
+
+[[rules]]
+name = "picture-in-picture"
+title_regex = '^picture.in.picture$'
+action = "float"
+centered = false
+topmost = true
+
+[[rules]]
+name = "dialogs"
+class_regex = '^(#32770|OperationStatusWindow)$'
+action = "float"
+centered = true
+topmost = true
+
+[[rules]]
+name = "calculator"
+process_equals = "ApplicationFrameHost"
+title_equals = "Calculator"
+action = "float"
+centered = true
+topmost = true
+
+[[rules]]
+name = "task-manager"
+process_equals = "Taskmgr"
+action = "float"
+centered = true
+topmost = true
+
+[[rules]]
+name = "office-helpers"
+process_regex = '^(WINWORD|EXCEL|POWERPNT)$'
+class_regex = '.'
+exclude_class_regex = '^(OpusApp|XLMAIN|PPTFrameClass)$'
+action = "ignore"
+
+# Launchers' main windows get a whole column (width is from slide.patch, in percent).
+# Their other windows (sign-in, friends, settings) match the rule after this and float.
+[[rules]]
+name = "launchers-main"
+process_regex = '^(Battle\.net|EADesktop|steam|steamwebhelper|UbisoftConnect|upc|GalaxyClient|Launcher|XboxPcApp|XboxApp|itch|EpicGamesLauncher|Amazon Games.*)$'
+title_regex = '^(Battle\.net|EA|Steam|Ubisoft Connect|GOG GALAXY.*|Rockstar Games Launcher|Xbox|itch|Epic Games Launcher|Amazon Games.*)$'
+action = "tile"
+width = 100
+
+[[rules]]
+name = "launchers"
+process_regex = '^(Battle\.net|EADesktop|EALauncher|steam|steamwebhelper|UbisoftConnect|GalaxyClient|RiotClientServices|RockstarService|XboxApp|itch|EpicGamesLauncher|Amazon Games.*)$'
+action = "float"
+centered = true
+topmost = false
+
+[[rules]]
+name = "to-browser"
+process_regex = '^(zen)$'
+action = "route"
+workspace = 1
+
+[[rules]]
+name = "to-terminal"
+process_regex = '^(wezterm-gui)$'
+action = "route"
+workspace = 2
+
+[[rules]]
+name = "to-docs"
+process_regex = '^(sioyek|SumatraPDF|Obsidian|WINWORD|EXCEL|POWERPNT)$'
+action = "route"
+workspace = 3
+
+[[rules]]
+name = "to-media"
+process_regex = '^(mpv|Spotify)$'
+action = "route"
+workspace = 4
+
+[[rules]]
+name = "to-tools"
+process_regex = '^(obs64|qbittorrent)$'
+action = "route"
+workspace = 5
+
+# Alt is niri's Mod. niri's Mod+Alt is Win+Alt here. Keys that MotionWM can't
+# name (Alt+Tab, `, \, the wheel with Alt) are in autohotkey/modules/MotionWM.ahk,
+# app and system keys in the other modules; a key in both places fires twice.
+# Alt+Shift+Q always stops MotionWM; that one is fixed.
+[niri.bindings]
+# Focus. Up and down go on to the next workspace at the end of a column.
+"Alt+H" = "focus --direction left"
+"Alt+Left" = "focus --direction left"
+"Alt+J" = "focus --direction down"
+"Alt+Down" = "focus --direction down"
+"Alt+K" = "focus --direction up"
+"Alt+Up" = "focus --direction up"
+"Alt+L" = "focus --direction right"
+"Alt+Right" = "focus --direction right"
+
+# Move the column or window the same way.
+"Alt+Ctrl+H" = "move --direction left"
+"Alt+Ctrl+Left" = "move --direction left"
+"Alt+Ctrl+J" = "move --direction down"
+"Alt+Ctrl+Down" = "move --direction down"
+"Alt+Ctrl+K" = "move --direction up"
+"Alt+Ctrl+Up" = "move --direction up"
+"Alt+Ctrl+L" = "move --direction right"
+"Alt+Ctrl+Right" = "move --direction right"
+"Alt+Ctrl+Shift+H" = "swap --direction left"
+"Alt+Ctrl+Shift+L" = "swap --direction right"
+
+# Column width, window height.
+"Alt+Shift+H" = "resize --width -10"
+"Alt+Shift+L" = "resize --width 10"
+"Alt+Shift+J" = "resize --height 10"
+"Alt+Shift+K" = "resize --height -10"
+"Alt+Shift+R" = "mode resize"
+
+# Stack into a column, or back out (niri's Mod+Alt).
+"Win+Alt+H" = "stack --direction left"
+"Win+Alt+L" = "stack --direction right"
+"Win+Alt+K" = "unstack"
+
+# Straight to a width: 1/N, and Shift+3 is two thirds.
+"Win+Alt+1" = "column --width 100%"
+"Win+Alt+2" = "column --width 50%"
+"Win+Alt+3" = "column --width 33%"
+"Win+Alt+Shift+3" = "column --width 67%"
+"Alt+Z" = "column --width next"
+"Alt+Shift+Z" = "column --width previous"
+"Alt+Plus" = "column --width 50%"
+"Alt+F" = "column --fill"
+"Alt+Shift+F" = "toggle-fullscreen"
+"Alt+M" = "column --center"
+
+# Windows.
+"Alt+Q" = "close"
+"Alt+Space" = "toggle-floating"
+"Alt+Shift+Space" = "toggle-floating"
+"Alt+Ctrl+Space" = "focus --toggle-floating"
+"Alt+Shift+M" = "toggle-minimized"
+
+# Workspaces: go, take the window along, send it and stay.
+"Alt+1" = "focus --workspace 1"
+"Alt+Shift+1" = "move --workspace 1"
+"Alt+Ctrl+1" = "send --workspace 1"
+"Alt+2" = "focus --workspace 2"
+"Alt+Shift+2" = "move --workspace 2"
+"Alt+Ctrl+2" = "send --workspace 2"
+"Alt+3" = "focus --workspace 3"
+"Alt+Shift+3" = "move --workspace 3"
+"Alt+Ctrl+3" = "send --workspace 3"
+"Alt+4" = "focus --workspace 4"
+"Alt+Shift+4" = "move --workspace 4"
+"Alt+Ctrl+4" = "send --workspace 4"
+"Alt+5" = "focus --workspace 5"
+"Alt+Shift+5" = "move --workspace 5"
+"Alt+Ctrl+5" = "send --workspace 5"
+"Alt+6" = "focus --workspace 6"
+"Alt+Shift+6" = "move --workspace 6"
+"Alt+Ctrl+6" = "send --workspace 6"
+"Alt+7" = "focus --workspace 7"
+"Alt+Shift+7" = "move --workspace 7"
+"Alt+Ctrl+7" = "send --workspace 7"
+"Alt+8" = "focus --workspace 8"
+"Alt+Shift+8" = "move --workspace 8"
+"Alt+Ctrl+8" = "send --workspace 8"
+"Alt+9" = "focus --workspace 9"
+"Alt+Shift+9" = "move --workspace 9"
+"Alt+Ctrl+9" = "send --workspace 9"
+"Alt+0" = "focus --workspace 10"
+"Alt+Shift+0" = "move --workspace 10"
+"Alt+Ctrl+0" = "send --workspace 10"
+"Alt+[" = "focus --prev-workspace"
+"Alt+]" = "focus --next-workspace"
+"Alt+Ctrl+Shift+J" = "move --next-workspace"
+"Alt+Ctrl+Shift+K" = "move --prev-workspace"
+
+# Session.
+"Alt+Shift+C" = "wm-reload-config"
+"Alt+Shift+W" = "wm-redraw"
+"Alt+Shift+E" = "launch powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:/Users/Ritvik/Documents/AutoHotkey/stop-desktop.ps1"
+"Alt+F8" = "launch powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:/Users/Ritvik/Documents/AutoHotkey/toggle_ahk.ps1"
+
+# MotionWM's own defaults on keys that AutoHotkey or an app needs.
+"Alt+T" = "unbind"
+"Alt+P" = "unbind"
+"Alt+Shift+B" = "unbind"
+"Alt+Shift+T" = "unbind"
+"Alt+Minus" = "unbind"

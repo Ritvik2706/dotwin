@@ -1,12 +1,13 @@
 ; ── Games: the whole desktop setup quits while one runs ──
-; GlazeWM, Zebar and this script all stop for a game and come back after it.
+; MotionWM, caelestia-win, this script and the apps in game-apps.ps1 all stop for a
+; game and come back after it.
 ; That leaves nothing running that an anti-cheat could flag, nothing to fight
 ; the game for focus, and a clean start at the normal resolution afterwards.
 ;
 ; A game is: a process in anticheat-games.txt, or any focused window
 ; IsGameWindow recognises, unless it's in notGames. relaunch-after-game.ps1 does
 ; the stopping and the restarting, so this script can exit at once: QuitForGame
-; never waits on anything. GlazeWM starts Zebar itself (startup_commands).
+; never waits on anything. 
 ;
 ; Quitting skips the exit clean-up that would show the taskbar (EXIT_FOR_GAME),
 ; so it stays hidden and on auto-hide.
@@ -20,10 +21,12 @@ GAME_WINDOW_CLASSES := "^(UnrealWindow|UnityWndClass|SDL_app)$"
 ; In steamapps or built on a game engine, but not games.
 notGames := MakeSet(["wallpaper32.exe", "wallpaper64.exe", "ui32.exe", "UnrealEditor.exe", "Unity.exe"])
 
-; Games that don't need the desktop taken down: no anti-cheat, already borderless
-; fullscreen, and GlazeWM keeps them fullscreen on their workspace (window_rules),
-; so they run alongside it.
-for name in ["FPSAimTrainer.exe", "FPSAimTrainer-Win64-Shipping.exe"]   ; KovaaK's
+; Games that don't need the desktop taken down: borderless fullscreen, and MotionWM
+; keeps them fullscreen on the workspace they opened on (window_rules), so they
+; run alongside it. GTA V has BattlEye, but only for GTA Online, and it isn't
+; known to flag AutoHotkey; move it to anticheat-games.txt if that changes.
+for name in ["FPSAimTrainer.exe", "FPSAimTrainer-Win64-Shipping.exe",   ; KovaaK's
+    "GTA5.exe", "GTA5_BE.exe", "GTA5_Enhanced.exe", "GTA5_Enhanced_BE.exe", "PlayGTAV.exe", "GTAVLauncher.exe"]   ; GTA V (Legacy, Enhanced)
     notGames[name] := true
 
 ; Game launchers aren't games either: you open them to update or browse, and the
@@ -41,13 +44,14 @@ StartGameWatch() {
         QuitForGame(entry.name)
 }
 
-; Battle.net runs cod.exe windowless with +ogu_mode to preload shaders. Quitting
+; Battle.net runs cod.exe windowless with +ogu_mode to preload shaders, and Vodka's
+; launcher runs vodka-continued.exe prepare-shaders the same way. Quitting
 ; for it would take the desktop down for minutes with no game open, and
 ; relaunch-after-game.ps1 ignores it too, or the two would restart each other.
 IsShaderPreload(pid) {
     try {
         for proc in ComObjGet("winmgmts:").ExecQuery("SELECT CommandLine FROM Win32_Process WHERE ProcessId=" pid)
-            return InStr(proc.CommandLine, "+ogu_mode") > 0
+            return proc.CommandLine ~= "\+ogu_mode|\sprepare-shaders\s" > 0
     }
     return false
 }

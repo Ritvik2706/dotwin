@@ -10,12 +10,12 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WIN_USER="/mnt/c/Users/Ritvik"
 WIN_ROAMING="$WIN_USER/AppData/Roaming"
 WIN_LOCAL="$WIN_USER/AppData/Local"
-ZEBAR_PACK_DIR="$WIN_ROAMING/zebar/downloads/ritvik.glazewm-bar@1.0.0"
 SIOYEK_DIR="$WIN_LOCAL/Programs/sioyek"
 MPV_DIR="/mnt/c/Program Files (x86)/mpv/portable_config"
 RAWACCEL_DIR="/mnt/c/Program Files/RawAccel"
 KOVAAKS_DIR="/mnt/c/Program Files (x86)/Steam/steamapps/common/FPSAimTrainer/FPSAimTrainer"
 KOVAAKS_CONFIG_DIR="$WIN_LOCAL/FPSAimTrainer/Saved/Config/WindowsNoEditor"
+KBRGB_DIR="$WIN_LOCAL/Programs/kbrgb"
 
 # Copy contents of src/ into dest/ (creating dest if needed).
 # Additional args are names to remove from dest after copying.
@@ -26,6 +26,41 @@ copy_dir() {
     local name
     for name in "$@"; do
         rm -rf "${dest:?}/$name"
+    done
+}
+
+# Copy a file, or the contents of a directory, that an app also writes to. A file
+# on Windows that differs and is newer than the repo's holds changes made there
+# (scores, window positions, settings), so it's kept: `sync` brings it here.
+copy_app_files() {
+    local src="$1" dest="$2" file to
+    while IFS= read -r -d '' file; do
+        to="$dest"
+        [[ -d "$src" ]] && to="$dest/${file#"$src"/}"
+        cmp -s "$file" "$to" && continue
+        if [[ "$to" -nt "$file" ]]; then
+            echo "    KEPT $(basename "$to") — newer on Windows; run ./deploy.sh sync to bring it here"
+            continue
+        fi
+        mkdir -p "$(dirname "$to")"
+        cp "$file" "$to"
+    done < <(find "$src" -type f -print0)
+}
+
+# Copy the wallpapers that changed. The one frame-rust is showing is left alone
+# while it runs, since it's reading from it.
+deploy_wallpapers() {
+    local running="$1" dest="$WIN_USER/Pictures/Wallpapers" file name
+    mkdir -p "$dest"
+    for file in "$REPO_DIR"/frame-rust/*.mp4 "$REPO_DIR/frame-rust/sunset-cat.png"; do
+        [[ -e "$file" ]] || continue   # most aren't in git (.gitignore)
+        name="$(basename "$file")"
+        cmp -s "$file" "$dest/$name" && continue
+        if (( running )) && grep '"wallpaper_path"' "$WIN_ROAMING/frame-rust/settings.json" 2>/dev/null | grep -qF "$name"; then
+            echo "    SKIPPED $name — it's on screen; quit frame-rust from the tray and deploy again"
+            continue
+        fi
+        cp "$file" "$dest/$name"
     done
 }
 
@@ -67,42 +102,74 @@ install_user_fonts() {
     done
 }
 
-# Build the Zebar bar (Vite + React) into zebar/glazewm-bar/dist/.
-# Installs dependencies first if they're missing or package-lock.json changed.
-build_zebar_bar() {
-    local dir="$REPO_DIR/zebar/glazewm-bar"
-    if ! command -v npm >/dev/null; then
-        echo "    npm not found in WSL"
-        return 1
-    fi
-    if [[ ! -d "$dir/node_modules" || "$dir/package-lock.json" -nt "$dir/node_modules/.package-lock.json" ]]; then
-        (cd "$dir" && npm ci --no-audit --no-fund --loglevel=error) || return 1
-    fi
-    (cd "$dir" && npm run --silent build >/dev/null) || return 1
-}
-
-# Install the bar into its Zebar pack folder: zpack.json, scripts/, then the build.
-# A failed build leaves the deployed UI as it was.
-deploy_zebar_bar() {
-    local src="$REPO_DIR/zebar/glazewm-bar" dest="$ZEBAR_PACK_DIR"
-    mkdir -p "$dest/scripts" "$dest/assets"
-    cp "$src/zpack.json" "$dest/zpack.json"
-    rm -f "$dest"/*.ps1   # scripts live in scripts/; drop copies from the old flat layout
-    cp "$src"/scripts/*.ps1 "$dest/scripts/"
-
-    if ! build_zebar_bar; then
-        echo "    SKIPPED bar UI — build failed (run: cd zebar/glazewm-bar && npm run build)"
+# Build kbrgb (Rust, cross-compiled for Windows) and install it. A running copy
+# holds its exe open, so it's stopped first and started again afterwards
+# (CapsEscSwap.ahk starts it at logon and after games).
+deploy_kbrgb() {
+    local src="$REPO_DIR/kbrgb" cargo="${CARGO:-$HOME/.cargo/bin/cargo}"
+    local exe="$src/target/x86_64-pc-windows-gnu/release/kbrgb.exe" dest="$KBRGB_DIR/kbrgb.exe"
+    if [[ ! -x "$cargo" ]]; then
+        echo "    SKIPPED — cargo not found (rustup with the x86_64-pc-windows-gnu target)"
         return 0
     fi
-    # index.html names the hashed asset files, so copy it last and only then
-    # remove stale assets; the bar never points at files that aren't there.
-    cp "$src"/dist/assets/* "$dest/assets/"
-    find "$src/dist" -maxdepth 1 -type f ! -name index.html -exec cp {} "$dest/" \;
-    cp "$src/dist/index.html" "$dest/index.html"
-    local file
-    for file in "$dest"/assets/*; do
-        [[ -e "$src/dist/assets/$(basename "$file")" ]] || rm -f "$file"
+    if ! (cd "$src" && "$cargo" build --quiet --release --target x86_64-pc-windows-gnu); then
+        echo "    SKIPPED — build failed"
+        return 0
+    fi
+    cmp -s "$exe" "$dest" && return 0
+    mkdir -p "$KBRGB_DIR"
+    local running=0 i
+    if tasklist.exe /FI "IMAGENAME eq kbrgb.exe" 2>/dev/null | grep -qi '^kbrgb'; then
+        running=1
+        "$exe" quit
+        for i in {1..30}; do
+            tasklist.exe /FI "IMAGENAME eq kbrgb.exe" 2>/dev/null | grep -qi '^kbrgb' || break
+            sleep 0.1
+        done
+    fi
+    cp "$exe" "$dest" || { echo "    couldn't replace $dest (still running?)"; return 0; }
+    # Through PowerShell, so it isn't a child of this WSL session.
+    if (( running )); then
+        powershell.exe -NoProfile -Command "Start-Process '$(wslpath -w "$dest")'" >/dev/null
+    fi
+}
+
+# Build MotionWM with our patch and install it over the released engine.
+# Copies MotionWM's config but leaves the destination's border colours: on Windows
+# they follow the wallpaper (autohotkey/modules/Borders.ahk).
+copy_motionwm_config() {
+    local src="$1" dest="$2" key old args=(-e "")
+    for key in focused_border_hex unfocused_border_hex; do
+        old="$(grep -m1 "^$key = " "$dest" 2>/dev/null | tr -d '\r')" || true
+        [[ -n "$old" ]] && args+=(-e "s/^$key = .*/$old/")
     done
+    sed "${args[@]}" "$src" > "$dest.new"
+    mv "$dest.new" "$dest"
+}
+
+deploy_motionwm() {
+    local exe
+    if ! exe="$("$REPO_DIR/motionwm/build.sh")"; then
+        echo "    SKIPPED — build failed; the installed MotionWM is unchanged"
+        return 0
+    fi
+    cmp -s "$exe" "$WIN_LOCAL/Programs/MotionWM/motionwm.exe" &&
+        cmp -s "$(dirname "$exe")/MotionWMSettings.exe" "$WIN_LOCAL/Programs/MotionWM/MotionWMSettings.exe" && return 0
+    powershell.exe -NoProfile -ExecutionPolicy Bypass \
+        -File "$(wslpath -w "$REPO_DIR/motionwm/install.ps1")" "$(wslpath -w "$exe")" </dev/null
+}
+
+# Build the bar with our island patch and install it (caelestia-win/README.md).
+deploy_caelestia() {
+    local exe dest="$WIN_LOCAL/Programs/caelestia-win/caelestia-shell.exe"
+    if ! exe="$("$REPO_DIR/caelestia-win/build.sh")"; then
+        echo "    SKIPPED — build failed; the installed bar is unchanged"
+        return 0
+    fi
+    cmp -s "$exe" "$dest" && return 0
+    mkdir -p "$(dirname "$dest")"
+    powershell.exe -NoProfile -ExecutionPolicy Bypass \
+        -File "$(wslpath -w "$REPO_DIR/caelestia-win/install.ps1")" "$(wslpath -w "$exe")" </dev/null
 }
 
 deploy() {
@@ -112,45 +179,58 @@ deploy() {
     rm -rf "$WIN_USER/Documents/AutoHotkey/modules"   # so deleted modules don't linger
     copy_dir "$REPO_DIR/autohotkey" "$WIN_USER/Documents/AutoHotkey"
 
-    echo "  glazewm"
-    mkdir -p "$WIN_USER/.glzr/glazewm"
-    cp "$REPO_DIR/glazewm/config.yaml" "$WIN_USER/.glzr/glazewm/config.yaml"
+    # glazewm/ and zebar/ are retired (kept to go back to), so they aren't deployed.
+    echo "  motionwm"
+    mkdir -p "$WIN_ROAMING/MotionWM"
+    copy_motionwm_config "$REPO_DIR/motionwm/config.toml" "$WIN_ROAMING/MotionWM/config.toml"
+    deploy_motionwm
+
+    echo "  caelestia-win"
+    mkdir -p "$WIN_ROAMING/caelestia-win"
+    cp "$REPO_DIR/caelestia-win/config.toml" "$WIN_ROAMING/caelestia-win/config.toml"
+    deploy_caelestia
 
     echo "  wezterm"
+    mkdir -p "$WIN_USER/Pictures/Wallpapers"
+    if [[ -e "$REPO_DIR/frame-rust/terminal-blur.png" ]]; then
+        cp "$REPO_DIR/frame-rust/terminal-blur.png" "$WIN_USER/Pictures/Wallpapers/"
+    fi
     cp "$REPO_DIR/wezterm.lua" "$WIN_USER/.wezterm.lua"
 
     echo "  wslconfig"
     cp "$REPO_DIR/.wslconfig" "$WIN_USER/.wslconfig"
 
-    echo "  zebar"
-    cp "$REPO_DIR/zebar/settings.json" "$WIN_USER/.glzr/zebar/settings.json"
-    deploy_zebar_bar
-
     echo "  flowlauncher"
-    mkdir -p "$WIN_ROAMING/FlowLauncher/Settings"
-    cp "$REPO_DIR/flowlauncher/settings.json" "$WIN_ROAMING/FlowLauncher/Settings/Settings.json"
+    copy_app_files "$REPO_DIR/flowlauncher/settings.json" "$WIN_ROAMING/FlowLauncher/Settings/Settings.json"
     # Reliquary theme, and the blackletter font it names in settings.json
     copy_dir "$REPO_DIR/flowlauncher/themes" "$WIN_ROAMING/FlowLauncher/Themes"
     install_user_fonts "$REPO_DIR/flowlauncher/fonts"
 
     echo "  powertoys"
-    mkdir -p "$WIN_LOCAL/Microsoft/PowerToys/Keyboard Manager"
-    mkdir -p "$WIN_LOCAL/Microsoft/PowerToys/FancyZones"
-    cp "$REPO_DIR/powertoys/settings.json"            "$WIN_LOCAL/Microsoft/PowerToys/settings.json"
-    cp "$REPO_DIR/powertoys/keyboard-manager/default.json" \
-                                                       "$WIN_LOCAL/Microsoft/PowerToys/Keyboard Manager/default.json"
-    cp "$REPO_DIR/powertoys/fancyzones-settings.json" "$WIN_LOCAL/Microsoft/PowerToys/FancyZones/settings.json"
+    copy_app_files "$REPO_DIR/powertoys/settings.json" "$WIN_LOCAL/Microsoft/PowerToys/settings.json"
+    copy_app_files "$REPO_DIR/powertoys/keyboard-manager/default.json" \
+                   "$WIN_LOCAL/Microsoft/PowerToys/Keyboard Manager/default.json"
+    copy_app_files "$REPO_DIR/powertoys/fancyzones-settings.json" "$WIN_LOCAL/Microsoft/PowerToys/FancyZones/settings.json"
 
     echo "  obs-studio"
-    mkdir -p "$WIN_ROAMING/obs-studio/basic/scenes"
-    mkdir -p "$WIN_ROAMING/obs-studio/basic/profiles"
-    cp "$REPO_DIR/obs-studio/global.ini" "$WIN_ROAMING/obs-studio/global.ini"
-    cp "$REPO_DIR/obs-studio/user.ini"   "$WIN_ROAMING/obs-studio/user.ini"
-    copy_dir "$REPO_DIR/obs-studio/basic/scenes"   "$WIN_ROAMING/obs-studio/basic/scenes"
-    copy_dir "$REPO_DIR/obs-studio/basic/profiles" "$WIN_ROAMING/obs-studio/basic/profiles"
+    copy_app_files "$REPO_DIR/obs-studio" "$WIN_ROAMING/obs-studio"
 
     echo "  sioyek"
     copy_dir "$REPO_DIR/sioyek" "$SIOYEK_DIR"
+
+    echo "  kbrgb"
+    deploy_kbrgb
+
+    # It rewrites its settings while it runs, so they're only copied when it's closed.
+    echo "  frame-rust"
+    local frame_running=0
+    if tasklist.exe 2>/dev/null | grep -i '^frame-rust' >/dev/null; then
+        frame_running=1
+        echo "    settings SKIPPED — frame-rust is running; quit it from the tray and deploy again"
+    else
+        copy_app_files "$REPO_DIR/frame-rust/settings.json" "$WIN_ROAMING/frame-rust/settings.json"
+    fi
+    deploy_wallpapers "$frame_running"
 
     try_privileged_copy "$REPO_DIR/mpv" "$MPV_DIR" "mpv"
 
@@ -173,8 +253,8 @@ deploy() {
     elif tasklist.exe 2>/dev/null | grep -qi '^FPSAimTrainer'; then
         echo "    SKIPPED — KovaaK's is running; close it and deploy again"
     else
-        copy_dir "$REPO_DIR/kovaaks/config"    "$KOVAAKS_CONFIG_DIR"
-        copy_dir "$REPO_DIR/kovaaks/savegames" "$KOVAAKS_DIR/Saved/SaveGames"
+        copy_app_files "$REPO_DIR/kovaaks/config"    "$KOVAAKS_CONFIG_DIR"
+        copy_app_files "$REPO_DIR/kovaaks/savegames" "$KOVAAKS_DIR/Saved/SaveGames"
     fi
 
     echo "=== Done ==="
@@ -186,20 +266,17 @@ sync() {
     echo "  autohotkey"
     copy_dir "$WIN_USER/Documents/AutoHotkey" "$REPO_DIR/autohotkey"
 
-    echo "  glazewm"
-    cp "$WIN_USER/.glzr/glazewm/config.yaml" "$REPO_DIR/glazewm/config.yaml"
+    echo "  motionwm"
+    copy_motionwm_config "$WIN_ROAMING/MotionWM/config.toml" "$REPO_DIR/motionwm/config.toml"
+
+    echo "  caelestia-win"
+    cp "$WIN_ROAMING/caelestia-win/config.toml" "$REPO_DIR/caelestia-win/config.toml"
 
     echo "  wezterm"
     cp "$WIN_USER/.wezterm.lua" "$REPO_DIR/wezterm.lua"
 
     echo "  wslconfig"
     cp "$WIN_USER/.wslconfig" "$REPO_DIR/.wslconfig"
-
-    echo "  zebar"
-    cp "$WIN_USER/.glzr/zebar/settings.json" "$REPO_DIR/zebar/settings.json"
-    # The bar's UI is built from source here, so only its hand-edited files come back.
-    cp "$ZEBAR_PACK_DIR/zpack.json" "$REPO_DIR/zebar/glazewm-bar/zpack.json"
-    cp "$ZEBAR_PACK_DIR"/scripts/*.ps1 "$REPO_DIR/zebar/glazewm-bar/scripts/"
 
     echo "  flowlauncher"
     cp "$WIN_ROAMING/FlowLauncher/Settings/Settings.json" "$REPO_DIR/flowlauncher/settings.json"
@@ -221,7 +298,11 @@ sync() {
     clean_after_copy "$REPO_DIR/obs-studio" -name "*.bak" -o -name "*.log"
 
     echo "  sioyek"
-    copy_dir "$SIOYEK_DIR" "$REPO_DIR/sioyek"
+    # Only the settings: the folder also holds the program (100+ MB).
+    cp "$SIOYEK_DIR/"*.config "$REPO_DIR/sioyek/"
+
+    echo "  frame-rust"
+    cp "$WIN_ROAMING/frame-rust/settings.json" "$REPO_DIR/frame-rust/settings.json" 2>/dev/null || true
 
     echo "  mpv"
     copy_dir "$MPV_DIR" "$REPO_DIR/mpv" "cache"

@@ -1,0 +1,3998 @@
+diff --git a/assets/fonts/Inter-OFL.txt b/assets/fonts/Inter-OFL.txt
+new file mode 100644
+index 0000000..21f6aff
+--- /dev/null
++++ b/assets/fonts/Inter-OFL.txt
+@@ -0,0 +1,93 @@
++Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
++
++This Font Software is licensed under the SIL Open Font License, Version 1.1.
++This license is copied below, and is also available with a FAQ at:
++https://scripts.sil.org/OFL
++
++
++-----------------------------------------------------------
++SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
++-----------------------------------------------------------
++
++PREAMBLE
++The goals of the Open Font License (OFL) are to stimulate worldwide
++development of collaborative font projects, to support the font creation
++efforts of academic and linguistic communities, and to provide a free and
++open framework in which fonts may be shared and improved in partnership
++with others.
++
++The OFL allows the licensed fonts to be used, studied, modified and
++redistributed freely as long as they are not sold by themselves. The
++fonts, including any derivative works, can be bundled, embedded, 
++redistributed and/or sold with any software provided that any reserved
++names are not used by derivative works. The fonts and derivatives,
++however, cannot be released under any other type of license. The
++requirement for fonts to remain under this license does not apply
++to any document created using the fonts or their derivatives.
++
++DEFINITIONS
++"Font Software" refers to the set of files released by the Copyright
++Holder(s) under this license and clearly marked as such. This may
++include source files, build scripts and documentation.
++
++"Reserved Font Name" refers to any names specified as such after the
++copyright statement(s).
++
++"Original Version" refers to the collection of Font Software components as
++distributed by the Copyright Holder(s).
++
++"Modified Version" refers to any derivative made by adding to, deleting,
++or substituting -- in part or in whole -- any of the components of the
++Original Version, by changing formats or by porting the Font Software to a
++new environment.
++
++"Author" refers to any designer, engineer, programmer, technical
++writer or other person who contributed to the Font Software.
++
++PERMISSION & CONDITIONS
++Permission is hereby granted, free of charge, to any person obtaining
++a copy of the Font Software, to use, study, copy, merge, embed, modify,
++redistribute, and sell modified and unmodified copies of the Font
++Software, subject to the following conditions:
++
++1) Neither the Font Software nor any of its individual components,
++in Original or Modified Versions, may be sold by itself.
++
++2) Original or Modified Versions of the Font Software may be bundled,
++redistributed and/or sold with any software, provided that each copy
++contains the above copyright notice and this license. These can be
++included either as stand-alone text files, human-readable headers or
++in the appropriate machine-readable metadata fields within text or
++binary files as long as those fields can be easily viewed by the user.
++
++3) No Modified Version of the Font Software may use the Reserved Font
++Name(s) unless explicit written permission is granted by the corresponding
++Copyright Holder. This restriction only applies to the primary font name as
++presented to the users.
++
++4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
++Software shall not be used to promote, endorse or advertise any
++Modified Version, except to acknowledge the contribution(s) of the
++Copyright Holder(s) and the Author(s) or with their explicit written
++permission.
++
++5) The Font Software, modified or unmodified, in part or in whole,
++must be distributed entirely under this license, and must not be
++distributed under any other license. The requirement for fonts to
++remain under this license does not apply to any document created
++using the Font Software.
++
++TERMINATION
++This license becomes null and void if any of the above conditions are
++not met.
++
++DISCLAIMER
++THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
++EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
++MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
++OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
++COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
++INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
++DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
++OTHER DEALINGS IN THE FONT SOFTWARE.
+diff --git a/assets/fonts/Inter.ttf b/assets/fonts/Inter.ttf
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf076283d70457aef0a4373bb98062e5a34a9e90
+GIT binary patch
+literal 13196
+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
+FE&$x~Rfhlo
+
+literal 0
+HcmV?d00001
+
+diff --git a/crates/caelestia-core/src/anim.rs b/crates/caelestia-core/src/anim.rs
+index 4636262..62da5be 100644
+--- a/crates/caelestia-core/src/anim.rs
++++ b/crates/caelestia-core/src/anim.rs
+@@ -194,6 +194,66 @@ pub fn step_all<const N: usize>(channels: [&mut TimedAnim; N], dt: f32) -> bool
+     changed
+ }
+ 
++/// A spring tuned like SwiftUI's: `duration` is how long it feels and `bounce` is 0 for
++/// none, up to 1. A new target keeps the speed it has, so turning around midway is smooth.
++#[derive(Clone, Copy, Debug)]
++pub struct SpringAnim {
++    pub value: f32,
++    pub to: f32,
++    pub active: bool,
++    velocity: f32,
++    duration: f32,
++    bounce: f32,
++}
++
++impl SpringAnim {
++    pub fn new(value: f32) -> Self {
++        Self { value, to: value, active: false, velocity: 0., duration: 0.4, bounce: 0. }
++    }
++
++    pub fn set_target(&mut self, to: f32, duration: f32, bounce: f32) {
++        if (self.to - to).abs() < 1e-4 {
++            return;
++        }
++        self.to = to;
++        self.duration = duration.max(0.05);
++        self.bounce = bounce.clamp(0., 0.95);
++        self.active = true;
++    }
++
++    /// Advances by `dt` seconds, exactly, whatever the frame rate. `rest` is the distance
++    /// that can't be seen. Returns whether `value` changed, like `TimedAnim::step`.
++    pub fn step(&mut self, dt: f32, rest: f32) -> bool {
++        if !self.active {
++            return false;
++        }
++        let dt = dt.max(0.);
++        let omega = std::f32::consts::TAU / self.duration;
++        let decay = omega * (1. - self.bounce);
++        let (from, speed) = (self.value - self.to, self.velocity);
++        let fade = (-decay * dt).exp();
++        let (at, velocity) = if self.bounce > 1e-3 {
++            let swing = (omega * omega - decay * decay).sqrt();
++            let (sin, cos) = (swing * dt).sin_cos();
++            let b = (speed + decay * from) / swing;
++            let at = fade * (from * cos + b * sin);
++            (at, fade * swing * (b * cos - from * sin) - decay * at)
++        } else {
++            let b = speed + omega * from;
++            (fade * (from + b * dt), fade * (b - omega * (from + b * dt)))
++        };
++        self.value = self.to + at;
++        self.velocity = velocity;
++        // Both small: at the far end of a swing it's still, but not there yet.
++        if at.abs() < rest && velocity.abs() < rest * omega {
++            self.value = self.to;
++            self.velocity = 0.;
++            self.active = false;
++        }
++        true
++    }
++}
++
+ /// Damped harmonic spring (used for tactile elastic motion and smooth interruption).
+ #[derive(Clone, Copy, Debug)]
+ pub struct Spring {
+@@ -422,6 +482,37 @@ mod tests {
+         }
+     }
+ 
++    #[test]
++    fn spring_anim_bounces_as_told_and_ignores_the_frame_rate() {
++        let run = |bounce: f32, dt: f32| {
++            let mut s = SpringAnim::new(0.);
++            s.set_target(100., 0.4, bounce);
++            let (mut peak, mut time) = (0f32, 0.);
++            while s.step(dt, 0.25) {
++                peak = peak.max(s.value);
++                time += dt;
++                assert!(time < 2.);
++            }
++            assert_eq!(s.value, 100.);
++            (peak, time)
++        };
++        assert!(run(0., 0.01).0 <= 100.001);
++        let (peak, time) = run(0.22, 0.001);
++        assert!((101.5..103.).contains(&peak) && time < 0.6, "{peak} {time}");
++        // One long frame lands where many short ones do.
++        let mut short = SpringAnim::new(0.);
++        short.set_target(100., 0.4, 0.22);
++        let mut long = short;
++        (0..100).for_each(|_| { short.step(0.001, 0.); });
++        long.step(0.1, 0.);
++        assert!((short.value - long.value).abs() < 0.05);
++        // Turning back midway carries on a little first.
++        let before = long.value;
++        long.set_target(0., 0.4, 0.);
++        long.step(0.005, 0.);
++        assert!(long.value > before);
++    }
++
+     #[test]
+     fn spring_converges_and_sleeps() {
+         let mut sp = Spring::new(0.0, 320.0, 26.0);
+diff --git a/crates/caelestia-core/src/color.rs b/crates/caelestia-core/src/color.rs
+index e88a2e0..5944841 100644
+--- a/crates/caelestia-core/src/color.rs
++++ b/crates/caelestia-core/src/color.rs
+@@ -606,6 +606,41 @@ impl M3DarkPalette {
+         }
+     }
+ 
++    /// Pure black with white ink, like the island on a phone (`theme = "black"`).
++    pub fn black() -> Self {
++        let c = Rgba::from_rgb;
++        Self {
++            surface: c(0, 0, 0),
++            surface_dim: c(0, 0, 0),
++            surface_bright: c(0x3a, 0x3a, 0x3e),
++            surface_container_lowest: c(0, 0, 0),
++            surface_container_low: c(0x0e, 0x0e, 0x10),
++            surface_container: c(0x15, 0x15, 0x17),
++            surface_container_high: c(0x1f, 0x1f, 0x22),
++            surface_container_highest: c(0x2e, 0x2e, 0x32),
++            on_surface: c(0xf4, 0xf4, 0xf6),
++            on_surface_variant: c(0xa2, 0xa2, 0xa9),
++            outline: c(0x7a, 0x7a, 0x81),
++            outline_variant: c(0x3a, 0x3a, 0x3f),
++            primary: c(0xf4, 0xf4, 0xf6),
++            on_primary: c(0, 0, 0),
++            primary_container: c(0x2e, 0x2e, 0x32),
++            on_primary_container: c(0xf4, 0xf4, 0xf6),
++            secondary: c(0xc8, 0xc8, 0xce),
++            on_secondary: c(0, 0, 0),
++            secondary_container: c(0x2a, 0x2a, 0x2e),
++            on_secondary_container: c(0xe6, 0xe6, 0xea),
++            tertiary: c(0xd9, 0xd7, 0xdf),
++            on_tertiary: c(0, 0, 0),
++            tertiary_container: c(0x33, 0x33, 0x38),
++            on_tertiary_container: c(0xf4, 0xf4, 0xf6),
++            inverse_surface: c(0xf4, 0xf4, 0xf6),
++            inverse_on_surface: c(0x15, 0x15, 0x17),
++            inverse_primary: c(0x3a, 0x3a, 0x3f),
++            ..Self::from_seed(c(0xd9, 0xd7, 0xdf))
++        }
++    }
++
+     /// Upstream `Colours.qml` fallback warm rose-sakura dark palette (selectable via `theme = "sakura"`).
+     pub fn caelestia_sakura() -> Self {
+         let hex = |s: &str| Rgba::from_hex(s).unwrap();
+diff --git a/crates/caelestia-core/src/config.rs b/crates/caelestia-core/src/config.rs
+index a01e47e..2329d9d 100644
+--- a/crates/caelestia-core/src/config.rs
++++ b/crates/caelestia-core/src/config.rs
+@@ -53,6 +53,11 @@ pub struct AppearanceConfig {
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ #[serde(default)]
+ pub struct BarConfig {
++    /// "frame": the bar on the left inside a frame. "island": no frame, a pill
++    /// at the top that every panel grows out of.
++    pub style: String,
++    /// Height of the strip kept free for the island.
++    pub island_height_dp: f32,
+     /// Full left bar width in dp (upstream: innerWidth 40 + 2*10 padding = 60).
+     pub width_dp: f32,
+     /// Compact bar width in dp (used by default on secondary portrait monitor).
+@@ -89,6 +94,8 @@ pub struct InteractionConfig {
+     pub hover_popouts: bool,
+     /// Hover over top-center screen edge reveals dashboard drawer (matches upstream Caelestia).
+     pub hover_dashboard: bool,
++    /// The island shows what was just copied.
++    pub copy_preview: bool,
+     /// Delay in ms before closing hovered popout/dashboard after pointer leaves.
+     pub hover_close_delay_ms: u64,
+     /// Automatically hide bar + border when a fullscreen app covers the monitor.
+@@ -191,9 +198,17 @@ impl Default for AppearanceConfig {
+     }
+ }
+ 
++impl BarConfig {
++    pub fn is_island(&self) -> bool {
++        self.style.eq_ignore_ascii_case("island")
++    }
++}
++
+ impl Default for BarConfig {
+     fn default() -> Self {
+         Self {
++            style: "frame".into(),
++            island_height_dp: 40.0,
+             width_dp: 60.0,
+             compact_width_dp: 46.0,
+             modules: vec![
+@@ -246,6 +261,7 @@ impl Default for InteractionConfig {
+         Self {
+             hover_popouts: true,
+             hover_dashboard: true,
++            copy_preview: true,
+             hover_close_delay_ms: 280,
+             hide_on_fullscreen: true,
+         }
+@@ -344,6 +360,7 @@ impl ShellConfig {
+         let bar_default = BarConfig::default();
+         let bar = &mut self.bar;
+         bar.width_dp = finite_f32(bar.width_dp, bar_default.width_dp);
++        bar.island_height_dp = finite_f32(bar.island_height_dp, bar_default.island_height_dp).max(40.0);
+         bar.compact_width_dp = finite_f32(bar.compact_width_dp, bar_default.compact_width_dp);
+ 
+         for monitor in self.monitors.values_mut() {
+@@ -364,6 +381,8 @@ impl ShellConfig {
+     pub fn needs_rebuild(&self, next: &Self) -> bool {
+         let (a, b) = (&self.appearance, &next.appearance);
+         self.monitors != next.monitors
++            || self.bar.is_island() != next.bar.is_island()
++            || self.bar.island_height_dp != next.bar.island_height_dp
+             || self.bar.width_dp != next.bar.width_dp
+             || self.bar.compact_width_dp != next.bar.compact_width_dp
+             || a.border_thickness_dp != b.border_thickness_dp
+diff --git a/crates/caelestia-core/src/geometry.rs b/crates/caelestia-core/src/geometry.rs
+index c717c7c..ea655b0 100644
+--- a/crates/caelestia-core/src/geometry.rs
++++ b/crates/caelestia-core/src/geometry.rs
+@@ -48,6 +48,8 @@ pub enum PathCmd {
+     BeginOuter(Point2),
+     BeginCutout(Point2),
+     LineTo(Point2),
++    /// A cubic Bézier curve.
++    CurveTo { c1: Point2, c2: Point2, end: Point2 },
+     ArcTo { end: Point2, radius: f32, clockwise: bool },
+     EndClosed,
+ }
+@@ -74,6 +76,10 @@ pub struct FrameGeometrySpec {
+     pub left_popout: PanelProtrusion,
+     pub right_panel: PanelProtrusion,
+     pub bottom_launcher: PanelProtrusion,
++    /// The island's outline and corner radius. Replaces the frame.
++    pub island: Option<(RectF, f32)>,
++    /// A second shape for the island: the panel under its right-hand icons.
++    pub drop: Option<(RectF, f32)>,
+ }
+ 
+ impl FrameGeometrySpec {
+@@ -125,9 +131,64 @@ impl FrameGeometrySpec {
+     }
+ }
+ 
++/// How far a corner eases into its edges, as a share of the radius. iOS draws its
++/// "continuous" corners like this.
++const SMOOTHING: f32 = 0.6;
++
++/// The shape of the Dynamic Island: a capsule with true half circles at rest, and continuous
++/// corners once it's taller than two radii.
++fn build_pill_path(r: RectF, radius: f32) -> Vec<PathCmd> {
++    let room = r.w.min(r.h) * 0.5;
++    let c = radius.min(room).max(0.1);
++    // A capsule has no straight edge left at its ends to ease into.
++    let ease = SMOOTHING.min(room / c - 1.).max(0.);
++    let reach = (1. + ease) * c;
++    // The middle of the corner stays a circle, and a curve on each side leads into it.
++    let turn = (45. * ease).to_radians();
++    let arc = (std::f32::consts::FRAC_PI_4 - turn).sin() * c * std::f32::consts::SQRT_2;
++    let side = c * (turn * 0.5).tan();
++    let (near, deep) = (side * turn.cos(), side * turn.sin());
++    let first = (reach - arc - near - deep) / 3.;
++
++    let mut cmds = Vec::with_capacity(18);
++    // Clockwise from the top edge's right end. `u` runs along the edge that ends in the corner,
++    // `v` along the next one.
++    let corners = [
++        (Point2::new(r.right(), r.y), (1., 0.), (0., 1.)),
++        (Point2::new(r.right(), r.bottom()), (0., 1.), (-1., 0.)),
++        (Point2::new(r.x, r.bottom()), (-1., 0.), (0., -1.)),
++        (Point2::new(r.x, r.y), (0., -1.), (1., 0.)),
++    ];
++    cmds.push(PathCmd::BeginOuter(Point2::new(r.x + reach, r.y)));
++    for (corner, u, v) in corners {
++        // `back` from the corner against `u`, and `on` along `v`.
++        let at = |back: f32, on: f32| {
++            Point2::new(corner.x - u.0 * back + v.0 * on, corner.y - u.1 * back + v.1 * on)
++        };
++        cmds.push(PathCmd::LineTo(at(reach, 0.)));
++        let bend = reach - 3. * first;
++        if ease > 0. {
++            cmds.push(PathCmd::CurveTo { c1: at(reach - 2. * first, 0.), c2: at(bend, 0.), end: at(bend - near, deep) });
++        }
++        cmds.push(PathCmd::ArcTo { end: at(deep, bend - near), radius: c, clockwise: true });
++        if ease > 0. {
++            cmds.push(PathCmd::CurveTo { c1: at(0., bend), c2: at(0., reach - 2. * first), end: at(0., reach) });
++        }
++    }
++    cmds.push(PathCmd::EndClosed);
++    cmds
++}
++
+ /// Builds the exact Caelestia frame + concave-fillet cutout vector commands
+ /// (uses `D2D1_FILL_MODE_ALTERNATE`: outer rect figure minus inner cutout figure).
+ pub fn build_frame_path(s: &FrameGeometrySpec) -> Vec<PathCmd> {
++    if let Some((r, radius)) = s.island {
++        let mut cmds = build_pill_path(r, radius);
++        if let Some((r, radius)) = s.drop {
++            cmds.extend(build_pill_path(r, radius));
++        }
++        return cmds;
++    }
+     let mut cmds = Vec::with_capacity(48);
+ 
+     // Figure 1: Full-monitor outer rectangle
+@@ -261,6 +322,29 @@ pub fn build_frame_path(s: &FrameGeometrySpec) -> Vec<PathCmd> {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn the_island_is_a_capsule_at_rest_and_has_continuous_corners_when_open() {
++        let curves = |cmds: &[PathCmd]| cmds.iter().filter(|c| matches!(c, PathCmd::CurveTo { .. })).count();
++        let rest = build_pill_path(RectF::new(0., 0., 236., 40.), 44.);
++        assert_eq!(curves(&rest), 0);
++        for cmd in &rest {
++            if let PathCmd::ArcTo { radius, .. } = cmd {
++                assert_eq!(*radius, 20.);
++            }
++        }
++        let open = build_pill_path(RectF::new(0., 0., 800., 500.), 44.);
++        assert_eq!(curves(&open), 8);
++        // The arc in the middle of the first corner lies on the circle of the full radius.
++        let ends = open.windows(2).find_map(|w| match (&w[0], &w[1]) {
++            (PathCmd::CurveTo { end: a, .. }, PathCmd::ArcTo { end: b, .. }) => Some([*a, *b]),
++            _ => None,
++        });
++        for p in ends.unwrap() {
++            let far = ((p.x - (800. - 44.)).powi(2) + (p.y - 44.).powi(2)).sqrt();
++            assert!((far - 44.).abs() < 0.05, "{far}");
++        }
++    }
++
+     #[test]
+     fn concave_fillets_are_exact_90deg_tangent_quarter_arcs() {
+         let spec = FrameGeometrySpec {
+@@ -275,6 +359,8 @@ mod tests {
+             left_popout: PanelProtrusion { span_start: 700.0, span_end: 1100.0, depth: 520.0 },
+             right_panel: PanelProtrusion { span_start: 600.0, span_end: 1200.0, depth: 180.0 },
+             bottom_launcher: PanelProtrusion::default(),
++            island: None,
++            drop: None,
+         };
+         let cmds = build_frame_path(&spec);
+         // Every ArcTo in our C1 90-degree fillet design must satisfy |dx| == |dy| == radius
+@@ -291,6 +377,7 @@ mod tests {
+                     cur = end;
+                     arc_count += 1;
+                 }
++                PathCmd::CurveTo { .. } => unreachable!("only the island has curves"),
+                 PathCmd::EndClosed => {}
+             }
+         }
+@@ -312,6 +399,8 @@ mod tests {
+             left_popout: PanelProtrusion::default(),
+             right_panel: PanelProtrusion::default(),
+             bottom_launcher: PanelProtrusion::default(),
++            island: None,
++            drop: None,
+         };
+         assert!(spec.is_shell_hit(30.0, 500.0));   // Left bar
+         assert!(spec.is_shell_hit(960.0, 120.0));  // Open dashboard
+diff --git a/crates/caelestia-core/src/motionwm.rs b/crates/caelestia-core/src/motionwm.rs
+index a3e03c7..d60dde0 100644
+--- a/crates/caelestia-core/src/motionwm.rs
++++ b/crates/caelestia-core/src/motionwm.rs
+@@ -24,6 +24,9 @@ pub struct MotionWmWorkspace {
+     pub has_focus: bool,
+     pub window_count: usize,
+     pub window_processes: Vec<String>,
++    /// The id and handle of each of them.
++    #[serde(default)]
++    pub window_ids: Vec<(String, u64)>,
+     pub has_fullscreen: bool,
+ }
+ 
+@@ -109,6 +112,7 @@ impl MotionWmState {
+                         is_displayed,
+                         has_focus: ws_focus,
+                         window_count: wins.len(),
++                        window_ids: wins.iter().map(|w| (w.id.clone(), w.handle)).collect(),
+                         window_processes: wins.into_iter().map(|w| w.process_name).collect(),
+                         has_fullscreen: ws_fs,
+                     });
+diff --git a/crates/caelestia-core/src/state.rs b/crates/caelestia-core/src/state.rs
+index 769e696..eac7f45 100644
+--- a/crates/caelestia-core/src/state.rs
++++ b/crates/caelestia-core/src/state.rs
+@@ -278,10 +278,30 @@ pub enum PopoutKind {
+     Bluetooth,
+     Battery,
+     TrayOverflow,
++    /// The Control Center.
++    Control,
++}
++
++/// A short preview of what was just copied.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Copied {
++    pub kind: CopiedKind,
++    pub label: String,
++    pub body: String,
++    pub image: Option<SharedBitmap>,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum CopiedKind {
++    Text,
++    Link,
++    Image,
++    Files,
+ }
+ 
+ #[derive(Clone, Debug)]
+ pub enum ShellEvent {
++    Copied(Copied),
+     /// Lyrics for a track, or `None` when there are none (`failed` is true on transient/parse error).
+     Lyrics { key: TrackKey, lyrics: Option<Lyrics>, failed: bool },
+     Devices(DeviceUpdate),
+diff --git a/crates/caelestia-shell/Cargo.toml b/crates/caelestia-shell/Cargo.toml
+index 92c0acf..ea9c149 100644
+--- a/crates/caelestia-shell/Cargo.toml
++++ b/crates/caelestia-shell/Cargo.toml
+@@ -64,6 +64,7 @@ windows = { version = "0.61", features = [
+     "Win32_System_Diagnostics_ToolHelp",
+     "Win32_System_IO",
+     "Win32_System_LibraryLoader",
++    "Win32_System_Memory",
+     "Win32_System_Performance",
+     "Win32_System_Power",
+     "Win32_System_ProcessStatus",
+diff --git a/crates/caelestia-shell/src/main.rs b/crates/caelestia-shell/src/main.rs
+index 261322c..8dbbaa4 100644
+--- a/crates/caelestia-shell/src/main.rs
++++ b/crates/caelestia-shell/src/main.rs
+@@ -53,7 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
+     WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP, WS_VISIBLE,
+ };
+ 
+-use caelestia_core::anim::{step_all, AnimCurve, TimedAnim, WorkspaceTrailAnim};
++use caelestia_core::anim::{SpringAnim, step_all, AnimCurve, TimedAnim, WorkspaceTrailAnim};
+ use caelestia_core::color::M3DarkPalette;
+ use caelestia_core::config::{AppearanceConfig, ShellConfig};
+ use caelestia_core::geometry::{FrameGeometrySpec, PanelProtrusion, RectF};
+@@ -81,6 +81,7 @@ use crate::render::draw::{
+     draw_session_panel, BarHitAction, HitRegion, PanelClickAction, PanelHitRegion, PopoutContent,
+     RenderSnapshot,
+ };
++use crate::render::draw::island as isl;
+ use crate::render::fonts::FontEngine;
+ use caelestia_core::devices::{BluetoothDevice, DeviceUpdate, WifiList};
+ use caelestia_core::lyrics::{Lyrics, TrackKey};
+@@ -115,6 +116,8 @@ enum UiMsg {
+     BarWheel { mon_idx: usize, y: f32, delta: i16 },
+     PanelWheel { mon_idx: usize, delta: i16 },
+     TopTriggerEnter { mon_idx: usize },
++    TopTriggerClick { mon_idx: usize, right: bool },
++    TopTriggerLeave { mon_idx: usize },
+     PanelMouseMove { mon_idx: usize, x: f32, y: f32, left_down: bool },
+     PanelMouseLeave { mon_idx: usize },
+     PanelClick { mon_idx: usize, x: f32, y: f32, right: bool, double_click: bool },
+@@ -137,6 +140,7 @@ impl UiMsg {
+                 | Self::BarWheel { .. }
+                 | Self::PanelWheel { .. }
+                 | Self::TopTriggerEnter { .. }
++                | Self::TopTriggerClick { .. }
+                 | Self::PanelMouseMove { .. }
+                 | Self::PanelMouseLeave { .. }
+                 | Self::PanelClick { .. }
+@@ -265,6 +269,7 @@ unsafe extern "system" fn shell_wnd_proc(
+         WM_MOUSELEAVE => {
+             match role {
+                 1 => push_ui(UiMsg::BarMouseLeave { mon_idx }),
++                2 => push_ui(UiMsg::TopTriggerLeave { mon_idx }),
+                 3 => push_ui(UiMsg::PanelMouseLeave { mon_idx }),
+                 _ => {}
+             }
+@@ -285,6 +290,7 @@ unsafe extern "system" fn shell_wnd_proc(
+             let double_click = msg == WM_LBUTTONDBLCLK;
+             match role {
+                 1 => push_ui(UiMsg::BarClick { mon_idx, x, y, right, double_click }),
++                2 if !double_click => push_ui(UiMsg::TopTriggerClick { mon_idx, right }),
+                 3 => push_ui(UiMsg::PanelClick { mon_idx, x, y, right, double_click }),
+                 _ => {}
+             }
+@@ -293,7 +299,7 @@ unsafe extern "system" fn shell_wnd_proc(
+         WM_MOUSEWHEEL => {
+             let delta = ((wparam.0 >> 16) & 0xFFFF) as i16;
+             let screen_y = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
+-            if role == 1 {
++            if role == 1 || role == 2 {
+                 push_ui(UiMsg::BarWheel { mon_idx, y: screen_y, delta });
+             } else if role == 3 {
+                 push_ui(UiMsg::PanelWheel { mon_idx, delta });
+@@ -316,6 +322,10 @@ enum RightPanelMode {
+     Session,
+     Notifications,
+     Toast,
++    /// What the island opens into under the pointer.
++    Glance,
++    /// What was just copied.
++    Copied,
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -339,6 +349,31 @@ impl FullscreenSources {
+ }
+ 
+ struct MonitorHost {
++    island: bool,
++    /// Height of the strip at the top.
++    strip_h_px: f32,
++    island_w: SpringAnim,
++    island_h: SpringAnim,
++    /// 1 while the pointer is on the resting pill.
++    swell: SpringAnim,
++    /// The pill's width at rest.
++    rest_w: f32,
++    on_pill: bool,
++    /// The glance's size, for what's playing.
++    glance_size: (f32, f32),
++    /// The panel under the icons on the right.
++    drop_w: SpringAnim,
++    drop_h: SpringAnim,
++    /// The active workspace's dot.
++    ws_pos: TimedAnim,
++    /// How far the workspaces are unfolded into their apps.
++    ws_open: TimedAnim,
++    face_dirty: bool,
++    face_drawn: Instant,
++    /// Width of the input window over the resting pill.
++    trigger_w: i32,
++    /// The pointer has been in the open panel, so leaving it closes the panel.
++    visited: bool,
+     desc: MonitorDesc,
+     visual_hwnd: HWND,
+     bar_input_hwnd: HWND,
+@@ -377,6 +412,7 @@ struct MonitorHost {
+     popout_opened_at: Instant,
+     right_mode: RightPanelMode,
+     active_toast: Option<NotificationItem>,
++    copied: Option<caelestia_core::state::Copied>,
+     /// Logical height of the notification center.
+     notification_height: f32,
+     /// Rows scrolled past in the notification center.
+@@ -431,10 +467,14 @@ impl MonitorHost {
+         let style = if initial_fullscreen { WS_POPUP } else { WS_POPUP | WS_VISIBLE };
+         let s = desc.scale();
+         let (bar_w_dp, border_t_dp, _compact, _) = cfg.resolved_monitor(&desc.device_name, desc.is_portrait());
+-        let bar_w_px = (bar_w_dp * s).round();
+-        let border_t_px = (border_t_dp * s).round();
++        let island = cfg.bar.is_island();
++        let bar_w_px = if island { 0. } else { (bar_w_dp * s).round() };
++        let border_t_px = if island { 0. } else { (border_t_dp * s).round() };
++        // The pill may reach below the space that's reserved for it, into the gap above windows.
++        let strip_h_px = (cfg.bar.island_height_dp.max(isl::TOP + isl::PILL) * s).round();
+         let w = desc.width();
+         let h = desc.height();
++        let (bar_w, bar_h) = if island { (w, strip_h_px as i32) } else { (bar_w_px as i32, h) };
+ 
+         // CRITICAL: WS_EX_LAYERED + WS_EX_TRANSPARENT makes the full-screen visual overlay
+         // 100% click-through to ALL desktop apps across processes while keeping HostBackdrop live!
+@@ -477,8 +517,8 @@ impl MonitorHost {
+                 style,
+                 desc.rect.left,
+                 desc.rect.top,
+-                bar_w_px as i32,
+-                h,
++                bar_w,
++                bar_h,
+                 None,
+                 None,
+                 Some(hinst),
+@@ -539,13 +579,15 @@ impl MonitorHost {
+             height: h as f32,
+             bar_w: bar_w_px,
+             border_t: border_t_px,
+-            inner_r: cfg.appearance.border_rounding_dp * s,
++            inner_r: if island { 0. } else { cfg.appearance.border_rounding_dp * s },
+             fillet_r: cfg.appearance.border_smoothing_dp * s,
+             panel_r: cfg.appearance.panel_rounding_dp * s,
+             top_dashboard: PanelProtrusion::default(),
+             left_popout: PanelProtrusion::default(),
+             right_panel: PanelProtrusion::default(),
+             bottom_launcher: PanelProtrusion::default(),
++            island: island.then(|| (RectF::new(0., 0., 1., 1.), 0.5)),
++            drop: None,
+         };
+ 
+         let tint = palette.surface.with_alpha(cfg.appearance.surface_opacity);
+@@ -554,7 +596,9 @@ impl MonitorHost {
+             visual_hwnd,
+             w,
+             h,
+-            bar_w_px as i32,
++            bar_w,
++            bar_h,
++            island.then(|| ((isl::FACE * s).round() as i32, strip_h_px as i32)),
+             cfg.appearance.blur_sigma_dp * s,
+             tint,
+             &spec,
+@@ -565,6 +609,22 @@ impl MonitorHost {
+         pending.0.clear();
+ 
+         Ok(Self {
++            island,
++            strip_h_px,
++            island_w: SpringAnim::new((isl::REST * s).round()),
++            island_h: SpringAnim::new((isl::PILL * s).round()),
++            swell: SpringAnim::new(0.),
++            rest_w: isl::REST,
++            on_pill: false,
++            glance_size: isl::glance_size(&MediaState::default()),
++            drop_w: SpringAnim::new(isl::DROP_FROM * s),
++            drop_h: SpringAnim::new(0.),
++            ws_pos: TimedAnim::new(0., AnimCurve::ExpressiveDefaultSpatial),
++            ws_open: TimedAnim::new(0., AnimCurve::Standard),
++            face_dirty: true,
++            face_drawn: Instant::now(),
++            trigger_w: 0,
++            visited: false,
+             desc,
+             visual_hwnd,
+             bar_input_hwnd,
+@@ -604,6 +664,7 @@ impl MonitorHost {
+             popout_opened_at: Instant::now(),
+             right_mode: RightPanelMode::None,
+             active_toast: None,
++            copied: None,
+             notification_height: 0.,
+             first_notification: 0,
+             expanded_apps: Vec::new(),
+@@ -651,6 +712,13 @@ impl MonitorHost {
+             return false;
+         }
+         self.bar_feedback.iter().any(|a| a.active)
++            || self.island_w.active
++            || self.island_h.active
++            || self.swell.active
++            || self.drop_w.active
++            || self.drop_h.active
++            || self.ws_pos.active
++            || self.ws_open.active
+             || self.hover_fade.active
+             || self.switch_anim.active
+             || self.playback.active()
+@@ -668,6 +736,166 @@ impl MonitorHost {
+             || (self.dash_open && self.dashboard.tab() <= 1 && media_playing)
+     }
+ 
++    /// Notifications or the power menu, which open under the icons. Volume
++    /// feedback and toasts use the pill itself.
++    fn right_drops(&self) -> bool {
++        matches!(self.right_mode, RightPanelMode::Session | RightPanelMode::Notifications)
++    }
++
++    /// The pill has its resting shape and content.
++    fn face_shown(&self) -> bool {
++        !self.dash_open && self.island_open() < 0.01
++    }
++
++    fn right_open(&self) -> bool {
++        self.right_anim.to > 0.5 && self.right_mode != RightPanelMode::None
++    }
++
++    fn glancing(&self) -> bool {
++        self.right_mode == RightPanelMode::Glance && self.right_open()
++    }
++
++    fn shows_gauges(&self) -> bool {
++        self.glancing() || self.dash_open && matches!(self.dashboard.tab(), 0 | 2)
++    }
++
++    fn right_panel_size(&self) -> (f32, f32) {
++        let s = self.desc.scale();
++        match self.right_mode {
++            RightPanelMode::Osd(_) => (isl::OSD * s, isl::PILL * s),
++            RightPanelMode::Session => (204. * s, 372. * s),
++            RightPanelMode::Notifications => (380. * s, self.notification_height * s),
++            RightPanelMode::Toast => (360. * s, 116. * s),
++            RightPanelMode::Glance => {
++                let (w, h) = self.glance_size;
++                (w * s, h * s)
++            }
++            RightPanelMode::Copied => (isl::COPIED.0 * s, isl::COPIED.1 * s),
++            RightPanelMode::None => (0., 0.),
++        }
++    }
++
++    /// The size the island is heading for.
++    fn island_target(&self) -> (f32, f32) {
++        let s = self.desc.scale();
++        if self.dash_open {
++            self.dashboard.size()
++        } else if self.right_open() && !self.right_drops() {
++            self.right_panel_size()
++        } else {
++            ((self.rest_w * s).round(), (isl::PILL * s).round())
++        }
++    }
++
++    /// The same for the panel under the icons.
++    fn drop_target(&self, cfg: &ShellConfig, content: PopoutContent) -> (f32, f32) {
++        if self.dash_open {
++            (isl::DROP_FROM * self.desc.scale(), 0.)
++        } else if self.popout_anim.to > 0.5 && self.popout_kind != PopoutKind::None {
++            self.popout_target_dims_px(self.popout_kind, cfg, content)
++        } else if self.right_open() && self.right_drops() {
++            self.right_panel_size()
++        } else {
++            (isl::DROP_FROM * self.desc.scale(), 0.)
++        }
++    }
++
++    fn drop_shape(&self, cfg: &ShellConfig) -> Option<(RectF, f32)> {
++        let (w, h) = (self.drop_w.value, self.drop_h.value);
++        if h < 2. {
++            return None;
++        }
++        let s = self.desc.scale();
++        let right = self.desc.width() as f32 - (isl::DROP_EDGE * s).round();
++        let rect = RectF::new(right - w, self.strip_h_px + (isl::DROP_GAP * s).round(), w, h);
++        Some((rect, (cfg.appearance.panel_rounding_dp * s).min(h * 0.5)))
++    }
++
++    fn island_rect(&self) -> RectF {
++        let s = self.desc.scale();
++        let (wider, higher) = (isl::SWELL.0 * s * self.swell.value, isl::SWELL.1 * s * self.swell.value);
++        let (w, h) = ((self.island_w.value + wider).max(8.), (self.island_h.value + higher).max(8.));
++        RectF::new((self.desc.width() as f32 - w) * 0.5, (isl::TOP * s).round() - higher * 0.5, w, h)
++    }
++
++    fn island_radius(&self) -> f32 {
++        (isl::ROUNDING * self.desc.scale()).min(self.island_rect().h * 0.5)
++    }
++
++    /// How far a panel has replaced what the pill shows at rest.
++    fn island_open(&self) -> f32 {
++        let right = if self.right_drops() { 0. } else { self.right_anim.value };
++        self.dash_anim.value.max(right).clamp(0., 1.)
++    }
++
++    /// `compute_frame_spec` for the island: the pill, and the panel under the icons.
++    fn compute_island_spec(&self, cfg: &ShellConfig, content: PopoutContent) -> (FrameGeometrySpec, Option<RectF>, Option<RectF>, Option<(f32, f32)>, f32, f32, ActivePanelSlot, bool, bool) {
++        let w = self.desc.width() as f32;
++        let pill = self.island_rect();
++        let spec = FrameGeometrySpec {
++            width: w,
++            height: self.desc.height() as f32,
++            bar_w: 0.,
++            border_t: 0.,
++            inner_r: 0.,
++            fillet_r: 0.,
++            panel_r: 0.,
++            top_dashboard: PanelProtrusion::default(),
++            left_popout: PanelProtrusion::default(),
++            right_panel: PanelProtrusion::default(),
++            bottom_launcher: PanelProtrusion::default(),
++            island: Some((pill, self.island_radius())),
++            drop: self.drop_shape(cfg),
++        };
++        let (slot, t, size, fade) = if self.dash_anim.value > 0.005 {
++            (ActivePanelSlot::Dashboard, self.dash_anim.value, self.dashboard.size(), 1.)
++        } else if self.popout_anim.value > 0.005 && self.popout_kind != PopoutKind::None {
++            let size = self.popout_target_dims_px(self.popout_kind, cfg, content);
++            (ActivePanelSlot::Popout, self.popout_anim.value, size, self.popout_content.value)
++        } else if self.right_anim.value > 0.005 && self.right_mode != RightPanelMode::None {
++            (ActivePanelSlot::Right, self.right_anim.value, self.right_panel_size(), 1.)
++        } else {
++            return (spec, None, None, None, 0., 0., ActivePanelSlot::None, false, false);
++        };
++        let drops = slot == ActivePanelSlot::Popout || slot == ActivePanelSlot::Right && self.right_drops();
++        let (rect, target) = if drops {
++            let s = self.desc.scale();
++            let gap = (isl::DROP_GAP * s).round();
++            // Up to the strip, so there's no gap to cross from the icons.
++            let target = RectF::new(w - (isl::DROP_EDGE * s).round() - size.0, self.strip_h_px, size.0, gap + size.1);
++            let closed = RectF::new(target.right(), target.y + gap, 0., 0.);
++            (spec.drop.map_or(closed, |(rect, _)| rect), target)
++        } else {
++            // Up to the top of the screen, so the pointer can rest against it.
++            (pill, RectF::new(((w - size.0) * 0.5).round(), 0., size.0, pill.y + size.1))
++        };
++        // The shape goes first and what's in it follows.
++        let opacity = ((t - 0.3) / 0.6).clamp(0., 1.) * fade;
++        (spec, Some(rect), Some(target), Some(size), opacity, t.clamp(0., 1.), slot, false, false)
++    }
++
++    /// Keeps the input window on the resting pill.
++    fn place_trigger(&mut self) {
++        let s = self.desc.scale();
++        // A little wider than the pill, so it's easy to hit.
++        let w = ((self.rest_w + 8.) * s).round() as i32;
++        if self.trigger_w == w {
++            return;
++        }
++        self.trigger_w = w;
++        unsafe {
++            let _ = SetWindowPos(
++                self.top_trigger_hwnd,
++                None,
++                self.desc.rect.left + (self.desc.width() - w) / 2,
++                self.desc.rect.top,
++                w,
++                self.strip_h_px as i32,
++                SWP_NOACTIVATE | windows::Win32::UI::WindowsAndMessaging::SWP_NOZORDER,
++            );
++        }
++    }
++
+     fn hover_bar(&mut self, index: Option<usize>) {
+         if self.hovered_bar_idx == index { return; }
+         self.hovered_bar_idx = index;
+@@ -726,6 +954,9 @@ impl MonitorHost {
+ 
+     /// Returns `(frame_spec, reveal_rect, final_target_rect, full_target_size, anim_opacity, slide_progress, slot, slide_from_right, slide_from_top)`.
+     fn compute_frame_spec(&self, cfg: &ShellConfig, content: PopoutContent) -> (FrameGeometrySpec, Option<RectF>, Option<RectF>, Option<(f32, f32)>, f32, f32, ActivePanelSlot, bool, bool) {
++        if self.island {
++            return self.compute_island_spec(cfg, content);
++        }
+         let s = self.desc.scale();
+         let w = self.desc.width() as f32;
+         let h = self.desc.height() as f32;
+@@ -791,7 +1022,7 @@ impl MonitorHost {
+                 RightPanelMode::Session => (204.0, 372.0, false),
+                 RightPanelMode::Notifications => (380., self.notification_height, true),
+                 RightPanelMode::Toast => (360.0, 116.0, true),
+-                RightPanelMode::None => (0.0, 0.0, false),
++                RightPanelMode::None | RightPanelMode::Glance | RightPanelMode::Copied => (0.0, 0.0, false),
+             };
+             let target_w = rw_dp * s;
+             let rw = target_w * right_t;
+@@ -823,6 +1054,8 @@ impl MonitorHost {
+             left_popout: left_pop,
+             right_panel: right_pan,
+             bottom_launcher: PanelProtrusion::default(),
++            island: None,
++            drop: None,
+         };
+         (spec, active_panel_rect, final_target_rect, target_size, anim_opacity, slide_progress, slot, from_right, from_top)
+     }
+@@ -831,6 +1064,12 @@ impl MonitorHost {
+     // every frame. Map pointer coordinates back through the displayed brush.
+     fn panel_point(&self, x: f32, y: f32) -> Option<(f32, f32)> {
+         let target = self.panel_input_target?;
++        if self.island {
++            let (w, h) = self.panel_target_size?;
++            let y = y - (target.h - h);
++            let open = self.dash_open || self.popout_anim.to > 0.5 || self.right_open();
++            return (open && RectF::new(0., 0., w, h).contains(x, y)).then_some((x, y));
++        }
+         let reveal = self.panel_rect?;
+         let mut u = x + target.x.floor() - reveal.x;
+         let mut v = y + target.y.floor() - reveal.y;
+@@ -848,6 +1087,8 @@ impl MonitorHost {
+     }
+ 
+     fn sync_panel_input_hwnd(&self, rect: Option<RectF>) {
++        // The preview shows itself unasked, so clicks go through to the window below.
++        let rect = rect.filter(|_| self.dash_open || self.right_mode != RightPanelMode::Copied);
+         unsafe {
+             if let Some(r) = rect {
+                 if r.w > 20.0 && r.h > 20.0 && !self.is_fullscreen {
+@@ -884,6 +1125,7 @@ impl MonitorHost {
+             self.right_anim.snap(0.0);
+             self.right_mode = RightPanelMode::None;
+             self.active_toast = None;
++            self.copied = None;
+             self.hover_close_at = None;
+             self.osd_close_at = None;
+             self.toast_close_at = None;
+@@ -932,6 +1174,8 @@ impl MonitorHost {
+ // ============================================================================
+ 
+ const APPBAR_SETTLE: Duration = Duration::from_secs(1);
++/// Time between frames of the resting pill's visualizer.
++const ISLAND_VIZ_MS: u64 = 33;
+ const FULLSCREEN_SETTLE: Duration = Duration::from_millis(200);
+ /// Long enough that reopening a panel straight away keeps the driver's buffers.
+ const GPU_TRIM_DELAY: Duration = Duration::from_secs(3);
+@@ -1034,6 +1278,8 @@ struct ShellApp {
+     notifications: Vec<NotificationItem>,
+     tray_icons: Vec<TrayIconInfo>,
+     window_icons: Vec<WindowIcon>,
++    /// Windows whose icon was requested.
++    icons_asked: Vec<(String, u64)>,
+     icon_request: std::sync::mpsc::Sender<(String, u64)>,
+     active_preview: Option<WindowPreview>,
+     brightness_pct: f32,
+@@ -1093,6 +1339,7 @@ impl ShellApp {
+         let brightness_ctl = spawn_brightness_service(sender.clone());
+         let radio_ctl = spawn_network_and_bluetooth_services(sender.clone());
+         spawn_weather_service(config.weather.clone(), sender.clone());
++        services::clipboard::spawn_clipboard_service(sender.clone());
+         let lyrics_tx = sender.clone();
+         let lyrics_ctl = spawn_lyrics_service(config.media.lyrics, move |key, lyrics, failed| {
+             lyrics_tx.send(ShellEvent::Lyrics { key, lyrics, failed });
+@@ -1156,6 +1403,7 @@ impl ShellApp {
+             notifications: Vec::new(),
+             tray_icons: Vec::new(),
+             window_icons: Vec::new(),
++            icons_asked: Vec::new(),
+             icon_request: spawn_window_icons(sender.clone()),
+             active_preview: None,
+             brightness_pct: 0.75,
+@@ -1282,6 +1530,7 @@ impl ShellApp {
+             if idx == 0 {
+                 hotkeys::register_all(host.visual_hwnd, &self.config.hotkeys);
+             }
++            host.rest_w = isl::rest_width(&self.fonts, &self.media, host.desc.scale());
+             self.hosts.push(host);
+         }
+         self.appbar_retry_delay = APPBAR_SETTLE;
+@@ -1335,6 +1584,14 @@ impl ShellApp {
+                 // Explorer may have discarded the registration itself. Remove
+                 // any surviving edges before issuing a fresh ABM_NEW for each.
+                 h.appbar = None;
++                if h.island {
++                    let reserved = (self.config.bar.island_height_dp * h.desc.scale()).round() as i32;
++                    match FrameAppBars::register_top(self.hinst, &h.desc, reserved) {
++                        Ok(bars) => h.appbar = Some(bars),
++                        Err(err) => eprintln!("AppBar registration failed on {}: {err}", h.desc.device_name),
++                    }
++                    continue;
++                }
+                 let gap = (self.config.motionwm.outer_gap_compensation_dp * h.desc.scale()).round() as i32;
+                 let left = (h.bar_w_px as i32 - gap).max(1);
+                 let border = (h.border_t_px as i32 - gap).max(1);
+@@ -1403,11 +1660,12 @@ impl ShellApp {
+             h.osd_close_at = None;
+             h.toast_close_at = None;
+             h.dash_open = true;
++            h.visited = false;
+             h.playback = PlaybackMotion::new(self.media.playing);
+             h.render_cache.prewarm_media();
+             h.hovered_panel_idx = None;
+             h.dash_grace_until = Some(Instant::now() + Duration::from_millis(1200));
+-            h.dash_anim.set_target(1.0, AnimCurve::ExpressiveDefaultSpatial.default_duration_s(), AnimCurve::ExpressiveDefaultSpatial);
++            h.dash_anim.set_target(1.0, if h.island { 0.28 } else { AnimCurve::ExpressiveDefaultSpatial.default_duration_s() }, AnimCurve::ExpressiveDefaultSpatial);
+             h.hover_close_at = None;
+             h.clip_dirty = true;
+             h.panel_dirty = true;
+@@ -1418,6 +1676,18 @@ impl ShellApp {
+         self.sync_lyrics();
+     }
+ 
++    /// The pointer is on the pill.
++    fn open_glance(&mut self, mon_idx: usize) {
++        if self.config.interaction.hover_dashboard
++            && self.hosts.get(mon_idx).is_some_and(|h| !h.is_fullscreen && !h.dash_open && !h.glancing())
++        {
++            self.open_right_panel(mon_idx, RightPanelMode::Glance);
++            if let Some(h) = self.hosts.get_mut(mon_idx) {
++                h.visited = true;
++            }
++        }
++    }
++
+     fn open_popout(&mut self, mon_idx: usize, kind: PopoutKind, center_y: f32) {
+         if kind == PopoutKind::None || self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) {
+             return;
+@@ -1426,7 +1696,7 @@ impl ShellApp {
+         let switch = self.switch_target(kind, RightPanelMode::None);
+         let cfg = &self.config;
+         if let Some(h) = self.hosts.get_mut(mon_idx) {
+-            if h.right_anim.to > 0.5 && matches!(h.right_mode, RightPanelMode::Session | RightPanelMode::Notifications) {
++            if !h.island && h.right_anim.to > 0.5 && matches!(h.right_mode, RightPanelMode::Session | RightPanelMode::Notifications) {
+                 return;
+             }
+             if h.popout_kind == kind && h.popout_anim.to > 0.5 {
+@@ -1461,6 +1731,7 @@ impl ShellApp {
+                 h.popout_content.snap(1.);
+             }
+             h.popout_kind = kind;
++            h.visited = false;
+             h.popout_center_y = center_y;
+             h.popout_opened_at = Instant::now();
+             h.hovered_tray_idx = None;
+@@ -1538,7 +1809,7 @@ impl ShellApp {
+                 h.panel_dirty = true;
+             }
+             // Its quick toggles show the same states.
+-            h.panel_dirty |= h.right_mode == RightPanelMode::Notifications;
++            h.panel_dirty |= h.right_mode == RightPanelMode::Notifications || h.popout_kind == PopoutKind::Control;
+         }
+     }
+ 
+@@ -1704,7 +1975,8 @@ impl ShellApp {
+ 
+     /// Audio is only captured while the Media page shows something playing.
+     fn sync_spectrum(&self) {
+-        let shown = self.hosts.iter().any(|h| h.dash_open && !h.is_fullscreen && h.dashboard.tab() == 1);
++        let shown = self.hosts.iter().any(|h| !h.is_fullscreen
++            && (h.dash_open && h.dashboard.tab() == 1 || h.glancing() || h.island && h.face_shown()));
+         self.spectrum.set_active(shown && self.media.playing);
+     }
+ 
+@@ -1787,14 +2059,18 @@ impl ShellApp {
+ 
+     fn open_right_panel(&mut self, mon_idx: usize, mode: RightPanelMode) {
+         let switch = self.switch_target(PopoutKind::None, mode);
++        if mode == RightPanelMode::Glance {
++            let _ = self.gauge_request.try_send(true);
++            self.last_gauge_sample = Instant::now();
++        }
+         if let Some(h) = self.hosts.get_mut(mon_idx) {
+             if h.is_fullscreen {
+                 return;
+             }
+             // OS feedback must never replace the surface the user is interacting with.
+-            if matches!(mode, RightPanelMode::Osd(_) | RightPanelMode::Toast)
++            if matches!(mode, RightPanelMode::Osd(_) | RightPanelMode::Toast | RightPanelMode::Copied)
+                 && (h.dash_open || h.popout_anim.to > 0.5 ||
+-                    (matches!(h.right_mode, RightPanelMode::Session | RightPanelMode::Notifications)
++                    (matches!(h.right_mode, RightPanelMode::Session | RightPanelMode::Notifications | RightPanelMode::Glance)
+                         && h.right_anim.to > 0.5)) {
+                 return;
+             }
+@@ -1803,6 +2079,8 @@ impl ShellApp {
+             h.popout_anim.snap(0.0);
+             h.popout_kind = PopoutKind::None;
+             h.right_mode = mode;
++            h.glance_size = isl::glance_size(&self.media);
++            h.visited = false;
+             h.switch_anim.snap(switch);
+             h.expanded_apps.clear();
+             h.first_notification = 0;
+@@ -1811,9 +2089,10 @@ impl ShellApp {
+             }
+             h.hovered_panel_idx = None;
+             h.hover_close_at = None;
+-            h.right_anim.set_target(1.0, 0.38, AnimCurve::ExpressiveDefaultSpatial);
++            h.right_anim.set_target(1.0, if h.island { 0.24 } else { 0.38 }, AnimCurve::ExpressiveDefaultSpatial);
+             h.osd_close_at = match mode {
+                 RightPanelMode::Osd(_) => Some(Instant::now() + Duration::from_millis(1600)),
++                RightPanelMode::Copied => Some(Instant::now() + Duration::from_millis(2200)),
+                 _ => None,
+             };
+             h.toast_close_at = match mode {
+@@ -1877,7 +2156,21 @@ impl ShellApp {
+                     let same_window = self.motionwm.focused_window.as_ref()
+                         .is_some_and(|old| old.handle == window.handle && old.id == window.id);
+                     if !same_window && window.handle != 0 && !self.window_icons.iter().any(|i| i.matches(window)) {
+-                        let _ = self.icon_request.send((window.id.clone(), window.handle));
++                        self.icons_asked.retain(|asked| asked.1 != window.handle);
++                    }
++                }
++                // Every open window's icon, asked for once and dropped with the window.
++                let open: Vec<(String, u64)> = st.monitors.values()
++                    .flat_map(|m| m.workspaces.iter().flat_map(|w| w.window_ids.iter().cloned()))
++                    .chain(st.focused_window.iter().map(|w| (w.id.clone(), w.handle)))
++                    .filter(|w| w.1 != 0)
++                    .collect();
++                self.window_icons.retain(|i| open.iter().any(|w| i.hwnd == w.1 && i.window_id == w.0));
++                self.icons_asked.retain(|asked| open.contains(asked));
++                for window in open {
++                    if !self.icons_asked.contains(&window) {
++                        let _ = self.icon_request.send(window.clone());
++                        self.icons_asked.push(window);
+                     }
+                 }
+                 for h in &mut self.hosts {
+@@ -1902,7 +2195,7 @@ impl ShellApp {
+                 for h in &mut self.hosts {
+                     h.bar_dirty |= bar_changed;
+                     if changed
+-                        && (h.popout_kind == PopoutKind::Audio
++                        && (matches!(h.popout_kind, PopoutKind::Audio | PopoutKind::Control)
+                             || h.right_mode == RightPanelMode::Notifications
+                             || (h.dash_open && h.dashboard.tab() == 1))
+                     {
+@@ -1916,6 +2209,14 @@ impl ShellApp {
+                     self.open_right_panel(0, RightPanelMode::Osd(osd));
+                 }
+             }
++            ShellEvent::Copied(copied) => {
++                if self.config.interaction.copy_preview
++                    && let Some(h) = self.hosts.first_mut().filter(|h| h.island && !h.is_fullscreen)
++                {
++                    h.copied = Some(copied);
++                    self.open_right_panel(0, RightPanelMode::Copied);
++                }
++            }
+             ShellEvent::BrightnessUpdated { percent, show_osd } => {
+                 self.brightness_pct = percent;
+                 if show_osd {
+@@ -1935,7 +2236,10 @@ impl ShellApp {
+             ShellEvent::TimelineUpdated(timeline) => {
+                 self.media.timeline = timeline;
+                 for h in &mut self.hosts {
+-                    if h.dash_open && h.dashboard.tab() <= 1 {
++                    let size = isl::glance_size(&self.media);
++                    h.clip_dirty |= h.glancing() && h.glance_size != size;
++                    h.glance_size = size;
++                    if h.dash_open && h.dashboard.tab() <= 1 || h.glancing() {
+                         h.panel_dirty = true;
+                     }
+                 }
+@@ -1956,6 +2260,12 @@ impl ShellApp {
+                     if art_changed {
+                         h.render_cache.clear_album();
+                     }
++                    h.bar_dirty |= h.island;
++                    h.rest_w = isl::rest_width(&self.fonts, &self.media, h.desc.scale());
++                    h.glance_size = isl::glance_size(&self.media);
++                    if h.right_mode == RightPanelMode::Glance {
++                        (h.panel_dirty, h.clip_dirty) = (true, true);
++                    }
+                     if h.dash_open {
+                         h.playback.set_playing(self.media.playing);
+                         h.panel_dirty = true;
+@@ -1973,7 +2283,7 @@ impl ShellApp {
+                 self.network = n;
+                 for h in &mut self.hosts {
+                     h.bar_dirty = true;
+-                    if h.popout_kind == PopoutKind::Network {
++                    if matches!(h.popout_kind, PopoutKind::Network | PopoutKind::Control) {
+                         h.panel_dirty = true;
+                     }
+                 }
+@@ -2026,7 +2336,7 @@ impl ShellApp {
+             ShellEvent::WeatherUpdated(w) => {
+                 self.weather = w;
+                 for h in &mut self.hosts {
+-                    if h.dash_open {
++                    if h.dash_open || h.glancing() {
+                         h.panel_dirty = true;
+                     }
+                 }
+@@ -2039,11 +2349,11 @@ impl ShellApp {
+                     0.0
+                 };
+                 for h in &mut self.hosts {
+-                    if !h.dash_open || !matches!(h.dashboard.tab(), 0 | 2) { continue; }
++                    if !h.shows_gauges() { continue; }
+                     h.cpu_anim.set_target(self.gauges.cpu_pct, 0.36, AnimCurve::StandardDecel);
+                     h.ram_anim.set_target(ram_pct, 0.36, AnimCurve::StandardDecel);
+                     h.disk_anim.set_target(self.gauges.disk_used_pct, 0.36, AnimCurve::StandardDecel);
+-                    if h.dash_open {
++                    if h.dash_open || h.glancing() {
+                         h.panel_dirty = true;
+                     }
+                 }
+@@ -2051,6 +2361,8 @@ impl ShellApp {
+             ShellEvent::NotificationsUpdated { items, newest_toast } => {
+                 self.notifications = items;
+                 for h in &mut self.hosts {
++                    h.bar_dirty |= h.island;
++                    h.panel_dirty |= h.popout_kind == PopoutKind::Control;
+                     if h.right_mode == RightPanelMode::Notifications {
+                         h.layout_notifications(&self.notifications, &self.config);
+                     }
+@@ -2069,7 +2381,7 @@ impl ShellApp {
+                 let count_changed = self.tray_icons.len() != icons.len();
+                 self.tray_icons = icons;
+                 for h in &mut self.hosts {
+-                    h.bar_dirty |= bar_changed;
++                    h.bar_dirty |= bar_changed || h.island && count_changed;
+                     if h.popout_kind == PopoutKind::TrayOverflow {
+                         h.panel_dirty = true;
+                     }
+@@ -2079,13 +2391,12 @@ impl ShellApp {
+                 }
+             }
+             ShellEvent::WindowIconReady(icon) => {
+-                // Ignore late results after a focus switch. Windows can recycle HWNDs.
+-                let Some(window) = self.motionwm.focused_window.as_ref().filter(|w| icon.matches(w)) else {
++                // Ignore late results for a closed window. Windows can recycle HWNDs.
++                if !self.icons_asked.iter().any(|(id, hwnd)| icon.hwnd == *hwnd && icon.window_id == *id) {
+                     return;
+-                };
+-                self.window_icons.retain(|i| !i.matches(window));
+-                self.window_icons.insert(0, icon);
+-                self.window_icons.truncate(8); // At most 2 MiB of 256px icons.
++                }
++                self.window_icons.retain(|i| i.hwnd != icon.hwnd);
++                self.window_icons.push(icon);
+                 for h in &mut self.hosts {
+                     h.bar_dirty = true;
+                     h.panel_dirty |= h.popout_kind == PopoutKind::ActiveWindow;
+@@ -2112,7 +2423,7 @@ impl ShellApp {
+             ShellEvent::ClockTick => {
+                 for h in &mut self.hosts {
+                     h.bar_dirty = true;
+-                    h.panel_dirty |= h.dash_open && h.dashboard.tab() == 0;
++                    h.panel_dirty |= h.dash_open && h.dashboard.tab() == 0 || h.glancing();
+                 }
+             }
+             ShellEvent::ExplorerRestarted => self.schedule_appbar_check(),
+@@ -2191,6 +2502,7 @@ impl ShellApp {
+             }
+             // Input queued before SW_HIDE can arrive after a fullscreen probe.
+             UiMsg::TopTriggerEnter { mon_idx }
++            | UiMsg::TopTriggerClick { mon_idx, .. }
+             | UiMsg::BarMouseMove { mon_idx, .. }
+             | UiMsg::BarMouseLeave { mon_idx }
+             | UiMsg::BarClick { mon_idx, .. }
+@@ -2201,11 +2513,38 @@ impl ShellApp {
+             | UiMsg::PanelWheel { mon_idx, .. }
+                 if self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) => return,
+             UiMsg::TopTriggerEnter { mon_idx } => {
+-                if self.config.interaction.hover_dashboard {
++                let arrived = self.hosts.get_mut(mon_idx).is_some_and(|h| {
++                    let arrived = !h.on_pill;
++                    h.clip_dirty |= arrived;
++                    h.on_pill = true;
++                    arrived
++                });
++                if self.config.bar.is_island() {
++                    // Only on arrival, so what a click closed stays closed under the pointer.
++                    if arrived {
++                        self.open_glance(mon_idx);
++                    }
++                } else if self.config.interaction.hover_dashboard {
+                     self.open_dashboard(mon_idx);
+                     if let Some(h) = self.hosts.get_mut(mon_idx) { h.dash_grace_until = None; }
+                 }
+             }
++            UiMsg::TopTriggerLeave { mon_idx } => {
++                if let Some(h) = self.hosts.get_mut(mon_idx) {
++                    h.clip_dirty |= h.on_pill;
++                    h.on_pill = false;
++                }
++            }
++            UiMsg::TopTriggerClick { mon_idx, right } => {
++                if right {
++                    self.trigger_action("notifications");
++                } else {
++                    self.open_dashboard(mon_idx);
++                }
++                if let Some(h) = self.hosts.get_mut(mon_idx) {
++                    h.visited = true;
++                }
++            }
+             UiMsg::BarMouseMove { mon_idx, x, y } => {
+                 let mut trigger_popout: Option<(PopoutKind, f32)> = None;
+                 let close_delay = Duration::from_millis(self.config.interaction.hover_close_delay_ms);
+@@ -2215,7 +2554,9 @@ impl ShellApp {
+                     for (i, hr) in h.bar_hits.iter().enumerate() {
+                         if hr.rect.contains(x, y) {
+                             found_idx = Some(i);
+-                            if self.config.interaction.hover_popouts {
++                            // Crossing the icons mustn't replace a panel opened on purpose.
++                            let busy = h.island && (h.dash_open || h.right_open() && h.right_drops());
++                            if self.config.interaction.hover_popouts && !busy {
+                                 match hr.action {
+                                     BarHitAction::ActiveWindow => trigger_popout = Some((PopoutKind::ActiveWindow, hr.center_y)),
+                                     BarHitAction::Status(k) if k != PopoutKind::None => trigger_popout = Some((k, hr.center_y)),
+@@ -2252,6 +2593,10 @@ impl ShellApp {
+                 }
+             }
+             UiMsg::PanelMouseMove { mon_idx, x, y, left_down } => {
++                // The volume is in the pill, so the pointer there opens it too.
++                if self.hosts.get(mon_idx).is_some_and(|h| h.island && h.right_open() && matches!(h.right_mode, RightPanelMode::Osd(_))) {
++                    self.open_glance(mon_idx);
++                }
+                 let mut drag_vol: Option<(bool, f32)> = None;
+                 let mut drag_setting: Option<Setting> = None;
+                 if let Some(h) = self.hosts.get_mut(mon_idx) {
+@@ -2325,7 +2670,7 @@ impl ShellApp {
+                     if h.hovered_tray_idx.take().is_some() | h.hovered_panel_idx.take().is_some() {
+                         h.panel_dirty = true;
+                     }
+-                    if !h.pointer_in_bar && (h.popout_anim.to > 0.5 || h.dash_open) {
++                    if !h.island && !h.pointer_in_bar && (h.popout_anim.to > 0.5 || h.dash_open) {
+                         h.hover_close_at = Some(Instant::now() + delay);
+                     }
+                 }
+@@ -2391,6 +2736,7 @@ impl ShellApp {
+                         }
+                         BarHitAction::KeepAwake => self.apply_keep_awake(false),
+                         BarHitAction::Power => self.trigger_action("session"),
++                        BarHitAction::Notifications => self.trigger_action("notifications"),
+                     }
+                 } else {
+                     // Clicking empty space on the bar cleanly dismisses any open panel
+@@ -2423,6 +2769,16 @@ impl ShellApp {
+                 let local_y = y - h.desc.rect.top as f32;
+                 let mon_h = h.desc.height() as f32;
+                 let hmon = h.desc.hmon;
++                if h.island {
++                    let on_ws = h.pointer_in_bar && h.hovered_bar_idx.and_then(|i| h.bar_hits.get(i))
++                        .is_some_and(|hit| matches!(hit.action, BarHitAction::Workspace(_)));
++                    match (on_ws, delta > 0) {
++                        (true, true) => self.motionwm_ctl.focus_prev_workspace(),
++                        (true, false) => self.motionwm_ctl.focus_next_workspace(),
++                        (false, up) => self.audio_ctl.delta_volume(if up { 0.05 } else { -0.05 }),
++                    }
++                    return;
++                }
+                 let on_ws = h.bar_hits.iter().any(|hr| {
+                     matches!(hr.action, BarHitAction::Workspace(_))
+                         && local_y >= hr.rect.y - 12.0
+@@ -2457,6 +2813,11 @@ impl ShellApp {
+                 let Some((x, y)) = h.panel_point(x, y) else { return };
+                 let hit = h.panel_hits.iter().position(|hr| hr.contains(x, y))
+                     .map(|i| (i, h.panel_hits[i].clone()));
++                if hit.is_none() && h.glancing() {
++                    // Anywhere but on a button: the whole dashboard.
++                    self.open_dashboard(mon_idx);
++                    return;
++                }
+                 if let Some((hit_index, hr)) = hit {
+                     match hr.action {
+                         PanelClickAction::AudioToggleMute => self.audio_ctl.toggle_mute(),
+@@ -2498,6 +2859,11 @@ impl ShellApp {
+                                 entered_media = target == 1 && hm.dashboard.tab() != 1;
+                                 hm.dashboard.select(target);
+                                 hm.panel_dirty = true;
++                                if hm.glancing() {
++                                    // No slide between pages while it opens.
++                                    hm.dashboard.step(10.);
++                                    self.open_dashboard(mon_idx);
++                                }
+                             }
+                             if entered_media {
+                                 self.retry_failed_lyrics();
+@@ -2621,6 +2987,9 @@ impl ShellApp {
+                                 self.notif_ctl.dismiss(item.id);
+                             }
+                         }
++                        PanelClickAction::Popout(kind) => self.open_popout(mon_idx, kind, 0.),
++                        PanelClickAction::Notifications => self.trigger_action("notifications"),
++                        PanelClickAction::Session => self.trigger_action("session"),
+                         PanelClickAction::WifiConnect(ssid) => self.devices_ctl.connect_wifi(ssid),
+                         PanelClickAction::BluetoothDevice(id) => self.devices_ctl.toggle_bluetooth(id),
+                         PanelClickAction::LyricsToggle => {
+@@ -2680,16 +3049,34 @@ impl ShellApp {
+             if let Some(h) = self.hosts.get_mut(i) {
+                 // Ground-truth cursor-outside check ONLY while a hover popout or dashboard is open
+                 // (zero polling when closed!). Catches fast mouse exits even if Windows drops WM_MOUSELEAVE.
+-                let hover_panel_open = (h.popout_anim.to > 0.5 && h.popout_kind != PopoutKind::None) || h.dash_open;
++                let hover_panel_open = (h.popout_anim.to > 0.5 && h.popout_kind != PopoutKind::None) || h.dash_open
++                    || h.island && h.right_open()
++                        && matches!(h.right_mode, RightPanelMode::Session | RightPanelMode::Notifications | RightPanelMode::Glance);
+                 if hover_panel_open {
+                     if let Some(pt) = *cursor_pt {
+                         let lx = (pt.x - h.desc.rect.left) as f32;
+                         let ly = (pt.y - h.desc.rect.top) as f32;
+-                        let pad = 12.0 * h.desc.scale();
++                        // The panels under the icons have a gap to cross, the pill hasn't. It
++                        // reaches up to the edge of the screen.
++                        let drops = h.popout_anim.to > 0.5 && !h.dash_open || h.right_drops();
++                        let pad = if h.island && !drops { 2. } else { 12. } * h.desc.scale();
++                        let above = if h.island && !drops { f32::INFINITY } else { pad };
+                         let in_panel = h.panel_input_target.map(|r| {
+-                            lx >= r.x - pad && lx <= r.right() + pad && ly >= r.y - pad && ly <= r.bottom() + pad
+-                        }).unwrap_or(false);
+-                        let in_trigger = if h.dash_open {
++                            lx >= r.x - pad && lx <= r.right() + pad && ly >= r.y - above && ly <= r.bottom() + pad
++                        }).unwrap_or(false)
++                            // The resting pill is the wider one while something plays.
++                            || h.island && !drops && ly < h.strip_h_px
++                                && (lx - h.desc.width() as f32 * 0.5).abs() <= h.trigger_w as f32 * 0.5;
++                        // A slider may be dragged past the edge.
++                        let dragging = h.island && h.visited && unsafe {
++                            windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState(
++                                windows::Win32::UI::Input::KeyboardAndMouse::VK_LBUTTON.0 as i32) < 0
++                        };
++                        h.visited |= in_panel;
++                        let popout = h.popout_anim.to > 0.5 && !h.dash_open;
++                        let in_trigger = if h.island && !popout {
++                            !h.visited
++                        } else if h.dash_open {
+                             // Top trigger strip along the dashboard's horizontal span (plus 1.2s grace
+                             // when opened via clock/logo click so user can move cursor up to dashboard)
+                             let grace = h.dash_grace_until.is_some_and(|until| now < until);
+@@ -2710,18 +3097,20 @@ impl ShellApp {
+                                     })
+                                     .unwrap_or(false);
+                             on_matching_bar_mod
+-                                || (lx >= 0.0
++                                || !h.island && (lx >= 0.0
+                                     && lx <= h.bar_w_px + pad
+                                     && h.panel_input_target
+                                         .map(|r| ly >= r.y - pad && ly <= r.bottom() + pad)
+                                         .unwrap_or(false))
+                         };
+-                        if in_panel || in_trigger {
++                        if in_panel || in_trigger || dragging {
+                             h.hover_close_at = None;
+                         } else {
+                             h.pointer_in_panel = false;
+                             if h.hover_close_at.is_none() {
+-                                h.hover_close_at = Some(now + close_delay);
++                                // Once the pointer has been in, leaving means closing.
++                                let delay = if h.island && h.visited { Duration::ZERO } else { close_delay };
++                                h.hover_close_at = Some(now + delay);
+                             }
+                         }
+                     }
+@@ -2746,7 +3135,7 @@ impl ShellApp {
+                         h.toast_close_at = None;
+                     }
+                 }
+-                if h.dash_open && !h.is_fullscreen && matches!(h.dashboard.tab(), 0 | 2) && now.duration_since(self.last_gauge_sample) >= Duration::from_secs(1) {
++                if !h.is_fullscreen && h.shows_gauges() && now.duration_since(self.last_gauge_sample) >= Duration::from_secs(1) {
+                     need_gauge_refresh = true;
+                 }
+             }
+@@ -2785,6 +3174,7 @@ impl ShellApp {
+             active_icon: self.motionwm.focused_window.as_ref()
+                 .and_then(|w| self.window_icons.iter().find(|i| i.matches(w)))
+                 .map(|i| &i.bgra),
++            window_icons: &self.window_icons,
+             active_preview: self.active_preview.as_ref(),
+             brightness_pct: self.brightness_pct,
+             wifi_radio: self.wifi_radio,
+@@ -2827,6 +3217,60 @@ impl ShellApp {
+             let mut tray_motion = false;
+             let mut opacity_changed = false;
+             let mut update_left = 0;
++            let content = PopoutContent {
++                tray_icons: snap.tray_icons.len(),
++                preview_aspect: h.preview_aspect,
++                audio_outputs: snap.audio.outputs.len(),
++                wifi_switch: snap.wifi_radio.is_some(),
++                wifi_rows: wifi_rows(snap.wifi, snap.wifi_radio),
++                bluetooth_rows: bluetooth_rows(snap.bluetooth_devices, snap.bluetooth.powered),
++            };
++            if h.island {
++                h.place_trigger();
++                let (tw, th) = h.island_target();
++                let (dw, dh) = h.drop_target(snap.config, content);
++                // What grows bounces, what shrinks doesn't.
++                let tune = |grows: bool| if grows { isl::OPEN } else { isl::CLOSE };
++                let (wide, bounce) = tune(tw > h.island_w.value || th > h.island_h.value);
++                let (drop, drop_bounce) = tune(dh > h.drop_h.value);
++                h.island_w.set_target(tw, wide * isl::LEAD, bounce);
++                h.island_h.set_target(th, wide, bounce);
++                h.drop_w.set_target(dw, drop * isl::LEAD, drop_bounce);
++                h.drop_h.set_target(dh, drop, drop_bounce);
++                let touched = h.on_pill && !h.dash_open && (!h.right_open() || h.right_drops());
++                h.swell.set_target(f32::from(u8::from(touched)), isl::TOUCH.0, isl::TOUCH.1);
++                let mut moved = h.swell.step(dt, 0.02);
++                for spring in [&mut h.island_w, &mut h.island_h, &mut h.drop_w, &mut h.drop_h] {
++                    moved |= spring.step(dt, 0.3);
++                }
++                if moved {
++                    h.clip_dirty = true;
++                }
++                if let Some(monitor) = snap.motionwm.monitors.get(&h.desc.device_name) {
++                    h.ws_pos.set_target(monitor.active_workspace_idx as f32, 0.35, AnimCurve::ExpressiveDefaultSpatial);
++                }
++                let on_ws = h.pointer_in_bar && h.hovered_bar_idx.and_then(|i| h.bar_hits.get(i))
++                    .is_some_and(|hit| matches!(hit.action, BarHitAction::Workspace(_)));
++                h.ws_open.set_target(f32::from(u8::from(on_ws)), 0.26, AnimCurve::Standard);
++                h.bar_dirty |= h.ws_pos.step(dt) | h.ws_open.step(dt);
++                bar_motion |= h.bar_dirty;
++                h.face_dirty |= h.bar_dirty;
++                if isl::shows_media(snap.media) && h.face_drawn.elapsed() >= Duration::from_millis(ISLAND_VIZ_MS - 3) {
++                    h.face_dirty |= h.face_shown();
++                    if h.glancing() {
++                        h.panel_dirty = true;
++                        h.face_drawn = Instant::now();
++                    }
++                }
++                if h.face_dirty {
++                    let scale = h.desc.scale();
++                    let cache = &h.render_cache;
++                    h.tree.draw_face(|dc, off| isl::draw_face(dc, off, fonts, cache, snap, scale))?;
++                    h.face_dirty = false;
++                    h.face_drawn = Instant::now();
++                    needs_commit = true;
++                }
++            }
+             if dt > 0.0 {
+                 for channel in &mut h.bar_feedback {
+                     bar_motion |= channel.step(dt);
+@@ -2858,10 +3302,11 @@ impl ShellApp {
+                 // Reveal an already-painted panel. Start its live content as
+                 // it reaches the screen, keeping the fast part of the entrance
+                 // and tab slides free of repeated surface uploads.
+-                let moving_page = h.dash_open && (h.dash_anim.value < 0.98 || h.dashboard.active());
++                let moving_page = h.dash_open && (h.dash_anim.value < 0.98 || h.dashboard.active())
++                    || h.glancing() && h.right_anim.value < 0.98;
+                 let gauges_changed = !moving_page
+                     && step_all([&mut h.cpu_anim, &mut h.ram_anim, &mut h.disk_anim], dt)
+-                    && h.dash_open && matches!(h.dashboard.tab(), 0 | 2);
++                    && h.shows_gauges();
+                 let playing = h.dash_open && !moving_page && h.dashboard.tab() <= 1 && snap.media.playing;
+                 if playing {
+                     h.viz_phase += dt;
+@@ -2872,7 +3317,7 @@ impl ShellApp {
+                     }
+                 }
+                 if gauges_changed || playback_changed || playing {
+-                    if !h.panel_dirty {
++                    if !h.panel_dirty && h.dash_open {
+                         update_left = h.dashboard.overview_update_left(gauges_changed);
+                     }
+                     h.panel_dirty = true;
+@@ -2893,10 +3338,21 @@ impl ShellApp {
+                 h.osd_close_at = None;
+                 h.toast_close_at = None;
+                 h.active_toast = None;
++                h.copied = None;
+             }
+ 
+             needs_commit |= bar_motion || h.clip_dirty || h.panel_dirty || opacity_changed || tray_motion;
+-            if h.bar_dirty {
++            if h.bar_dirty && h.island {
++                let (w, height, scale) = (h.desc.width(), h.strip_h_px, h.desc.scale());
++                h.tree.ensure_bar_size(w, height as i32)?;
++                let (dev_name, hits, position) = (&h.desc.device_name, &mut h.bar_hits, h.ws_pos.value);
++                let open = h.ws_open.value.clamp(0., 1.);
++                let cache = &h.render_cache;
++                h.tree.draw_bar_with(fonts, |dc, off, layers| {
++                    isl::draw_strip(dc, off, fonts, cache, snap, dev_name, w as f32, height, scale, position, open, layers, hits)
++                })?;
++                h.bar_dirty = false;
++            } else if h.bar_dirty {
+                 let (_, _, compact, mods) =
+                     snap.config.resolved_monitor(&h.desc.device_name, h.desc.is_portrait());
+                 h.tree.ensure_bar_size(h.bar_w_px as i32, h.desc.height())?;
+@@ -2927,17 +3383,17 @@ impl ShellApp {
+             }
+ 
+             if h.clip_dirty || h.panel_dirty || opacity_changed || tray_motion {
+-                let content = PopoutContent {
+-                    tray_icons: snap.tray_icons.len(),
+-                    preview_aspect: h.preview_aspect,
+-                    audio_outputs: snap.audio.outputs.len(),
+-                    wifi_switch: snap.wifi_radio.is_some(),
+-                    wifi_rows: wifi_rows(snap.wifi, snap.wifi_radio),
+-                    bluetooth_rows: bluetooth_rows(snap.bluetooth_devices, snap.bluetooth.powered),
+-                };
+                 let (spec, panel_rect, final_target_rect, target_sz, anim_opacity, slide_prog, slot, from_right, from_top) =
+                     h.compute_frame_spec(snap.config, content);
+                 if h.clip_dirty {
++                    if let Some((pill, radius)) = spec.island {
++                        let panel = if matches!(slot, ActivePanelSlot::Popout) || matches!(slot, ActivePanelSlot::Right) && h.right_drops() {
++                            spec.drop.unwrap_or((RectF::new(0., 0., 0., 0.), 0.))
++                        } else {
++                            (pill, radius)
++                        };
++                        h.tree.place_face(pill, radius, 1. - (h.island_open() * 3.).min(1.), panel)?;
++                    }
+                     h.tree.update_clip(gfx, &spec)?;
+                     h.clip_dirty = false;
+                 }
+@@ -2945,7 +3401,9 @@ impl ShellApp {
+                 if h.panel_rect != panel_rect || target_changed || opacity_changed {
+                     h.panel_rect = panel_rect;
+                     h.panel_target_size = target_sz;
+-                    h.tree.set_panel_bounds(panel_rect, target_sz, anim_opacity, slide_prog, from_right, from_top)?;
++                    let drops = slot == ActivePanelSlot::Popout || h.right_drops() && slot == ActivePanelSlot::Right;
++                    let align = h.island.then_some(if drops { 1. } else { 0.5 });
++                    h.tree.set_panel_bounds(panel_rect, target_sz, anim_opacity, slide_prog, from_right, from_top, align)?;
+                     if target_changed {
+                         update_left = 0;
+                         h.panel_dirty = true;
+@@ -2976,6 +3434,7 @@ impl ShellApp {
+                             let s_ram = h.ram_anim.value;
+                             let s_disk = h.disk_anim.value;
+                             let toast_ref = h.active_toast.as_ref();
++                            let copied = h.copied.as_ref();
+                             let switch = h.switch_anim.value;
+                             let panel_hits = &mut h.panel_hits;
+                             panel_hits.clear();
+@@ -2991,10 +3450,13 @@ impl ShellApp {
+                                         cal_off, viz, peak, s_cpu, s_ram, s_disk, hov_panel, panel_hits,
+                                     ),
+                                     ActivePanelSlot::Right => match right_mode {
++                                        RightPanelMode::Osd(k) if h.island => isl::draw_osd(dc, off, fonts, snap, k, tw, th, scale),
+                                         RightPanelMode::Osd(k) => draw_osd_panel(dc, off, fonts, snap, k, tw, th, scale),
+                                         RightPanelMode::Session => draw_session_panel(dc, off, fonts, snap, tw, th, scale, switch, hover, panel_hits),
+                                         RightPanelMode::Notifications => draw_notifications_panel(dc, off, fonts, snap, None, &h.expanded_apps, h.first_notification, tw, th, scale, hover, panel_hits),
+                                         RightPanelMode::Toast => draw_notifications_panel(dc, off, fonts, snap, toast_ref, &[], 0, tw, th, scale, hover, panel_hits),
++                                        RightPanelMode::Glance => isl::draw_glance(dc, off, fonts, &h.render_cache, snap, tw, th, scale, [s_cpu, s_ram, s_disk], hover, panel_hits),
++                                        RightPanelMode::Copied => copied.map_or(Ok(()), |c| isl::draw_copied(dc, off, fonts, snap, c, tw, th, scale)),
+                                         RightPanelMode::None => Ok(()),
+                                     },
+                                     ActivePanelSlot::Popout => draw_popout_panel(
+@@ -3054,10 +3516,23 @@ impl ShellApp {
+                 let rem = dl.saturating_duration_since(now).as_millis() as u32;
+                 wait = wait.min(rem.max(1));
+             }
++            // Windows says when the pointer leaves the panel. Elsewhere on an open panel, such
++            // as the edge above it, look once a frame.
++            let open = h.dash_open || h.glancing() || h.popout_anim.to > 0.5;
++            if h.island && open && h.visited && !h.pointer_in_panel {
++                wait = wait.min(12);
++            }
+             if h.dash_open {
+                 wait = wait.min(120).min(h.companion_wait_ms());
+             } else if h.popout_anim.to > 0.5 && h.popout_kind != PopoutKind::None {
+                 wait = wait.min(120);
++            } else if h.island && !h.is_fullscreen {
++                if h.right_open() {
++                    wait = wait.min(120);
++                }
++            }
++            if h.island && !h.is_fullscreen && (h.face_shown() || h.glancing()) && isl::shows_media(&self.media) {
++                wait = wait.min(ISLAND_VIZ_MS as u32);
+             }
+         }
+         wait
+diff --git a/crates/caelestia-shell/src/motion_tests.rs b/crates/caelestia-shell/src/motion_tests.rs
+index b76b829..7403bd5 100644
+--- a/crates/caelestia-shell/src/motion_tests.rs
++++ b/crates/caelestia-shell/src/motion_tests.rs
+@@ -58,6 +58,7 @@ fn visible_motion() -> Result<()> {
+             .map(|(j, app)| MotionWmWorkspace {
+                 name: (j + 1).to_string(),
+                 window_count: usize::from(!app.is_empty()),
++                window_ids: vec![],
+                 window_processes: if app.is_empty() {
+                     vec![]
+                 } else {
+@@ -332,7 +333,7 @@ fn visible_motion() -> Result<()> {
+                 gauges: &SysGaugesState::default(),
+                 notifications: &notices,
+                 tray_icons: &tray,
+-                active_icon: None,
++                active_icon: None, window_icons: &[],
+                 active_preview: Some(&preview),
+                 brightness_pct: 0.7,
+                 wifi_radio: Some(true),
+diff --git a/crates/caelestia-shell/src/platform/appbar.rs b/crates/caelestia-shell/src/platform/appbar.rs
+index 12f59b0..fcaa59a 100644
+--- a/crates/caelestia-shell/src/platform/appbar.rs
++++ b/crates/caelestia-shell/src/platform/appbar.rs
+@@ -246,6 +246,11 @@ impl FrameAppBars {
+         Ok(Self { bars })
+     }
+ 
++    /// Reserves only a strip at the top, for the island.
++    pub fn register_top(hinst: HINSTANCE, mon: &MonitorDesc, px: i32) -> Result<Self> {
++        Ok(Self { bars: vec![EdgeAppBar::register(hinst, mon, ABE_TOP, px, true)?] })
++    }
++
+     /// A taskbar or another dock can reserve additional space on any edge.
+     pub fn is_reserved(&self, monitor: RECT, work: RECT) -> bool {
+         self.bars.iter().all(|bar| edge_reserved(monitor, work, bar.edge, bar.thickness))
+diff --git a/crates/caelestia-shell/src/render/compositor.rs b/crates/caelestia-shell/src/render/compositor.rs
+index 8f37cdf..2390b7e 100644
+--- a/crates/caelestia-shell/src/render/compositor.rs
++++ b/crates/caelestia-shell/src/render/compositor.rs
+@@ -58,7 +58,7 @@ use windows::Win32::System::WinRT::Graphics::Direct2D::{
+ use windows_numerics::Vector2;
+ 
+ use caelestia_core::color::Rgba;
+-use caelestia_core::geometry::{build_frame_path, FrameGeometrySpec, PathCmd, RectF};
++use caelestia_core::geometry::{build_frame_path, FrameGeometrySpec, PathCmd, Point2, RectF};
+ 
+ // ============================================================================
+ // WinRT Interop COM implementations
+@@ -306,6 +306,10 @@ impl GraphicsEngine {
+                     PathCmd::LineTo(p) => {
+                         sink.AddLine(Vector2::new(p.x, p.y));
+                     }
++                    PathCmd::CurveTo { c1, c2, end } => {
++                        let point = |p: Point2| Vector2::new(p.x, p.y);
++                        sink.AddBezier(&windows::Win32::Graphics::Direct2D::Common::D2D1_BEZIER_SEGMENT { point1: point(c1), point2: point(c2), point3: point(end) });
++                    }
+                     PathCmd::ArcTo { end, radius, clockwise } => {
+                         sink.AddArc(&D2D1_ARC_SEGMENT {
+                             point: Vector2::new(end.x, end.y),
+@@ -462,7 +466,18 @@ impl Glass {
+     }
+ }
+ 
++/// What the resting island shows, clipped to the pill.
++struct Face {
++    layer: Capsule,
++    surface: CompositionDrawingSurface,
++    left: f32,
++    /// Rounds off the panel while the shape is still growing.
++    panel_clip: CompositionRoundedRectangleGeometry,
++    panel_holder: ContainerVisual,
++}
++
+ pub struct MonitorVisualTree {
++    face: Option<Face>,
+     _target: DesktopWindowTarget,
+     pub root: ContainerVisual,
+     panel_glass: Glass,
+@@ -494,6 +509,8 @@ impl MonitorVisualTree {
+         mon_w: i32,
+         mon_h: i32,
+         bar_w: i32,
++        bar_h: i32,
++        face: Option<(i32, i32)>,
+         blur_sigma_px: f32,
+         tint: Rgba,
+         initial_spec: &FrameGeometrySpec,
+@@ -551,7 +568,7 @@ impl MonitorVisualTree {
+ 
+         // Tight left-bar surface (bar_w x mon_h ONLY!)
+         let bw = bar_w.max(1);
+-        let bh = mon_h.max(1);
++        let bh = bar_h.max(1);
+         let bar_surface = gfx.gfx_device.CreateDrawingSurface2(
+             SizeInt32 { Width: bw, Height: bh },
+             DirectXPixelFormat::B8G8R8A8UIntNormalized,
+@@ -575,6 +592,28 @@ impl MonitorVisualTree {
+         indicator.visual.SetSize(Vector2::new(bw as f32, bh as f32))?;
+         indicator.visual.SetBrush(&gfx.compositor.CreateSurfaceBrushWithSurface(&ink_surface)?)?;
+ 
++        let face = match face {
++            Some((fw, fh)) => {
++                let layer = Capsule::new(&gfx.compositor, &root)?;
++                let surface = gfx.gfx_device.CreateDrawingSurface2(
++                    SizeInt32 { Width: fw, Height: fh },
++                    DirectXPixelFormat::B8G8R8A8UIntNormalized,
++                    DirectXAlphaMode::Premultiplied,
++                )?;
++                let left = ((mon_w - fw) as f32 * 0.5).round();
++                layer.visual.SetBrush(&gfx.compositor.CreateSurfaceBrushWithSurface(&surface)?)?;
++                layer.visual.SetSize(Vector2::new(fw as f32, fh as f32))?;
++                layer.visual.SetOffset(windows_numerics::Vector3::new(left, 0., 0.))?;
++                let panel_clip = gfx.compositor.CreateRoundedRectangleGeometry()?;
++                let panel_holder = gfx.compositor.CreateContainerVisual()?;
++                panel_holder.SetSize(Vector2::new(mon_w as f32, mon_h as f32))?;
++                panel_holder.SetClip(&gfx.compositor.CreateGeometricClipWithGeometry(&panel_clip)?)?;
++                root.Children()?.InsertAtTop(&panel_holder)?;
++                Some(Face { layer, surface, left, panel_clip, panel_holder })
++            }
++            None => None,
++        };
++
+         // Allocate on first use and retain the largest panel while hidden.
+         let panel_surface = gfx.gfx_device.CreateDrawingSurface2(
+             SizeInt32 { Width: 1, Height: 1 },
+@@ -589,11 +628,12 @@ impl MonitorVisualTree {
+         panel_visual.SetSize(Vector2::new(1.0, 1.0))?;
+         panel_visual.SetBrush(&panel_brush)?;
+         panel_visual.SetIsVisible(false)?;
+-        root.Children()?.InsertAtTop(&panel_visual)?;
++        face.as_ref().map_or(&root, |f| &f.panel_holder).Children()?.InsertAtTop(&panel_visual)?;
+         let tray_highlight = Capsule::new(&gfx.compositor, &root)?;
+ 
+         Ok(Self {
+             _target: target,
++            face,
+             root,
+             panel_glass,
+             frame_glass,
+@@ -623,7 +663,15 @@ impl MonitorVisualTree {
+         let top = spec.top_dashboard;
+         let left = spec.left_popout;
+         let right = spec.right_panel;
+-        let r = if top.depth > 0. {
++        let r = if let Some((pill, _)) = spec.island {
++            match spec.drop {
++                Some((d, _)) => {
++                    let (x, y) = (pill.x.min(d.x), pill.y.min(d.y));
++                    RectF::new(x, y, pill.right().max(d.right()) - x, pill.bottom().max(d.bottom()) - y)
++                }
++                None => pill,
++            }
++        } else if top.depth > 0. {
+             RectF::new(top.span_start - f, inner.y, top.span_end - top.span_start + 2. * f, top.depth)
+         } else if left.depth > 0. {
+             RectF::new(inner.x, left.span_start - f, left.depth, left.span_end - left.span_start + 2. * f)
+@@ -645,6 +693,25 @@ impl MonitorVisualTree {
+         self.panel_glass.place(bounds)
+     }
+ 
++    pub fn draw_face(&self, f: impl FnOnce(&ID2D1DeviceContext, POINT) -> Result<()>) -> Result<()> {
++        self.face.as_ref().map_or(Ok(()), |face| Self::paint_surface(&face.surface, f))
++    }
++
++    /// `panel` is the shape the open panel is in: the pill or the one below the icons.
++    pub fn place_face(&self, pill: RectF, radius: f32, opacity: f32, panel: (RectF, f32)) -> Result<()> {
++        let Some(face) = &self.face else { return Ok(()) };
++        let (r, panel_radius) = panel;
++        face.panel_clip.SetOffset(Vector2::new(r.x, r.y))?;
++        face.panel_clip.SetSize(Vector2::new(r.w, r.h))?;
++        face.panel_clip.SetCornerRadius(Vector2::new(panel_radius, panel_radius))?;
++        if opacity <= 0. {
++            return face.layer.visual.SetIsVisible(false);
++        }
++        face.layer.reveal(RectF::new(pill.x - face.left, pill.y, pill.w, pill.h))?;
++        face.layer.clip.SetCornerRadius(Vector2::new(radius, radius))?;
++        face.layer.visual.SetOpacity(opacity)
++    }
++
+     /// Changes the blur behind the frame and popups without rebuilding them.
+     /// The popup glass follows on the next `update_clip`.
+     pub fn set_blur(&mut self, gfx: &GraphicsEngine, blur_sigma_px: f32) -> Result<()> {
+@@ -806,6 +873,8 @@ impl MonitorVisualTree {
+         slide_progress: f32,
+         slide_from_right: bool,
+         slide_from_top: bool,
++        // Island panels: 0.5 grows from the middle, 1 from the right edge.
++        align: Option<f32>,
+     ) -> Result<()> {
+         match (reveal_rect, target_size) {
+             (Some(r), Some((tw, th))) if r.w >= 1.0 && r.h >= 1.0 => {
+@@ -817,9 +886,10 @@ impl MonitorVisualTree {
+                 let clip_h = r.h.min(th).max(1.0);
+                 let sp = slide_progress.clamp(0.0, 1.0);
+                 self.panel_visual.SetSize(Vector2::new(clip_w, clip_h))?;
+-                self.panel_visual.SetOffset(windows_numerics::Vector3::new(r.x, r.y, 0.0))?;
++                let x = align.map_or(r.x, |a| (r.x + (r.w - clip_w) * a).round());
++                self.panel_visual.SetOffset(windows_numerics::Vector3::new(x, r.y, 0.0))?;
+                 self.panel_visual.SetOpacity(opacity.clamp(0.0, 1.0))?;
+-                let dx = if slide_from_right || slide_from_top { 0.0 } else { tw * (sp - 1.0) };
++                let dx = if let Some(a) = align { ((clip_w - tw) * a).round() } else if slide_from_right || slide_from_top { 0.0 } else { tw * (sp - 1.0) };
+                 let dy = if slide_from_top { th * (sp - 1.0) } else { 0.0 };
+                 self.panel_brush.SetOffset(Vector2::new(dx, dy))?;
+                 if let Some(slide) = &self.slide {
+diff --git a/crates/caelestia-shell/src/render/draw.rs b/crates/caelestia-shell/src/render/draw.rs
+index 382ea78..12d955b 100644
+--- a/crates/caelestia-shell/src/render/draw.rs
++++ b/crates/caelestia-shell/src/render/draw.rs
+@@ -45,10 +45,10 @@ use caelestia_core::motionwm::{app_category_icon, MotionWmMonitorState, MotionWm
+ use caelestia_core::state::{
+     AudioOutput, AudioState, BatteryState, BluetoothState, LockKeysState, MediaState, MediaTimeline, NetworkState,
+     NotificationItem, OsdKind, PopoutKind, SysGaugesState, TrayIconInfo, WeatherState,
+-    SharedBitmap, WindowPreview,
++    SharedBitmap, WindowIcon, WindowPreview,
+ };
+ 
+-use crate::render::fonts::{FontEngine, FAMILY_ICONS, FAMILY_RUBIK, FAMILY_SANS};
++use crate::render::fonts::{FontEngine, FAMILY_ICONS, FAMILY_NUMERALS, FAMILY_RUBIK, FAMILY_SANS};
+ use crate::services::system::wmo_icon;
+ 
+ #[derive(Clone, Debug)]
+@@ -62,6 +62,7 @@ pub enum BarHitAction {
+     Status(PopoutKind),
+     KeepAwake,
+     Power,
++    Notifications,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -119,6 +120,10 @@ pub enum PanelClickAction {
+     LyricsToggle,
+     /// A lyric line; seeks to its time in seconds.
+     LyricSeek(f32),
++    /// From the Control Center to one of the other panels.
++    Popout(PopoutKind),
++    Notifications,
++    Session,
+ }
+ 
+ #[derive(Clone, Debug, PartialEq)]
+@@ -167,6 +172,8 @@ pub struct RenderSnapshot<'a> {
+     pub notifications: &'a [NotificationItem],
+     pub tray_icons: &'a [TrayIconInfo],
+     pub active_icon: Option<&'a SharedBitmap>,
++    /// Icons of the open windows, as far as they're known.
++    pub window_icons: &'a [WindowIcon],
+     pub active_preview: Option<&'a WindowPreview>,
+     pub brightness_pct: f32,
+     /// `None` without a Wi-Fi radio.
+@@ -355,12 +362,16 @@ fn upload_bitmap(dc: &ID2D1DeviceContext, w: u32, h: u32, bgra: &[u8]) -> Result
+ }
+ 
+ fn draw_bitmap(dc: &ID2D1DeviceContext, bmp: &ID2D1Bitmap1, dst: RectF) -> Result<()> {
++    draw_bitmap_faded(dc, bmp, dst, 1.)
++}
++
++fn draw_bitmap_faded(dc: &ID2D1DeviceContext, bmp: &ID2D1Bitmap1, dst: RectF, opacity: f32) -> Result<()> {
+     let snapped = RectF::new(dst.x.round(), dst.y.round(), dst.w.round().max(1.0), dst.h.round().max(1.0));
+     unsafe {
+         dc.DrawBitmap(
+             bmp,
+             Some(&rect_d2d(snapped)),
+-            1.0,
++            opacity,
+             D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
+             None,
+             None,
+@@ -834,6 +845,9 @@ pub fn draw_bar(
+ // Panel Content Renderers (Popouts, OSD, Session, Dashboard, Notifications)
+ // ============================================================================
+ 
++pub mod island;
++mod glyphs;
++mod numerals;
+ mod panels;
+ mod media_page;
+ mod media_scene;
+@@ -967,21 +981,13 @@ pub fn draw_dashboard_panel(
+             let dow_names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+             let day_tag = format!("{}, {}", dow_names.get(st.wDayOfWeek as usize).unwrap_or(&""), st.wDay);
+             let dcy = dt_rect.y + row1_h * 0.45;
+-            draw_text(
+-                dc, fonts, &hh, FAMILY_RUBIK, dp(32.0),
+-                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                RectF::new(dt_rect.x, dcy - dp(58.0), dt_w, dp(40.0)), pal.secondary, false,
+-            )?;
++            numerals::draw(dc, fonts, &hh, dt_rect.x + (dt_w - numerals::width(fonts, &hh, dp(numerals::LARGE))?) * 0.5, dcy - dp(38.0), dp(numerals::LARGE), pal.on_surface)?;
+             draw_text(
+                 dc, fonts, "•••", FAMILY_RUBIK, dp(20.0),
+                 FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+                 RectF::new(dt_rect.x, dcy - dp(16.0), dt_w, dp(26.0)), pal.primary, false,
+             )?;
+-            draw_text(
+-                dc, fonts, &mm, FAMILY_RUBIK, dp(32.0),
+-                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                RectF::new(dt_rect.x, dcy + dp(12.0), dt_w, dp(40.0)), pal.secondary, false,
+-            )?;
++            numerals::draw(dc, fonts, &mm, dt_rect.x + (dt_w - numerals::width(fonts, &mm, dp(numerals::LARGE))?) * 0.5, dcy + dp(32.0), dp(numerals::LARGE), pal.on_surface)?;
+             draw_text(
+                 dc, fonts, &day_tag, FAMILY_SANS, dp(14.0),
+                 FontEngine::weight_medium(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+@@ -1631,8 +1637,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
+ }
+ 
+ /// Everything the bar shows about audio: two glyphs and whether each is red.
+-pub fn audio_bar_key(a: &AudioState) -> (&'static str, bool, bool) {
+-    (volume_icon(a.volume, a.muted), a.muted, a.mic_muted)
++pub fn audio_bar_key(a: &AudioState) -> (&'static str, glyphs::Icon, bool, bool) {
++    (volume_icon(a.volume, a.muted), glyphs::speaker(a), a.muted, a.mic_muted)
+ }
+ 
+ fn volume_icon(vol: f32, muted: bool) -> &'static str {
+diff --git a/crates/caelestia-shell/src/render/draw/glyphs.rs b/crates/caelestia-shell/src/render/draw/glyphs.rs
+new file mode 100644
+index 0000000..9c86ed0
+--- /dev/null
++++ b/crates/caelestia-shell/src/render/draw/glyphs.rs
+@@ -0,0 +1,147 @@
++//! The status icons beside the island, drawn as lines of one weight on a common
++//! 20 x 16 field, so that they sit together as a set.
++use super::*;
++use std::f32::consts::PI;
++use windows::Win32::Graphics::Direct2D::D2D1_LINE_JOIN_ROUND;
++
++const WEIGHT: f32 = 1.7;
++/// What's left of an icon's parts that are off, like the far waves of a quiet speaker.
++const OFF: f32 = 0.35;
++
++#[derive(Clone, Copy, PartialEq)]
++pub enum Icon {
++    /// Shows what runs in the background.
++    Chevron,
++    /// Bars lit, up to 3.
++    Wifi(u8),
++    /// Waves lit, up to 3. `None` is muted.
++    Speaker(Option<u8>),
++    /// Two switches: the Control Center.
++    Controls,
++}
++
++pub fn network(n: &NetworkState) -> Icon {
++    match n {
++        n if !n.connected => Icon::Wifi(0),
++        n => Icon::Wifi(match n.signal_pct { 60.. => 3, 30.. => 2, _ => 1 }),
++    }
++}
++
++pub fn speaker(a: &AudioState) -> Icon {
++    Icon::Speaker(match a.volume {
++        v if a.muted || v <= 0.005 => None,
++        v if v < 0.34 => Some(1),
++        v if v < 0.67 => Some(2),
++        _ => Some(3),
++    })
++}
++
++struct Pen<'a> {
++    dc: &'a ID2D1DeviceContext,
++    style: ID2D1StrokeStyle,
++    center: (f32, f32),
++    scale: f32,
++    color: Rgba,
++}
++
++impl Pen<'_> {
++    fn at(&self, (x, y): (f32, f32)) -> Vector2 {
++        Vector2::new(self.center.0 + x * self.scale, self.center.1 + y * self.scale)
++    }
++
++    fn ink(&self, strength: f32) -> Result<ID2D1SolidColorBrush> {
++        brush(self.dc, self.color.with_alpha(f32::from(self.color.a) / 255. * strength))
++    }
++
++    /// A line through `points`, or the shape they enclose.
++    fn trace(&self, points: &[(f32, f32)], fill: bool, strength: f32) -> Result<()> {
++        let ink = self.ink(strength)?;
++        unsafe {
++            let path = self.dc.GetFactory()?.CreatePathGeometry()?;
++            let sink = path.Open()?;
++            let (begin, end) = if fill {
++                (D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED)
++            } else {
++                (D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_OPEN)
++            };
++            sink.BeginFigure(self.at(points[0]), begin);
++            for point in &points[1..] {
++                sink.AddLine(self.at(*point));
++            }
++            sink.EndFigure(end);
++            sink.Close()?;
++            if fill {
++                self.dc.FillGeometry(&path, &ink, None);
++            }
++            // The outline also rounds a filled shape's corners.
++            self.dc.DrawGeometry(&path, &ink, WEIGHT * self.scale, &self.style);
++        }
++        Ok(())
++    }
++
++    fn arc(&self, (x, y): (f32, f32), radius: f32, from: f32, to: f32, strength: f32) -> Result<()> {
++        let points: Vec<_> = (0..=20)
++            .map(|i| (from + (to - from) * i as f32 / 20.) * PI / 180.)
++            .map(|angle| (x + radius * angle.cos(), y + radius * angle.sin()))
++            .collect();
++        self.trace(&points, false, strength)
++    }
++
++    fn pill(&self, x: f32, y: f32, w: f32, h: f32, fill: bool) -> Result<()> {
++        let ink = self.ink(1.)?;
++        let at = self.at((x, y));
++        let shape = rrect(RectF::new(at.X, at.Y, w * self.scale, h * self.scale), w.min(h) * 0.5 * self.scale);
++        unsafe {
++            if fill {
++                self.dc.FillRoundedRectangle(&shape, &ink);
++            } else {
++                self.dc.DrawRoundedRectangle(&shape, &ink, WEIGHT * self.scale, None);
++            }
++        }
++        Ok(())
++    }
++}
++
++pub fn draw(dc: &ID2D1DeviceContext, icon: Icon, cx: f32, cy: f32, scale: f32, color: Rgba) -> Result<()> {
++    let props = D2D1_STROKE_STYLE_PROPERTIES {
++        startCap: D2D1_CAP_STYLE_ROUND,
++        endCap: D2D1_CAP_STYLE_ROUND,
++        lineJoin: D2D1_LINE_JOIN_ROUND,
++        ..Default::default()
++    };
++    let style = unsafe { dc.GetFactory()?.CreateStrokeStyle(&props, None)? };
++    let pen = Pen { dc, style, center: (cx, cy), scale, color };
++    let lit = |on: bool| if on { 1. } else { OFF };
++    match icon {
++        Icon::Chevron => pen.trace(&[(-4.5, -2.2), (0., 2.3), (4.5, -2.2)], false, 1.),
++        Icon::Wifi(bars) => {
++            let foot = (0., 5.6);
++            pen.pill(-1.5, 4.1, 3., 3., true)?;
++            for (i, radius) in [4.6, 8.4, 12.2].into_iter().enumerate() {
++                pen.arc(foot, radius, -135., -45., lit(usize::from(bars) > i))?;
++            }
++            if bars == 0 {
++                pen.trace(&[(-6.5, -6.5), (6.5, 6.5)], false, 1.)?;
++            }
++            Ok(())
++        }
++        Icon::Speaker(waves) => {
++            let body = [(-9., -2.2), (-6.6, -2.2), (-3., -5.4), (-3., 5.4), (-6.6, 2.2), (-9., 2.2)];
++            pen.trace(&body, true, 1.)?;
++            let Some(waves) = waves else {
++                pen.trace(&[(1.6, -3.), (7.6, 3.)], false, 1.)?;
++                return pen.trace(&[(7.6, -3.), (1.6, 3.)], false, 1.);
++            };
++            for (i, radius) in [4., 7.4, 10.8].into_iter().enumerate() {
++                pen.arc((-2.6, 0.), radius, -42., 42., lit(usize::from(waves) > i))?;
++            }
++            Ok(())
++        }
++        Icon::Controls => {
++            pen.pill(-8., -7.2, 16., 5.4, false)?;
++            pen.pill(4., -5.8, 2.6, 2.6, true)?;
++            pen.pill(-8., 1.8, 16., 5.4, false)?;
++            pen.pill(-6.6, 3.2, 2.6, 2.6, true)
++        }
++    }
++}
+diff --git a/crates/caelestia-shell/src/render/draw/island.rs b/crates/caelestia-shell/src/render/draw/island.rs
+new file mode 100644
+index 0000000..701c078
+--- /dev/null
++++ b/crates/caelestia-shell/src/render/draw/island.rs
+@@ -0,0 +1,555 @@
++//! The island: a black pill at the top centre that the dashboard grows out of,
++//! with workspace dots to its left. The tray and status icons are on the right, and
++//! their panels open under them.
++use super::panels::Panel;
++use super::*;
++use caelestia_core::motionwm::MotionWmWorkspace;
++use caelestia_core::state::{Copied, CopiedKind};
++
++/// Gap between the top of the screen and the pill.
++pub const TOP: f32 = 4.;
++/// Height of the resting pill.
++pub const PILL: f32 = 40.;
++/// Springs, as (duration, bounce): opening, closing and the swell under the pointer.
++/// The width leads the height a little, so the pill flows open.
++pub const OPEN: (f32, f32) = (0.32, 0.18);
++pub const CLOSE: (f32, f32) = (0.25, 0.);
++pub const LEAD: f32 = 0.88;
++pub const TOUCH: (f32, f32) = (0.28, 0.35);
++/// How much wider and higher the pill gets when the pointer touches it.
++pub const SWELL: (f32, f32) = (12., 4.);
++/// Corner radius of the open pill, that of the iPhone's Dynamic Island.
++pub const ROUNDING: f32 = 44.;
++/// Gaps from the edges of the screen to the first dot and to the last icon's cell.
++pub const DOTS_EDGE: f32 = 30.;
++pub const EDGE: f32 = 18.;
++/// Gaps from the strip and the edge of the screen to the panel below the icons. They put
++/// it 8 inside the border of a window that fills the workspace, not on top of it.
++pub const DROP_GAP: f32 = 14.;
++pub const DROP_EDGE: f32 = 18.;
++/// The width that panel starts from.
++pub const DROP_FROM: f32 = 80.;
++/// Width of the surface that holds what the resting pill shows.
++pub const FACE: f32 = 450.;
++
++/// The resting pill with the day and time, and the pill with the volume.
++pub const REST: f32 = 236.;
++pub const OSD: f32 = 340.;
++
++const VIZ_BARS: usize = 8;
++
++/// The visualizer's width, and what's beside the text of a track: the cover, the
++/// visualizer and the gaps.
++const VIZ: f32 = VIZ_BARS as f32 * 6. - 3.;
++const AROUND: f32 = 45. + 16. + VIZ + 18.;
++/// The widest the resting pill gets. Longer titles are cut.
++const WIDEST: f32 = 430.;
++
++/// The resting pill's width: around the track while something plays, else the time.
++pub fn rest_width(fonts: &FontEngine, media: &MediaState, scale: f32) -> f32 {
++    if !shows_media(media) {
++        return REST;
++    }
++    let measure = |text: &str, size: f32, weight| -> Result<f32> {
++        let format = fonts.create_format(
++            FAMILY_SANS, size * scale, weight, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false,
++        )?;
++        let mut metrics = Default::default();
++        unsafe { fonts.layout(&format, text, 4000. * scale, 40. * scale)?.GetMetrics(&mut metrics)? };
++        Ok(metrics.width / scale)
++    };
++    let title = measure(&media.title, 13.5, FontEngine::weight_semibold()).unwrap_or(WIDEST);
++    let artist = measure(&media.artist, 11.5, FontEngine::weight_medium()).unwrap_or(0.);
++    // Even, so the middle stays on a pixel. A little spare keeps the text from being cut.
++    let width = AROUND + title.max(artist) + 2.;
++    ((width * 0.5).ceil() * 2.).min(WIDEST)
++}
++
++pub fn shows_media(media: &MediaState) -> bool {
++    media.active && media.playing && !media.title.is_empty()
++}
++
++fn begin(dc: &ID2D1DeviceContext, offset: POINT) {
++    unsafe {
++        dc.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
++        dc.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
++        dc.SetTransform(&Matrix3x2::translation(offset.x as f32, offset.y as f32));
++        dc.Clear(Some(&D2D1_COLOR_F::default()));
++    }
++}
++
++fn clock_text(snap: &RenderSnapshot<'_>) -> String {
++    let now = unsafe { GetLocalTime() };
++    let hour = if snap.config.bar.clock_24h { now.wHour } else { (now.wHour + 11) % 12 + 1 };
++    format!("{hour:02}:{:02}", now.wMinute)
++}
++
++/// What the pill shows at rest, centred in a `FACE`-wide surface.
++pub fn draw_face(
++    dc: &ID2D1DeviceContext, offset: POINT, fonts: &FontEngine, cache: &RenderCache,
++    snap: &RenderSnapshot<'_>, scale: f32,
++) -> Result<()> {
++    begin(dc, offset);
++    let pal = snap.palette;
++    let dp = |v: f32| v * scale;
++    let width = rest_width(fonts, snap.media, scale);
++    let left = (FACE - width) * 0.5;
++    let area = |x: f32, y: f32, w: f32, h: f32| RectF::new(dp(left + x), dp(TOP + y), dp(w), dp(h));
++
++    if !shows_media(snap.media) {
++        let now = unsafe { GetLocalTime() };
++        let day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][now.wDayOfWeek as usize % 7];
++        let (date, time) = (format!("{day} {}", now.wDay), clock_text(snap));
++        let size = dp(numerals::SMALL);
++        // Centred as one, so a narrow 1 doesn't leave a hole at one end.
++        let (a, b, gap) = (
++            numerals::width(fonts, &date, size)?,
++            numerals::width(fonts, &time, size)?,
++            dp(14.),
++        );
++        let x = dp(FACE * 0.5) - (a + b + gap) * 0.5;
++        let cy = dp(TOP + PILL * 0.5);
++        numerals::draw(dc, fonts, &date, x, cy, size, pal.on_surface_variant)?;
++        return numerals::draw(dc, fonts, &time, x + a + gap, cy, size, pal.on_surface);
++    }
++
++    let cover = area(7., 6., 28., 28.);
++    if let Some(album) = cache.album(dc, snap.media) {
++        draw_rounded_bitmap(dc, album, cover, dp(8.))?;
++    } else {
++        let bg = brush(dc, pal.surface_container_high)?;
++        unsafe { dc.FillRoundedRectangle(&rrect(cover, dp(7.)), &bg) };
++        draw_text(
++            dc, fonts, "music_note", FAMILY_ICONS, dp(15.), FontEngine::weight_normal(),
++            DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, cover, pal.on_surface_variant, false,
++        )?;
++    }
++    let text_w = width - AROUND;
++    let (title_y, title_h) = if snap.media.artist.is_empty() { (0., PILL) } else { (4., 18.) };
++    draw_text(
++        dc, fonts, &snap.media.title, FAMILY_SANS, dp(13.5), FontEngine::weight_semibold(),
++        DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++        area(45., title_y, text_w, title_h), pal.on_surface, false,
++    )?;
++    draw_text(
++        dc, fonts, &snap.media.artist, FAMILY_SANS, dp(11.5), FontEngine::weight_medium(),
++        DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++        area(45., 20., text_w, 15.), pal.on_surface_variant, false,
++    )?;
++    let ink = brush(dc, pal.primary)?;
++    for i in 0..VIZ_BARS {
++        // The top bands are nearly always empty, so they're left out.
++        let level = snap.spectrum.get(1 + i * 21 / VIZ_BARS).copied().unwrap_or(0.).clamp(0., 1.);
++        let h = 3. + 19. * level;
++        let bar = area(width - 18. - VIZ + i as f32 * 6., (PILL - h) * 0.5, 3., h);
++        unsafe { dc.FillRoundedRectangle(&rrect(bar, dp(1.5)), &ink) };
++    }
++    Ok(())
++}
++
++/// App icons beside the island, and the most a workspace shows.
++const APP: f32 = 20.;
++const APP_GAP: f32 = 5.;
++const MOST_APPS: usize = 4;
++/// Room between two workspaces, unfolded and as dots, and a dot's size.
++const SPACE_GAP: f32 = 16.;
++const DOT_GAP: f32 = 8.;
++const EMPTY: f32 = 6.;
++/// The line under the active workspace.
++const MARKER: (f32, f32) = (14., 3.);
++
++/// The apps on a workspace, each once, by the position of their first window.
++fn apps(ws: &MotionWmWorkspace) -> Vec<usize> {
++    let names = &ws.window_processes;
++    (0..names.len()).filter(|&i| !names[..i].contains(&names[i])).take(MOST_APPS).collect()
++}
++
++/// The strip behind the pill. `position` is the active workspace, moving
++/// between whole numbers during a switch, and `open` how far the workspaces are unfolded.
++pub fn draw_strip(
++    dc: &ID2D1DeviceContext, offset: POINT, fonts: &FontEngine, cache: &RenderCache, snap: &RenderSnapshot<'_>,
++    device_name: &str, w: f32, h: f32, scale: f32, position: f32, open: f32,
++    layers: &mut BarLayers, hits: &mut Vec<HitRegion>,
++) -> Result<()> {
++    begin(dc, offset);
++    hits.clear();
++    let pal = snap.palette;
++    let dp = |v: f32| v * scale;
++    let cy = dp(TOP + PILL * 0.5);
++    let mut push = |rect: RectF, light: RectF, color: Rgba, action: BarHitAction| {
++        layers.highlights.push((light, color));
++        hits.push(HitRegion { rect, action, center_y: 0. });
++    };
++
++    // These sit right on the wallpaper: white in different strengths, with a
++    // faint shadow so they also read on a bright one.
++    let ink = pal.on_surface;
++    let shade = Rgba::new(0, 0, 0, 110);
++    let drop = |r: RectF| RectF { y: r.y + dp(1.), ..r };
++    let blob = |r: RectF, color: Rgba, strength: f32| -> Result<()> {
++        let shade = shade.with_alpha(f32::from(shade.a) / 255. * strength);
++        for (r, c) in [(drop(r), shade), (r, color.with_alpha(strength))] {
++            let fill = brush(dc, c)?;
++            unsafe { dc.FillRoundedRectangle(&rrect(r, r.w.min(r.h) * 0.5), &fill) };
++        }
++        Ok(())
++    };
++
++    // Workspaces: at rest a dot for each one in use, like the pages of a phone's home
++    // screen. Under the pointer they unfold into the apps on them, the empty ones
++    // appear too, and a line marks the active one.
++    if let Some(monitor) = snap.motionwm.monitors.get(device_name).filter(|m| !m.workspaces.is_empty()) {
++        let lerp = |a: f32, b: f32| a + (b - a) * open;
++        let mut x = dp(DOTS_EDGE);
++        let mut left = 0.;
++        let mut centers = Vec::with_capacity(monitor.workspaces.len());
++        for (i, ws) in monitor.workspaces.iter().enumerate() {
++            let active = (1. - (i as f32 - position).abs()).clamp(0., 1.);
++            let apps = apps(ws);
++            // How much of its place an empty workspace takes.
++            let there = if apps.is_empty() { active.max(open) } else { 1. };
++            let unfolded = if apps.is_empty() { EMPTY } else { apps.len() as f32 * (APP + APP_GAP) - APP_GAP };
++            let width = dp(lerp(EMPTY, unfolded)) * there;
++            let center = x + width * 0.5;
++            let folded = if apps.is_empty() { 1. } else { 1. - open };
++            if there * folded > 0.01 {
++                let size = dp(EMPTY) * there;
++                let dot = RectF::new(center - size * 0.5, cy - size * 0.5, size, size);
++                blob(dot, ink, (0.4 + 0.6 * active) * folded)?;
++            }
++            for (n, &app) in apps.iter().enumerate().filter(|_| open > 0.01) {
++                let size = dp(APP) * lerp(0.4, 1.);
++                let middle = center + dp((n as f32 - (apps.len() - 1) as f32 * 0.5) * (APP + APP_GAP)) * open;
++                let cell = RectF::new(middle - size * 0.5, cy - size * 0.5, size, size);
++                let strength = (0.65 + 0.35 * active) * open;
++                let icon = ws.window_ids.get(app)
++                    .and_then(|(id, hwnd)| snap.window_icons.iter().find(|w| w.hwnd == *hwnd && w.window_id == *id))
++                    .and_then(|w| cache.icon(dc, &w.bgra).ok());
++                if let Some(bitmap) = icon {
++                    draw_bitmap_faded(dc, &bitmap, cell, strength)?;
++                } else {
++                    draw_text(
++                        dc, fonts, app_category_icon(&ws.window_processes[app]), FAMILY_ICONS, size * 0.95,
++                        FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++                        cell, ink.with_alpha(strength), false,
++                    )?;
++                }
++            }
++            centers.push(center);
++            let gap = dp(lerp(DOT_GAP, SPACE_GAP)) * there;
++            // The first one reaches to the corner of the screen, where the pointer stops.
++            let right = x + width + gap * 0.5;
++            let cell = RectF::new(left, 0., right - left, h);
++            let light = RectF::new(center - width * 0.5 - dp(5.), cy - dp(lerp(8., 14.)), width + dp(10.), dp(lerp(16., 28.)));
++            // Always one each, so that an index keeps its meaning while they unfold.
++            push(cell, light, pal.primary, BarHitAction::Workspace(ws.name.clone()));
++            left = right;
++            x += width + gap;
++        }
++        let at = position.clamp(0., (centers.len() - 1) as f32);
++        let (from, to) = (centers[at.floor() as usize], centers[at.ceil() as usize]);
++        let center = from + (to - from) * at.fract();
++        let (mw, mh) = (dp(MARKER.0), dp(MARKER.1));
++        if open > 0.01 {
++            blob(RectF::new((center - mw * 0.5).round(), cy + dp(APP * 0.5 + 3.), mw, mh), ink, open)?;
++        }
++    }
++
++    enum Item<'a> {
++        Icon(glyphs::Icon),
++        /// Only there while something is out of the ordinary.
++        Glyph(&'a str, Rgba),
++        Clock,
++    }
++    let mut items: Vec<(Item<'_>, BarHitAction)> = Vec::new();
++    if snap.keep_awake {
++        items.push((Item::Glyph("coffee", ink), BarHitAction::KeepAwake));
++    }
++    let status = BarHitAction::Status;
++    for id in &snap.config.bar.status_icons {
++        items.push(match id.as_str() {
++            "tray" if !snap.tray_icons.is_empty() => (Item::Icon(glyphs::Icon::Chevron), BarHitAction::TrayOverflow),
++            "audio" => (Item::Icon(glyphs::speaker(snap.audio)), status(PopoutKind::Audio)),
++            "microphone" if snap.audio.mic_muted => (Item::Glyph("mic_off", pal.error), status(PopoutKind::Audio)),
++            "lock_status" if snap.lock_keys.caps_lock => (Item::Glyph("keyboard_capslock", ink), status(PopoutKind::None)),
++            // A cable that works isn't worth a place.
++            "network" if !(snap.network.connected && snap.network.is_ethernet) => (Item::Icon(glyphs::network(snap.network)), status(PopoutKind::Network)),
++            "bluetooth" if snap.bluetooth.powered => (Item::Glyph("bluetooth", ink), status(PopoutKind::Bluetooth)),
++            "battery" if snap.battery.present => (Item::Glyph(battery_icon(snap.battery), ink), status(PopoutKind::Battery)),
++            "notifications" if !snap.notifications.is_empty() => {
++                (Item::Glyph("notifications", ink), BarHitAction::Notifications)
++            }
++            "control" => (Item::Icon(glyphs::Icon::Controls), status(PopoutKind::Control)),
++            "power" => (Item::Glyph("power_settings_new", ink), BarHitAction::Power),
++            _ => continue,
++        });
++    }
++    if shows_media(snap.media) {
++        // The pill has the track then, so the time moves to the corner.
++        items.push((Item::Clock, BarHitAction::Clock));
++    }
++    let width = |item: &Item<'_>| dp(match item {
++        Item::Clock => 84.,
++        Item::Icon(glyphs::Icon::Chevron) => 32.,
++        _ => 38.,
++    });
++    let total: f32 = items.iter().map(|(item, _)| width(item)).sum();
++    let mut x = w - dp(EDGE) - total;
++    for (item, action) in items {
++        let step = width(&item);
++        // The last one reaches to the corner of the screen, where the pointer stops.
++        let last = x + step >= w - dp(EDGE) - 0.5;
++        let cell = RectF::new(x, 0., if last { w - x } else { step }, h);
++        let light = RectF::new(x + dp(1.), cy - dp(14.), step - dp(2.), dp(28.));
++        x += step;
++        let mut tone = pal.primary;
++        for (r, shadow) in [(drop(light), true), (light, false)] {
++            let color = |c: Rgba| if shadow { shade } else { c };
++            let (mx, my) = (r.x + r.w * 0.5, r.y + r.h * 0.5);
++            match &item {
++                Item::Icon(icon) => glyphs::draw(dc, *icon, mx, my, scale, color(ink))?,
++                Item::Glyph(glyph, c) => {
++                    tone = *c;
++                    draw_text(
++                        dc, fonts, glyph, FAMILY_ICONS, dp(19.), FontEngine::weight_normal(),
++                        DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, r, color(*c), false,
++                    )?;
++                }
++                Item::Clock => {
++                    let (time, size) = (clock_text(snap), dp(numerals::SMALL));
++                    let x = mx - numerals::width(fonts, &time, size)? * 0.5;
++                    numerals::draw(dc, fonts, &time, x, my, size, color(ink))?;
++                }
++            }
++        }
++        push(cell, light, tone, action);
++    }
++    Ok(())
++}
++
++const ROW: f32 = 60.;
++
++/// The size of the glance: the player when there is one, else the time, and
++/// under it a row of `ROW` with the performance (and beside a player, the weather).
++/// Some players don't say how long the track is; theirs has no line for it.
++pub fn glance_size(media: &MediaState) -> (f32, f32) {
++    let timed = media.timeline.as_ref().is_some_and(|t| t.duration > 0.);
++    (384., ROW + if !media.active { 100. } else if timed { 184. } else { 148. })
++}
++
++fn clock(seconds: f64) -> String {
++    let s = seconds.max(0.) as u64;
++    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
++}
++
++/// What the pill opens into under the pointer. `load` is the processor, memory and disk in
++/// use, in percent.
++pub fn draw_glance(
++    dc: &ID2D1DeviceContext, offset: POINT, fonts: &FontEngine, cache: &RenderCache, snap: &RenderSnapshot<'_>,
++    w: f32, h: f32, scale: f32, load: [f32; 3], hover: panels::Hover, hits: &mut Vec<PanelHitRegion>,
++) -> Result<()> {
++    use windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING;
++    begin(dc, offset);
++    let p = snap.palette;
++    let ui = Panel::new(dc, fonts, p, RectF::new(0., 0., w, h), scale);
++    let (w, h) = (ui.width(), ui.height());
++    let r = RectF::new;
++    let px = |b: RectF| r(b.x * scale, b.y * scale, b.w * scale, b.h * scale);
++    let leading = DWRITE_TEXT_ALIGNMENT_LEADING;
++    let dim = p.on_surface_variant;
++
++    let m = snap.media;
++    let sky = snap.weather;
++    let sky_icon = match crate::services::system::wmo_icon(sky.wmo_code) {
++        "sunny" if sky.night => "bedtime",
++        "partly_cloudy_day" if sky.night => "partly_cloudy_night",
++        icon => icon,
++    };
++
++    // The row at the bottom. Its parts open their page of the dashboard.
++    let row = h - ROW;
++    let beside = m.active && sky.loaded;
++    if beside {
++        let place = r(14., row, 104., 48.);
++        ui.fill(place, 24., p.on_surface.with_alpha(0.1 * hover.at(hits.len())))?;
++        hits.push(PanelHitRegion { rect: px(place), action: PanelClickAction::DashTab(3) });
++        ui.icon(r(26., row + 10., 28., 28.), sky_icon, 24., p.on_surface)?;
++        ui.text(r(60., row + 10., 54., 28.), &format!("{:.0}°", sky.temp_c), 19., p.on_surface, leading, false)?;
++    }
++    let left = if beside { 126. } else { 14. };
++    let place = r(left, row, w - 14. - left, 48.);
++    ui.fill(place, 24., p.on_surface.with_alpha(0.1 * hover.at(hits.len())))?;
++    hits.push(PanelHitRegion { rect: px(place), action: PanelClickAction::DashTab(2) });
++    let step = place.w / 3.;
++    for (i, (icon, value)) in ["memory", "memory_alt", "hard_drive"].into_iter().zip(load).enumerate() {
++        // Ring, gap and number, centred in their third.
++        let x = place.x + step * i as f32 + (step - 70.) * 0.5;
++        draw_m3_segmented_arc(
++            dc, cache.round_stroke(dc)?, (x + 16.) * scale, (row + 24.) * scale, 14.5 * scale, 3. * scale,
++            -90., 360., value / 100., p.on_surface, p.surface_container_highest,
++        )?;
++        ui.icon(r(x + 6., row + 14., 20., 20.), icon, 14., dim)?;
++        ui.text(r(x + 38., row + 14., 38., 20.), &format!("{value:.0}%"), 12.5, p.on_surface, leading, true)?;
++    }
++
++    if !m.active {
++        let now = unsafe { GetLocalTime() };
++        let day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.wDayOfWeek as usize % 7];
++        let month = MONTHS[(now.wMonth as usize).clamp(1, 12) - 1];
++        numerals::draw(dc, fonts, &clock_text(snap), 28. * scale, 43. * scale, 36. * scale, p.on_surface)?;
++        ui.text(r(28., 66., 180., 20.), &format!("{day}, {} {month}", now.wDay), 13.5, dim, leading, false)?;
++        if sky.loaded {
++            let place = r(w - 176., 16., 160., 76.);
++            ui.fill(place, 22., p.on_surface.with_alpha(0.1 * hover.at(hits.len())))?;
++            hits.push(PanelHitRegion { rect: px(place), action: PanelClickAction::DashTab(3) });
++            ui.icon(r(w - 134., 25., 36., 36.), sky_icon, 30., p.on_surface)?;
++            ui.text(r(w - 98., 23., 70., 40.), &format!("{:.0}°", sky.temp_c), 32., p.on_surface, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
++            ui.text(r(w - 168., 66., 140., 20.), &sky.description, 13.5, dim, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
++        }
++        return Ok(());
++    }
++
++    let cover = r(20., 20., 64., 64.);
++    if let Some(album) = cache.album(dc, m) {
++        draw_rounded_bitmap(dc, album, px(cover), 14. * scale)?;
++    } else {
++        ui.fill(cover, 14., p.surface_container_high)?;
++        ui.icon(cover, "music_note", 28., dim)?;
++    }
++    let text_w = w - 98. - 66.;
++    let (title_y, title_h) = if m.artist.is_empty() { (20., 64.) } else { (30., 22.) };
++    ui.text(r(98., title_y, text_w, title_h), &m.title, 15.5, p.on_surface, leading, true)?;
++    ui.text(r(98., 52., text_w, 20.), &m.artist, 14., dim, leading, false)?;
++    for i in 0..6 {
++        let level = if m.playing { snap.spectrum.get(1 + i * 3).copied().unwrap_or(0.).clamp(0., 1.) } else { 0. };
++        let tall = 3.5 + 20.5 * level;
++        ui.fill(r(w - 52. + i as f32 * 5.5, 52. - tall * 0.5, 3.5, tall), 1.75, p.on_surface)?;
++    }
++
++    // The track, with the time gone and left at its ends.
++    let line = m.timeline.as_ref().filter(|t| t.duration > 0.);
++    let (gone, length) = line.map_or((0., 0.), |t| (media_timeline_elapsed(t).clamp(0., t.duration), t.duration));
++    let track = r(70., 105., w - 140., 6.);
++    if length > 0. {
++        ui.fill(track, 3., p.surface_container_highest)?;
++        let part = media_progress_frac(gone, length);
++        ui.fill(RectF { w: (track.w * part).max(6.), ..track }, 3., p.on_surface)?;
++        ui.text(r(8., 98., 52., 20.), &clock(gone), 11.5, dim, DWRITE_TEXT_ALIGNMENT_TRAILING, true)?;
++        ui.text(r(w - 60., 98., 52., 20.), &format!("-{}", clock(length - gone)), 11.5, dim, leading, true)?;
++    }
++    let middle = w * 0.5;
++    let buttons = [
++        (middle - 78., 34., "fast_rewind", PanelClickAction::MediaPrev),
++        (middle, 42., if m.playing { "pause" } else { "play_arrow" }, PanelClickAction::MediaPlayPause),
++        (middle + 78., 34., "fast_forward", PanelClickAction::MediaNext),
++    ];
++    let cy = row - 34.;
++    for (x, size, glyph, action) in buttons {
++        let round = r(x - 24., cy - 24., 48., 48.);
++        ui.fill(round, 24., p.on_surface.with_alpha(0.12 * hover.at(hits.len())))?;
++        ui.icon(round, glyph, size, p.on_surface)?;
++        hits.push(PanelHitRegion { rect: px(round), action });
++    }
++    if m.can_seek && length > 0. {
++        hits.push(PanelHitRegion { rect: px(r(track.x, track.y - 9., track.w, 24.)), action: PanelClickAction::MediaSeek });
++    }
++    Ok(())
++}
++
++/// Size of the preview of what was just copied.
++pub const COPIED: (f32, f32) = (372., 80.);
++
++pub fn draw_copied(
++    dc: &ID2D1DeviceContext, offset: POINT, fonts: &FontEngine, snap: &RenderSnapshot<'_>, copied: &Copied,
++    w: f32, h: f32, scale: f32,
++) -> Result<()> {
++    begin(dc, offset);
++    let p = snap.palette;
++    let ui = Panel::new(dc, fonts, p, RectF::new(0., 0., w, h), scale);
++    let (w, h) = (ui.width(), ui.height());
++    let mut left = 20.;
++    if let Some(image) = &copied.image {
++        // Up to 108x52, in its own shape.
++        let (iw, ih) = (image.0 as f32, image.1 as f32);
++        let fit = (108. / iw).min(52. / ih).min(1.);
++        let (iw, ih) = ((iw * fit).max(4.), (ih * fit).max(4.));
++        let at = RectF::new(left * scale, (h - ih) * 0.5 * scale, iw * scale, ih * scale);
++        draw_rounded_bitmap(dc, &upload_bitmap(dc, image.0, image.1, &image.2)?, at, 10f32.min(ih * 0.25) * scale)?;
++        left += iw.max(44.) + 14.;
++    } else {
++        let disc = RectF::new(left, (h - 44.) * 0.5, 44., 44.);
++        ui.fill(disc, 22., p.surface_container_high)?;
++        let icon = match copied.kind {
++            CopiedKind::Link => "link",
++            CopiedKind::Files => "draft",
++            CopiedKind::Image => "image",
++            CopiedKind::Text => "content_copy",
++        };
++        ui.icon(disc, icon, 21., p.on_surface)?;
++        left += 58.;
++    }
++    let width = w - left - 26.;
++    let leading = DWRITE_TEXT_ALIGNMENT_LEADING;
++    let full = ui.text_width(&copied.body, 14.)?;
++    let two = full > width;
++    let top = if two { 11. } else { 20. };
++    ui.text(RectF::new(left, top, width, 17.), &copied.label, 12., p.on_surface_variant, leading, true)?;
++    if !two {
++        return ui.text(RectF::new(left, top + 19., width, 21.), &copied.body, 14., p.on_surface, leading, false);
++    }
++    // Two lines, broken at a word when there's one near the end of the first.
++    let chars: Vec<char> = copied.body.chars().collect();
++    let mut fits = 1;
++    while fits < chars.len() && ui.text_width(&chars[..=fits].iter().collect::<String>(), 14.)? <= width {
++        fits += 1;
++    }
++    let word = chars[..fits].iter().rposition(|c| *c == ' ').filter(|at| at * 2 > fits).map_or(fits, |at| at + 1);
++    let (first, second): (String, String) = (chars[..word].iter().collect(), chars[word..].iter().collect());
++    ui.text(RectF::new(left, 29., width, 20.), first.trim_end(), 14., p.on_surface, leading, false)?;
++    ui.text(RectF::new(left, 48., width, 20.), second.trim_start(), 14., p.on_surface, leading, false)
++}
++
++/// Volume, brightness and lock keys, in the pill itself.
++pub fn draw_osd(
++    dc: &ID2D1DeviceContext, offset: POINT, fonts: &FontEngine, snap: &RenderSnapshot<'_>,
++    kind: OsdKind, w: f32, h: f32, scale: f32,
++) -> Result<()> {
++    begin(dc, offset);
++    let p = snap.palette;
++    let ui = Panel::new(dc, fonts, p, RectF::new(0., 0., w, h), scale);
++    let (w, h) = (ui.width(), ui.height());
++    let keys = snap.lock_keys;
++    let a = snap.audio;
++    let (icon, level, off) = match kind {
++        OsdKind::Volume => (volume_icon(a.volume, a.muted), Some(a.volume), a.muted),
++        OsdKind::Microphone => (if a.mic_muted { "mic_off" } else { "mic" }, Some(a.mic_volume), a.mic_muted),
++        OsdKind::Brightness => ("brightness_6", Some(snap.brightness_pct), false),
++        OsdKind::CapsLock => ("keyboard_capslock", None, !keys.caps_lock),
++        OsdKind::NumLock => ("pin", None, !keys.num_lock),
++        _ => ("swap_vert", None, !keys.scroll_lock),
++    };
++    let ink = if off { p.outline } else { p.primary };
++    ui.icon(RectF::new(14., 0., 24., h), icon, 20., ink)?;
++    let trailing = windows::Win32::Graphics::DirectWrite::DWRITE_TEXT_ALIGNMENT_TRAILING;
++    let Some(level) = level.map(|l| l.clamp(0., 1.)) else {
++        let label = match kind {
++            OsdKind::CapsLock => "Caps Lock",
++            OsdKind::NumLock => "Num Lock",
++            _ => "Scroll Lock",
++        };
++        ui.text(RectF::new(44., 0., w - 100., h), label, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        return ui.text(RectF::new(w - 58., 0., 40., h), if off { "Off" } else { "On" }, 13., ink, trailing, true);
++    };
++    let track = RectF::new(50., h * 0.5 - 3., w - 50. - 90., 6.);
++    ui.fill(track, 3., p.surface_container_highest)?;
++    if !off && level > 0. {
++        ui.fill(RectF { w: (track.w * level).max(6.), ..track }, 3., ink)?;
++    }
++    if off {
++        return ui.text(RectF::new(w - 80., 0., 62., h), "Muted", 13., p.on_surface, trailing, true);
++    }
++    let label = format!("{:.0}%", level * 100.);
++    let size = 15. * scale;
++    let x = (w - 18.) * scale - numerals::width(fonts, &label, size)?;
++    numerals::draw(dc, fonts, &label, x, h * 0.5 * scale, size, p.on_surface)
++}
+diff --git a/crates/caelestia-shell/src/render/draw/media_page.rs b/crates/caelestia-shell/src/render/draw/media_page.rs
+index f3b632f..c23b04c 100644
+--- a/crates/caelestia-shell/src/render/draw/media_page.rs
++++ b/crates/caelestia-shell/src/render/draw/media_page.rs
+@@ -825,7 +825,7 @@ mod tests {
+                     gauges: &Default::default(),
+                     notifications: &[],
+                     tray_icons: &[],
+-                    active_icon: None,
++                    active_icon: None, window_icons: &[],
+                     active_preview: None,
+                     brightness_pct: 0.6,
+                     wifi_radio: None,
+diff --git a/crates/caelestia-shell/src/render/draw/numerals.rs b/crates/caelestia-shell/src/render/draw/numerals.rs
+new file mode 100644
+index 0000000..9d9423f
+--- /dev/null
++++ b/crates/caelestia-shell/src/render/draw/numerals.rs
+@@ -0,0 +1,39 @@
++//! The clock, the date and the volume: one line in Inter Semibold (the nearest to
++//! Apple's San Francisco, which is licensed for Apple devices only), centred on its capitals.
++use super::*;
++use windows::Win32::Graphics::DirectWrite::IDWriteTextLayout;
++
++/// Size in the pill, and in the dashboard's clock.
++pub const SMALL: f32 = 17.;
++pub const LARGE: f32 = 38.;
++/// Height of its digits and capitals, as a share of the size.
++const CAPITALS: f32 = 0.7275;
++
++fn layout(fonts: &FontEngine, text: &str, size: f32) -> Result<IDWriteTextLayout> {
++    let format = fonts.create_format(
++        FAMILY_NUMERALS, size, FontEngine::weight_normal(),
++        DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, false,
++    )?;
++    fonts.layout(&format, text, 2000., 200.)
++}
++
++pub fn width(fonts: &FontEngine, text: &str, size: f32) -> Result<f32> {
++    let mut metrics = Default::default();
++    unsafe { layout(fonts, text, size)?.GetMetrics(&mut metrics)? };
++    Ok(metrics.widthIncludingTrailingWhitespace)
++}
++
++/// Draws `text` with its left edge at `x`, centred on `cy`.
++pub fn draw(
++    dc: &ID2D1DeviceContext, fonts: &FontEngine, text: &str, x: f32, cy: f32, size: f32, color: Rgba,
++) -> Result<()> {
++    let run = layout(fonts, text, size)?;
++    let mut line = [Default::default()];
++    let mut count = 0;
++    unsafe { run.GetLineMetrics(Some(&mut line), &mut count)? };
++    // The baseline on a whole pixel keeps the digits sharp.
++    let y = (cy + CAPITALS * size * 0.5).round() - line[0].baseline;
++    let ink = brush(dc, color)?;
++    unsafe { dc.DrawTextLayout(Vector2::new(x.round(), y), &run, &ink, D2D1_DRAW_TEXT_OPTIONS_CLIP) };
++    Ok(())
++}
+diff --git a/crates/caelestia-shell/src/render/draw/panels.rs b/crates/caelestia-shell/src/render/draw/panels.rs
+index efd4767..01cf43d 100644
+--- a/crates/caelestia-shell/src/render/draw/panels.rs
++++ b/crates/caelestia-shell/src/render/draw/panels.rs
+@@ -21,6 +21,7 @@ fn gradient(
+     }
+ }
+ 
++mod control;
+ mod devices;
+ mod notifications;
+ mod performance;
+@@ -32,11 +33,11 @@ pub(super) use performance::draw_performance;
+ pub(super) use settings_page::draw_settings;
+ pub(super) use weather::{draw_weather, draw_weather_tile};
+ 
+-const TRAY_COLUMNS: usize = 6;
+-const TRAY_CELL: f32 = 30.;
+-const TRAY_PAD: f32 = 12.;
+-const TRAY_TOP: f32 = 30.;
+-const TRAY_ICON: f32 = 16.;
++const TRAY_COLUMNS: usize = 5;
++const TRAY_CELL: f32 = 46.;
++const TRAY_PAD: f32 = 14.;
++const TRAY_TOP: f32 = 44.;
++const TRAY_ICON: f32 = 24.;
+ 
+ /// Output devices listed in the volume popup.
+ const OUTPUT_ROWS: usize = 6;
+@@ -75,6 +76,7 @@ pub fn popout_size(kind: PopoutKind, content: PopoutContent) -> (f32, f32) {
+             TRAY_PAD * 2. + TRAY_COLUMNS as f32 * TRAY_CELL,
+             TRAY_TOP + content.tray_icons.div_ceil(TRAY_COLUMNS).max(1) as f32 * TRAY_CELL + TRAY_PAD,
+         ),
++        PopoutKind::Control => (control::WIDTH, control::HEIGHT),
+         PopoutKind::None => (0., 0.),
+     }
+ }
+@@ -95,7 +97,7 @@ pub struct Hover {
+ }
+ 
+ impl Hover {
+-    fn at(self, index: usize) -> f32 {
++    pub(super) fn at(self, index: usize) -> f32 {
+         if self.index == Some(index) { self.strength } else { 0. }
+     }
+ }
+@@ -112,7 +114,7 @@ fn layered(snap: &RenderSnapshot<'_>) -> M3DarkPalette {
+     }
+ }
+ 
+-struct Panel<'a> {
++pub(super) struct Panel<'a> {
+     dc: &'a ID2D1DeviceContext,
+     fonts: &'a FontEngine,
+     p: &'a M3DarkPalette,
+@@ -140,20 +142,20 @@ fn output_icon(form: u32) -> &'static str {
+ }
+ 
+ impl<'a> Panel<'a> {
+-    fn new(dc: &'a ID2D1DeviceContext, fonts: &'a FontEngine, p: &'a M3DarkPalette, bounds: RectF, scale: f32) -> Self {
++    pub(super) fn new(dc: &'a ID2D1DeviceContext, fonts: &'a FontEngine, p: &'a M3DarkPalette, bounds: RectF, scale: f32) -> Self {
+         Self { dc, fonts, p, bounds, scale }
+     }
+-    fn width(&self) -> f32 {
++    pub(super) fn width(&self) -> f32 {
+         self.bounds.w / self.scale
+     }
+-    fn height(&self) -> f32 {
++    pub(super) fn height(&self) -> f32 {
+         self.bounds.h / self.scale
+     }
+     fn px(&self, b: RectF) -> RectF {
+         let s = self.scale;
+         r(self.bounds.x + b.x * s, self.bounds.y + b.y * s, b.w * s, b.h * s)
+     }
+-    fn fill(&self, b: RectF, radius: f32, color: Rgba) -> Result<()> {
++    pub(super) fn fill(&self, b: RectF, radius: f32, color: Rgba) -> Result<()> {
+         if b.w <= 0. || b.h <= 0. {
+             return Ok(());
+         }
+@@ -165,7 +167,7 @@ impl<'a> Panel<'a> {
+     fn line(&self, x: f32, y: f32, w: f32) -> Result<()> {
+         self.fill(r(x, y, w, 1. / self.scale), 0., self.p.outline.with_alpha(0.25))
+     }
+-    fn text(
++    pub(super) fn text(
+         &self,
+         b: RectF,
+         txt: &str,
+@@ -188,7 +190,7 @@ impl<'a> Panel<'a> {
+             false,
+         )
+     }
+-    fn text_width(&self, text: &str, size: f32) -> Result<f32> {
++    pub(super) fn text_width(&self, text: &str, size: f32) -> Result<f32> {
+         let fmt = self.fonts.create_format(
+             FAMILY_SANS, size * self.scale, FontEngine::weight_normal(),
+             DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false,
+@@ -211,7 +213,7 @@ impl<'a> Panel<'a> {
+             self.px(b), color, false,
+         )
+     }
+-    fn icon(&self, b: RectF, glyph: &str, size: f32, color: Rgba) -> Result<()> {
++    pub(super) fn icon(&self, b: RectF, glyph: &str, size: f32, color: Rgba) -> Result<()> {
+         draw_text(
+             self.dc,
+             self.fonts,
+@@ -466,9 +468,9 @@ pub fn draw_popout_panel(
+                 .map(|i| i.tooltip.split_whitespace().collect::<Vec<_>>().join(" "))
+                 .unwrap_or_default();
+             ui.text(
+-                r(16., 7., w - 32., 20.),
+-                if tip.is_empty() { "System tray" } else { &tip },
+-                12.5, p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true,
++                r(20., 14., w - 40., 22.),
++                if tip.is_empty() { "Running in the background" } else { &tip },
++                13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true,
+             )?;
+             let inset = (TRAY_CELL - TRAY_ICON) * 0.5;
+             for (i, entry) in snap.tray_icons.iter().enumerate() {
+@@ -476,7 +478,7 @@ pub fn draw_popout_panel(
+                 let y = TRAY_TOP + (i / TRAY_COLUMNS) as f32 * TRAY_CELL;
+                 let tile = r(x, y, TRAY_CELL, TRAY_CELL);
+                 if hover.index == Some(i) {
+-                    ui.fill(tile, 9., p.primary.with_alpha(0.18 * hover.at(i)))?;
++                    ui.fill(tile, 13., p.primary.with_alpha(0.18 * hover.at(i)))?;
+                 }
+                 if let Some(source) = &entry.icon_bgra {
+                     let dst = ui.px(r(x + inset, y + inset, TRAY_ICON, TRAY_ICON));
+@@ -485,6 +487,7 @@ pub fn draw_popout_panel(
+                 hits.push(PanelHitRegion { rect: ui.px(tile), action: PanelClickAction::TrayClick(i) });
+             }
+         }
++        PopoutKind::Control => control::draw(&ui, snap, hover, hits)?,
+         PopoutKind::None => {}
+     }
+     Ok(())
+diff --git a/crates/caelestia-shell/src/render/draw/panels/control.rs b/crates/caelestia-shell/src/render/draw/panels/control.rs
+new file mode 100644
+index 0000000..fe2f641
+--- /dev/null
++++ b/crates/caelestia-shell/src/render/draw/panels/control.rs
+@@ -0,0 +1,113 @@
++//! The Control Center: what the bar no longer shows all the time.
++use super::*;
++
++pub(super) const WIDTH: f32 = 332.;
++pub(super) const HEIGHT: f32 = 292.;
++
++const PAD: f32 = 14.;
++const GAP: f32 = 10.;
++const ROUNDING: f32 = 20.;
++
++fn round_button(
++    ui: &Panel<'_>, x: f32, cy: f32, glyph: &str, on: bool, hot: f32,
++) -> Result<RectF> {
++    let p = ui.p;
++    let circle = r(x, cy - 17., 34., 34.);
++    ui.fill(circle, 17., if on { p.primary } else { p.surface_container_highest })?;
++    ui.fill(circle, 17., (if on { p.on_primary } else { p.primary }).with_alpha(0.12 * hot))?;
++    ui.icon(circle, glyph, 19., if on { p.on_primary } else { p.on_surface })?;
++    Ok(circle)
++}
++
++pub(super) fn draw(ui: &Panel<'_>, snap: &RenderSnapshot<'_>, hover: Hover, hits: &mut Vec<PanelHitRegion>) -> Result<()> {
++    use PanelClickAction as Act;
++    let p = ui.p;
++    let half = (ui.width() - 2. * PAD - GAP) * 0.5;
++    let right = PAD + half + GAP;
++    let card = |b: RectF| ui.fill(b, ROUNDING, p.surface_container);
++    let label = |x: f32, cy: f32, w: f32, title: &str, detail: &str| -> Result<()> {
++        ui.text(r(x, cy - 17., w, 18.), title, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        ui.text(r(x, cy, w, 16.), detail, 11.5, p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)
++    };
++
++    // Connections: the circle switches, the rest of the row opens its panel.
++    let links = r(PAD, PAD, half, 118.);
++    card(links)?;
++    let n = snap.network;
++    let (net, detail) = match n {
++        n if !n.connected => ("Network", "Not connected"),
++        n if n.is_ethernet => ("Ethernet", "Connected"),
++        n => ("Wi-Fi", n.ssid.as_str()),
++    };
++    let bt = snap.bluetooth.powered;
++    let rows = [
++        (network_icon(n), n.connected, net, detail, Act::Popout(PopoutKind::Network), Act::Popout(PopoutKind::Network)),
++        (
++            if bt { "bluetooth" } else { "bluetooth_disabled" }, bt, "Bluetooth", if bt { "On" } else { "Off" },
++            Act::BluetoothSwitch, Act::Popout(PopoutKind::Bluetooth),
++        ),
++    ];
++    for (i, (glyph, on, title, detail, press, open)) in rows.into_iter().enumerate() {
++        let cy = links.y + 32. + 54. * i as f32;
++        let circle = round_button(ui, links.x + 11., cy, glyph, on, hover.at(hits.len()))?;
++        hits.push(PanelHitRegion { rect: ui.px(circle), action: press });
++        let row = r(circle.right() + 4., cy - 22., links.right() - circle.right() - 10., 44.);
++        ui.fill(row, 12., p.primary.with_alpha(0.08 * hover.at(hits.len())))?;
++        label(row.x + 6., cy, row.w - 10., title, detail)?;
++        hits.push(PanelHitRegion { rect: ui.px(row), action: open });
++    }
++
++    let count = snap.notifications.len();
++    let waiting = match count { 0 => "None".to_string(), n => format!("{n} waiting") };
++    let awake = snap.keep_awake;
++    let tiles = [
++        ("notifications", count > 0, "Notifications", waiting.as_str(), Act::Notifications),
++        ("coffee", awake, "Keep awake", if awake { "On" } else { "Off" }, Act::KeepAwake),
++    ];
++    for (i, (glyph, on, title, detail, action)) in tiles.into_iter().enumerate() {
++        let tile = r(right, PAD + 64. * i as f32, half, 54.);
++        let hot = hover.at(hits.len());
++        card(tile)?;
++        ui.fill(tile, ROUNDING, p.primary.with_alpha(0.08 * hot))?;
++        round_button(ui, tile.x + 11., tile.y + 27., glyph, on, 0.)?;
++        label(tile.x + 55., tile.y + 27., half - 61., title, detail)?;
++        hits.push(PanelHitRegion { rect: ui.px(tile), action });
++    }
++
++    // Sound: a wide slider with its icon inside, dragged anywhere along it.
++    let a = snap.audio;
++    let sound = r(PAD, 142., ui.width() - 2. * PAD, 74.);
++    card(sound)?;
++    let output = a.outputs.iter().find(|o| o.active).map_or("Sound", |o| o.name.as_str());
++    let more = r(sound.x + 6., sound.y + 4., sound.w - 12., 26.);
++    ui.fill(more, 13., p.primary.with_alpha(0.08 * hover.at(hits.len())))?;
++    ui.text(r(sound.x + 14., more.y, sound.w - 60., 26.), output, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++    ui.icon(r(sound.right() - 30., more.y, 18., 26.), "chevron_right", 17., p.on_surface_variant)?;
++    hits.push(PanelHitRegion { rect: ui.px(more), action: Act::Popout(PopoutKind::Audio) });
++    let track = r(sound.x + 12., sound.y + 34., sound.w - 24., 28.);
++    let level = if a.muted { 0. } else { a.volume.clamp(0., 1.) };
++    ui.fill(track, 14., p.surface_container_highest)?;
++    // Never narrower than its own round end, which holds the icon.
++    ui.fill(r(track.x, track.y, track.h + (track.w - track.h) * level, track.h), 14., if a.muted { p.outline } else { p.primary })?;
++    let s = ui.scale;
++    let icon = ui.px(r(track.x, track.y, track.h, track.h));
++    glyphs::draw(ui.dc, glyphs::speaker(a), icon.x + icon.w * 0.5 + 1.5 * s, icon.y + icon.h * 0.5, 0.78 * s, p.on_primary)?;
++    hits.push(PanelHitRegion { rect: ui.px(r(track.x, track.y - 3., track.w, track.h + 6.)), action: Act::AudioSetVolume });
++
++    let actions = [
++        ("screenshot_region", "Capture", Act::Screenshot),
++        ("lock", "Lock", Act::SessionAction("lock")),
++        ("settings", "Settings", Act::SettingsPage),
++        ("power_settings_new", "Power", Act::Session),
++    ];
++    let w = (ui.width() - 2. * PAD - 3. * GAP) / 4.;
++    for (i, (glyph, name, action)) in actions.into_iter().enumerate() {
++        let tile = r(PAD + (w + GAP) * i as f32, 226., w, 52.);
++        ui.fill(tile, 16., p.surface_container)?;
++        ui.fill(tile, 16., p.primary.with_alpha(0.1 * hover.at(hits.len())))?;
++        ui.icon(r(tile.x, tile.y + 6., w, 24.), glyph, 19., p.on_surface)?;
++        ui.text(r(tile.x, tile.y + 31., w, 15.), name, 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
++        hits.push(PanelHitRegion { rect: ui.px(tile), action });
++    }
++    Ok(())
++}
+diff --git a/crates/caelestia-shell/src/render/draw/panels/devices.rs b/crates/caelestia-shell/src/render/draw/panels/devices.rs
+index 281147e..fc0f9c0 100644
+--- a/crates/caelestia-shell/src/render/draw/panels/devices.rs
++++ b/crates/caelestia-shell/src/render/draw/panels/devices.rs
+@@ -524,7 +524,7 @@ mod tests {
+             gauges: &Default::default(),
+             notifications: &[],
+             tray_icons: &[],
+-            active_icon: None,
++            active_icon: None, window_icons: &[],
+             active_preview: None,
+             brightness_pct: 0.6,
+             wifi_radio: Some(true),
+diff --git a/crates/caelestia-shell/src/render/draw/panels/notifications.rs b/crates/caelestia-shell/src/render/draw/panels/notifications.rs
+index 8ce2f1a..dc9e27a 100644
+--- a/crates/caelestia-shell/src/render/draw/panels/notifications.rs
++++ b/crates/caelestia-shell/src/render/draw/panels/notifications.rs
+@@ -1018,7 +1018,7 @@ mod tests {
+             gauges: &Default::default(),
+             notifications: &items,
+             tray_icons: &[],
+-            active_icon: None,
++            active_icon: None, window_icons: &[],
+             active_preview: None,
+             brightness_pct: 0.6,
+             wifi_radio: Some(true),
+diff --git a/crates/caelestia-shell/src/render/fonts.rs b/crates/caelestia-shell/src/render/fonts.rs
+index 0da6b17..becb900 100644
+--- a/crates/caelestia-shell/src/render/fonts.rs
++++ b/crates/caelestia-shell/src/render/fonts.rs
+@@ -22,8 +22,10 @@ static FONT_MATERIAL_SYMBOLS: &[u8] = include_bytes!("../../../../assets/fonts/M
+ static FONT_OUTLINED: &[u8] = include_bytes!("../../../../assets/fonts/MaterialSymbolsOutlined.ttf");
+ static FONT_RUBIK: &[u8] = include_bytes!("../../../../assets/fonts/Rubik.ttf");
+ static FONT_GOOGLE_SANS: &[u8] = include_bytes!("../../../../assets/fonts/GoogleSansFlex.ttf");
++// Only the characters of the clock, the date and the volume, in one weight.
++static FONT_INTER: &[u8] = include_bytes!("../../../../assets/fonts/Inter.ttf");
+ 
+-// DirectWrite retains this owner instead of copying the font data. All four
++// DirectWrite retains this owner instead of copying the font data. All
+ // slices live in the executable for the lifetime of the process.
+ #[windows::core::implement()]
+ struct EmbeddedFonts;
+@@ -32,6 +34,7 @@ pub const FAMILY_ICONS: PCWSTR = w!("Material Symbols Rounded");
+ pub const FAMILY_OUTLINED: PCWSTR = w!("Material Symbols Outlined");
+ pub const FAMILY_RUBIK: PCWSTR = w!("Rubik");
+ pub const FAMILY_SANS: PCWSTR = w!("Google Sans Flex");
++pub const FAMILY_NUMERALS: PCWSTR = w!("Inter");
+ 
+ #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+ struct FormatKey {
+@@ -69,7 +72,7 @@ impl FontEngine {
+ 
+         let builder: IDWriteFontSetBuilder1 = unsafe { factory.CreateFontSetBuilder()? };
+         let owner: windows::core::IUnknown = EmbeddedFonts.into();
+-        for font_bytes in [FONT_MATERIAL_SYMBOLS, FONT_OUTLINED, FONT_RUBIK, FONT_GOOGLE_SANS] {
++        for font_bytes in [FONT_MATERIAL_SYMBOLS, FONT_OUTLINED, FONT_RUBIK, FONT_GOOGLE_SANS, FONT_INTER] {
+             let font_file = unsafe {
+                 loader.CreateInMemoryFontFileReference(
+                     &factory,
+@@ -189,7 +192,7 @@ impl FontEngine {
+ fn directwrite_reads_embedded_fonts_in_place() -> Result<()> {
+     let fonts = FontEngine::new()?;
+     let collection: IDWriteFontCollection1 = fonts.collection.cast()?;
+-    let mut expected = [FONT_MATERIAL_SYMBOLS, FONT_OUTLINED, FONT_RUBIK, FONT_GOOGLE_SANS]
++    let mut expected = [FONT_MATERIAL_SYMBOLS, FONT_OUTLINED, FONT_RUBIK, FONT_GOOGLE_SANS, FONT_INTER]
+         .map(|bytes| bytes.as_ptr());
+     // Read through the actual collection after the local owner has gone out of scope.
+     unsafe {
+diff --git a/crates/caelestia-shell/src/render/tests.rs b/crates/caelestia-shell/src/render/tests.rs
+index 1aa9f43..a22e5a4 100644
+--- a/crates/caelestia-shell/src/render/tests.rs
++++ b/crates/caelestia-shell/src/render/tests.rs
+@@ -69,7 +69,7 @@ fn render_shell() -> Result<()> {
+         },
+         notifications: &[],
+         tray_icons: &[],
+-        active_icon: None,
++        active_icon: None, window_icons: &[],
+         active_preview: None,
+         brightness_pct: 0.6,
+         wifi_radio: None,
+@@ -101,6 +101,7 @@ fn render_shell() -> Result<()> {
+             workspaces: apps.iter().enumerate().map(|(i, names)| caelestia_core::motionwm::MotionWmWorkspace {
+                 name: (i + 1).to_string(),
+                 window_count: names.len(),
++                window_ids: vec![],
+                 window_processes: names.iter().map(|s| s.to_string()).collect(),
+                 ..Default::default()
+             }).collect(),
+@@ -254,7 +255,7 @@ fn render_shell() -> Result<()> {
+             (18, (380, 350)),
+             (19, (360, 116)),
+             (20, dash),
+-            (21, (204, 132)),
++            (21, (258, 196)),
+             (22, (212, 74)),
+             (23, (380, 254)),
+             (24, dash),
+@@ -443,11 +444,11 @@ fn render_shell() -> Result<()> {
+                     if kind == PopoutKind::TrayOverflow {
+                         let tiles = |tray_icons| popout_size(kind, PopoutContent { tray_icons, ..Default::default() });
+                         assert_eq!(tiles(tray.len()), (width, height));
+-                        assert_eq!(tiles(27), (204., 192.));
+-                        assert_eq!(tiles(37), (204., 252.));
++                        assert_eq!(tiles(27), (258., 334.));
++                        assert_eq!(tiles(37), (258., 426.));
+                         for (i, hit) in hits.iter().enumerate() {
+                             assert!(matches!(hit.action, PanelClickAction::TrayClick(index) if index == i));
+-                            assert_eq!((hit.rect.w, hit.rect.h), (30., 30.));
++                            assert_eq!((hit.rect.w, hit.rect.h), (46., 46.));
+                         }
+                     }
+                     assert_eq!(
+@@ -714,6 +715,89 @@ fn render_shell() -> Result<()> {
+     Ok(())
+ }
+ 
++/// What the island opens into, and the previews of copied things.
++#[test]
++fn render_island() -> Result<()> {
++    let palette = M3DarkPalette::black();
++    let config = ShellConfig::default();
++    let playing = MediaState {
++        active: true,
++        playing: true,
++        can_seek: true,
++        title: "A track with a title that is too long to fit".into(),
++        artist: "Island Radio".into(),
++        timeline: Some(MediaTimeline { position: 93., duration: 245., rate: 0., sampled_at: std::time::Instant::now() }),
++        ..Default::default()
++    };
++    let snap = RenderSnapshot {
++        palette: &palette, wall_luminance: 0., config: &config, motionwm: &Default::default(),
++        audio: &Default::default(), media: &playing, network: &Default::default(), bluetooth: &Default::default(),
++        battery: &Default::default(), lock_keys: &Default::default(),
++        weather: &WeatherState { loaded: true, temp_c: 24., description: "Clear sky".into(), ..Default::default() },
++        gauges: &Default::default(), notifications: &[], tray_icons: &[], active_icon: None, window_icons: &[],
++        active_preview: None, brightness_pct: 0.5, wifi_radio: None, keep_awake: false, wifi: &Default::default(),
++        bluetooth_devices: &[], lyrics: None,
++        spectrum: &(0..SPECTRUM_BANDS).map(|i| 0.2 + (i % 5) as f32 * 0.18).collect::<Vec<_>>(),
++    };
++    let picture = std::sync::Arc::new((200, 100, (0..200 * 100).flat_map(|i| [(i % 200) as u8, 90, (i / 100) as u8, 255]).collect()));
++    let copied = |kind, label: &str, body: &str, image| Copied { kind, label: label.into(), body: body.into(), image };
++    let copies = [
++        copied(CopiedKind::Text, "Copied", "hello there", None),
++        copied(CopiedKind::Text, "3 lines copied", "The quick brown fox jumps over the lazy dog, then goes home for a long and well deserved rest by the fire", None),
++        copied(CopiedKind::Link, "Link copied", "github.com/braces157/caelestia-win", None),
++        copied(CopiedKind::Files, "2 files copied", "notes.txt, picture.png", None),
++        copied(CopiedKind::Image, "Image copied", "1920 × 1080", Some(picture)),
++    ];
++    unsafe {
++        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
++        let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
++        let factory: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
++        let fonts = FontEngine::new()?;
++        let rest = |title: &str, artist: &str| {
++            let track = MediaState { active: true, playing: true, title: title.into(), artist: artist.into(), ..Default::default() };
++            island::rest_width(&fonts, &track, 1.)
++        };
++        assert_eq!(island::rest_width(&fonts, &MediaState::default(), 1.), island::REST);
++        assert!((150f32..200.).contains(&rest("M4A1", "Metaphor")));
++        assert!(rest("M4A1", "A much longer artist") > rest("M4A1", "Metaphor"));
++        assert_eq!(rest(&"A long title ".repeat(9), ""), 430.);
++        for scale in [1., 1.75] {
++            for view in 0..2 + copies.len() {
++                let mut snap = RenderSnapshot { ..snap };
++                let idle = MediaState::default();
++                if view == 1 { snap.media = &idle; }
++                let size = if view < 2 { island::glance_size(snap.media) } else { island::COPIED };
++                let (w, h) = (size.0 * scale, size.1 * scale);
++                let bitmap = wic.CreateBitmap(w as u32, h as u32, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad)?;
++                let target = factory.CreateWicBitmapRenderTarget(&bitmap, &D2D1_RENDER_TARGET_PROPERTIES::default())?;
++                let dc: ID2D1DeviceContext = target.cast()?;
++                let mut hits = vec![];
++                dc.BeginDraw();
++                if view < 2 {
++                    island::draw_glance(&dc, POINT::default(), &fonts, &RenderCache::default(), &snap, w, h, scale,
++                        [7., 65., 100.], Hover::default(), &mut hits)?;
++                } else {
++                    island::draw_copied(&dc, POINT::default(), &fonts, &snap, &copies[view - 2], w, h, scale)?;
++                }
++                dc.EndDraw(None, None)?;
++                assert_eq!(hits.len(), [6, 2].get(view).copied().unwrap_or(0));
++                for hit in &hits {
++                    let r = hit.rect;
++                    assert!(r.x >= 0. && r.y >= 0. && r.right() <= w && r.bottom() <= h, "{view}: {hit:?}");
++                }
++                if let Some(dir) = std::env::var_os("SHELL_RENDER_DIR") {
++                    let (w, h) = (w as u32, h as u32);
++                    let mut pixels = vec![0; (w * h * 4) as usize];
++                    bitmap.CopyPixels(std::ptr::null(), w * 4, &mut pixels)?;
++                    pixels.chunks_exact_mut(4).for_each(|p| p[3] = 255);
++                    crate::write_png(&std::path::PathBuf::from(dir).join(format!("island{view}-{scale}.png")), w, h, &pixels);
++                }
++            }
++        }
++    }
++    Ok(())
++}
++
+ /// Render sample data with the same Direct2D painters and tab motion as the desktop.
+ /// The demo never captures the screen or starts the shell's background services.
+ fn export_demo(
+@@ -827,9 +911,11 @@ fn hidden_compositor_reveal() -> Result<()> {
+             left_popout: PanelProtrusion::default(),
+             right_panel: PanelProtrusion::default(),
+             bottom_launcher: PanelProtrusion::default(),
++            island: None,
++            drop: None,
+         };
+         let mut tree =
+-            MonitorVisualTree::new(&gfx, hwnd, 1280, 900, 60, 22., M3DarkPalette::caelestia_default().surface, &spec)?;
++            MonitorVisualTree::new(&gfx, hwnd, 1280, 900, 60, 900, None, 22., M3DarkPalette::caelestia_default().surface, &spec)?;
+         // Retarget the highlight before the first move has settled.
+         let fonts = FontEngine::new()?;
+         let mut motionwm = caelestia_core::motionwm::MotionWmState::default();
+@@ -846,7 +932,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+                 media: &Default::default(), network: &Default::default(), bluetooth: &Default::default(),
+                 battery: &Default::default(), lock_keys: &Default::default(), weather: &Default::default(),
+                 gauges: &Default::default(), notifications: &[], tray_icons: &[],
+-                active_icon: None, active_preview: None, brightness_pct: 0.5, wifi_radio: None, keep_awake: false,
++                active_icon: None, window_icons: &[], active_preview: None, brightness_pct: 0.5, wifi_radio: None, keep_awake: false,
+                 wifi: &Default::default(), bluetooth_devices: &[], lyrics: None, spectrum: &[],
+             };
+             trail.step(0.04);
+@@ -867,7 +953,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+             let rect = RectF::new((1330. - dash_w) * 0.5, 10., dash_w, dash_h * p);
+             spec.top_dashboard = PanelProtrusion { span_start: rect.x, span_end: rect.right(), depth: rect.h };
+             tree.update_clip(&gfx, &spec)?;
+-            tree.set_panel_bounds(Some(rect), Some((dash_w, dash_h)), p, p, false, true)?;
++            tree.set_panel_bounds(Some(rect), Some((dash_w, dash_h)), p, p, false, true, None)?;
+             if backing.is_none() {
+                 assert!(tree.panel_update_rect(dashboard.size(), 100).is_none());
+                 tree.draw_panel_from(dashboard.size(), 100, |dc, _, left| {
+@@ -881,7 +967,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+             assert!((tree.panel_visual.Size()?.Y - rect.h).abs() < 0.01);
+         }
+         let open = RectF::new((1330. - dash_w) * 0.5, 10., dash_w, dash_h);
+-        tree.set_panel_bounds(Some(open), Some(dashboard.size()), 1., 1., false, true)?;
++        tree.set_panel_bounds(Some(open), Some(dashboard.size()), 1., 1., false, true, None)?;
+         let origin = tree.panel_visual.Offset()?;
+         for gauges in [true, false] {
+             let left = dashboard.overview_update_left(gauges);
+@@ -948,13 +1034,13 @@ fn hidden_compositor_reveal() -> Result<()> {
+         })?;
+         assert!(tree.panel_visual.Brush().is_ok());
+         assert_eq!(tree.panel_visual.Children()?.Count()?, 0);
+-        tree.set_panel_bounds(None, None, 0., 0., false, false)?;
++        tree.set_panel_bounds(None, None, 0., 0., false, false, None)?;
+         assert!(!tree.panel_visual.IsVisible()?);
+         // Draw a partially revealed popout after the large dashboard. Its
+         // hidden portion must also be ready when only the brush offset changes.
+         let small = (212.5, 74.);
+         let reveal = RectF::new(60., 100., 40., small.1);
+-        tree.set_panel_bounds(Some(reveal), Some(small), 0.3, 0.2, false, false)?;
++        tree.set_panel_bounds(Some(reveal), Some(small), 0.3, 0.2, false, false, None)?;
+         let update = tree.panel_update_rect(small, 0).unwrap();
+         assert_eq!((update.left, update.top, update.right, update.bottom), (0, 0, 215, 76));
+         tree.draw_panel_from(small, 0, |dc, _, _| {
+@@ -963,7 +1049,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+         })?;
+         assert_eq!(Some(tree.panel_size), backing);
+         let large = (dash_w + 128., dash_h);
+-        tree.set_panel_bounds(Some(open), Some(large), 1., 1., false, true)?;
++        tree.set_panel_bounds(Some(open), Some(large), 1., 1., false, true, None)?;
+         assert!(tree.panel_update_rect(large, 100).is_none());
+         tree.draw_panel_from(large, 100, |dc, _, left| {
+             assert_eq!(left, 0);
+diff --git a/crates/caelestia-shell/src/services/clipboard.rs b/crates/caelestia-shell/src/services/clipboard.rs
+new file mode 100644
+index 0000000..0214aca
+--- /dev/null
++++ b/crates/caelestia-shell/src/services/clipboard.rs
+@@ -0,0 +1,233 @@
++//! What was just copied, for the island's preview. Windows says when the clipboard
++//! changes, so nothing polls. Only a short preview leaves this file, and things marked
++//! as private (password managers do that) are never read.
++
++use std::sync::Arc;
++use std::thread;
++use std::time::{Duration, Instant};
++
++use caelestia_core::state::{Copied, CopiedKind, SharedBitmap, ShellEvent};
++use windows::core::w;
++use windows::Win32::Foundation::{HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
++use windows::Win32::Graphics::Gdi::{
++    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetObjectW, SelectObject, SetStretchBltMode,
++    StretchBlt, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HALFTONE, HBITMAP, SRCCOPY,
++};
++use windows::Win32::System::DataExchange::{
++    AddClipboardFormatListener, CloseClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
++    RegisterClipboardFormatW,
++};
++use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
++use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
++use windows::Win32::UI::WindowsAndMessaging::{
++    CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, KillTimer, RegisterClassW, SetTimer,
++    HWND_MESSAGE, MSG, WM_CLIPBOARDUPDATE, WM_TIMER, WNDCLASSW, WS_POPUP,
++};
++
++use crate::event_bus::EventSender;
++
++const CF_BITMAP: u32 = 2;
++const CF_UNICODETEXT: u32 = 13;
++const CF_HDROP: u32 = 15;
++/// Programs often write the clipboard in several steps. Read it once they're done.
++const SETTLE_MS: u32 = 80;
++/// The same content again this soon is the same copy.
++const REPEAT: Duration = Duration::from_millis(900);
++const MAX_CHARS: usize = 160;
++const THUMB: (f32, f32) = (216., 104.);
++
++pub fn spawn_clipboard_service(sender: EventSender) {
++    let _ = thread::Builder::new().name("clipboard".into()).spawn(move || unsafe {
++        let class = WNDCLASSW { lpfnWndProc: Some(on_message), lpszClassName: w!("CaelestiaClipboard"), ..Default::default() };
++        RegisterClassW(&class);
++        let Ok(hwnd) = CreateWindowExW(
++            Default::default(), class.lpszClassName, w!(""), WS_POPUP, 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None,
++        ) else { return };
++        if AddClipboardFormatListener(hwnd).is_err() {
++            return;
++        }
++        let private = [w!("ExcludeClipboardContentFromMonitorProcessing"), w!("Clipboard Viewer Ignore")]
++            .map(|name| RegisterClipboardFormatW(name));
++        let history = RegisterClipboardFormatW(w!("CanIncludeInClipboardHistory"));
++        let mut last: Option<(Copied, Instant)> = None;
++        let mut msg = MSG::default();
++        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
++            if msg.message == WM_TIMER {
++                let _ = KillTimer(Some(hwnd), 1);
++                let Some(copied) = read(hwnd, &private, history) else { continue };
++                let repeated = last.as_ref().is_some_and(|(old, at)| *old == copied && at.elapsed() < REPEAT);
++                last = Some((copied.clone(), Instant::now()));
++                if !repeated {
++                    sender.send(ShellEvent::Copied(copied));
++                }
++            } else {
++                DispatchMessageW(&msg);
++            }
++        }
++    });
++}
++
++unsafe extern "system" fn on_message(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
++    unsafe {
++        if msg == WM_CLIPBOARDUPDATE {
++            SetTimer(Some(hwnd), 1, SETTLE_MS, None);
++            return LRESULT(0);
++        }
++        DefWindowProcW(hwnd, msg, wparam, lparam)
++    }
++}
++
++struct Open;
++impl Drop for Open {
++    fn drop(&mut self) {
++        unsafe { let _ = CloseClipboard(); }
++    }
++}
++
++fn read(hwnd: HWND, private: &[u32], history: u32) -> Option<Copied> {
++    let has = |format| unsafe { IsClipboardFormatAvailable(format) }.is_ok();
++    // Another program may be reading it too.
++    let _open = (0..8).find_map(|i| {
++        if i > 0 { thread::sleep(Duration::from_millis(15)); }
++        unsafe { OpenClipboard(Some(hwnd)) }.ok().map(|_| Open)
++    })?;
++    if private.iter().any(|f| has(*f)) || has(history) && number(history) == Some(0) {
++        return None;
++    }
++    if has(CF_HDROP) {
++        return files();
++    }
++    if has(CF_UNICODETEXT) && let Some(copied) = global(CF_UNICODETEXT, |bytes| {
++        let units: Vec<u16> = bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).take_while(|u| *u != 0).collect();
++        summarize(&String::from_utf16_lossy(&units))
++    }).flatten() {
++        return Some(copied);
++    }
++    if has(CF_BITMAP) { image() } else { None }
++}
++
++fn global<T>(format: u32, read: impl FnOnce(&[u8]) -> T) -> Option<T> {
++    unsafe {
++        let memory = HGLOBAL(GetClipboardData(format).ok()?.0);
++        let data = GlobalLock(memory);
++        if data.is_null() {
++            return None;
++        }
++        let result = read(std::slice::from_raw_parts(data.cast(), GlobalSize(memory)));
++        let _ = GlobalUnlock(memory);
++        Some(result)
++    }
++}
++
++fn number(format: u32) -> Option<u32> {
++    global(format, |b| b.first_chunk().map(|b| u32::from_le_bytes(*b))).flatten()
++}
++
++/// The start of the text on one line, or `None` for blank text.
++fn summarize(text: &str) -> Option<Copied> {
++    let text = text.trim();
++    if text.is_empty() {
++        return None;
++    }
++    let link = !text.contains(char::is_whitespace) && (text.starts_with("https://") || text.starts_with("http://"));
++    let mut body = String::new();
++    // Bounded, however much was copied.
++    for word in text.split_whitespace() {
++        if !body.is_empty() { body.push(' '); }
++        body.extend(word.chars().take(MAX_CHARS + 1));
++        if body.chars().count() > MAX_CHARS { break; }
++    }
++    if body.chars().count() > MAX_CHARS {
++        body = body.chars().take(MAX_CHARS).collect::<String>() + "…";
++    }
++    let lines = text.lines().count();
++    let label = if link { "Link copied".into() } else if lines > 1 { format!("{lines} lines copied") } else { "Copied".into() };
++    let body = if link { body.split_once("://").map_or(body.clone(), |(_, rest)| rest.trim_end_matches('/').into()) } else { body };
++    Some(Copied { kind: if link { CopiedKind::Link } else { CopiedKind::Text }, label, body, image: None })
++}
++
++fn files() -> Option<Copied> {
++    unsafe {
++        let drop = HDROP(GetClipboardData(CF_HDROP).ok()?.0);
++        let count = DragQueryFileW(drop, u32::MAX, None);
++        let names: Vec<String> = (0..count.min(4)).filter_map(|i| {
++            let mut path = vec![0u16; DragQueryFileW(drop, i, None) as usize + 1];
++            let length = DragQueryFileW(drop, i, Some(&mut path)) as usize;
++            let path = String::from_utf16_lossy(&path[..length]);
++            path.trim_end_matches('\\').rsplit('\\').next().map(str::to_owned)
++        }).collect();
++        if names.is_empty() {
++            return None;
++        }
++        let label = if count == 1 { "File copied".into() } else { format!("{count} files copied") };
++        Some(Copied { kind: CopiedKind::Files, label, body: names.join(", "), image: None })
++    }
++}
++
++fn image() -> Option<Copied> {
++    unsafe {
++        let source = HBITMAP(GetClipboardData(CF_BITMAP).ok()?.0);
++        let mut info = BITMAP::default();
++        GetObjectW(source.into(), size_of::<BITMAP>() as i32, Some((&raw mut info).cast()));
++        let (w, h) = (info.bmWidth, info.bmHeight.abs());
++        if w <= 0 || h <= 0 {
++            return None;
++        }
++        let image = shrink(source, w, h);
++        Some(Copied { kind: CopiedKind::Image, label: "Image copied".into(), body: format!("{w} × {h}"), image })
++    }
++}
++
++/// A small copy, so a large screenshot isn't kept around.
++unsafe fn shrink(source: HBITMAP, w: i32, h: i32) -> Option<SharedBitmap> {
++    unsafe {
++        let fit = (THUMB.0 / w as f32).min(THUMB.1 / h as f32).min(1.);
++        let (tw, th) = (((w as f32 * fit) as i32).max(1), ((h as f32 * fit) as i32).max(1));
++        let (from, to) = (CreateCompatibleDC(None), CreateCompatibleDC(None));
++        let info = BITMAPINFO {
++            bmiHeader: BITMAPINFOHEADER {
++                biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: tw, biHeight: -th, biPlanes: 1, biBitCount: 32,
++                biCompression: BI_RGB.0, ..Default::default()
++            },
++            ..Default::default()
++        };
++        let mut bits = std::ptr::null_mut();
++        let result = CreateDIBSection(None, &info, DIB_RGB_COLORS, &mut bits, None, 0).ok().and_then(|small| {
++            let old = (SelectObject(from, source.into()), SelectObject(to, small.into()));
++            SetStretchBltMode(to, HALFTONE);
++            let drawn = StretchBlt(to, 0, 0, tw, th, Some(from), 0, 0, w, h, SRCCOPY).as_bool();
++            let _ = windows::Win32::Graphics::Gdi::GdiFlush();
++            let pixels = drawn.then(|| {
++                let mut pixels = std::slice::from_raw_parts(bits.cast::<u8>(), (tw * th * 4) as usize).to_vec();
++                pixels.chunks_exact_mut(4).for_each(|p| p[3] = 255);
++                Arc::new((tw as u32, th as u32, pixels))
++            });
++            SelectObject(from, old.0);
++            SelectObject(to, old.1);
++            let _ = DeleteObject(small.into());
++            pixels
++        });
++        let _ = DeleteDC(from);
++        let _ = DeleteDC(to);
++        result
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn text_is_summed_up_on_one_line() {
++        assert!(summarize(" \r\n\t").is_none());
++        let short = summarize("  hello   there\n").unwrap();
++        assert_eq!((short.label.as_str(), short.body.as_str()), ("Copied", "hello there"));
++        let code = summarize("fn a() {\r\n    b()\r\n}").unwrap();
++        assert_eq!((code.label.as_str(), code.body.as_str()), ("3 lines copied", "fn a() { b() }"));
++        let link = summarize("https://example.com/a/").unwrap();
++        assert_eq!((link.kind, link.body.as_str()), (CopiedKind::Link, "example.com/a"));
++        assert_eq!(summarize("see https://example.com").unwrap().kind, CopiedKind::Text);
++        let long = summarize(&"é".repeat(100_000)).unwrap().body;
++        assert_eq!(long.chars().count(), MAX_CHARS + 1);
++    }
++}
+diff --git a/crates/caelestia-shell/src/services/media.rs b/crates/caelestia-shell/src/services/media.rs
+index b67b76d..688349f 100644
+--- a/crates/caelestia-shell/src/services/media.rs
++++ b/crates/caelestia-shell/src/services/media.rs
+@@ -5,6 +5,7 @@
+ mod worker;
+ 
+ use std::sync::mpsc::{self, Receiver, Sender};
++use std::time::{Duration, Instant};
+ pub use worker::{MediaController, run_worker, spawn_media_service};
+ use worker::Update;
+ 
+@@ -26,6 +27,8 @@ use caelestia_core::state::{MediaState, MediaTimeline, SharedBitmap};
+ 
+ pub enum MediaCommand {
+     Refresh,
++    /// The track or its cover changed.
++    Properties,
+     Timeline,
+     RebindSession,
+     PlayPause,
+@@ -35,6 +38,88 @@ pub enum MediaCommand {
+     Seek(f32),
+ }
+ 
++const HEARTBEAT: Duration = Duration::from_secs(5);
++/// When to look at the cover again after a track change, in ms. Browsers announce
++/// the new title first and replace the picture later, not always with an event.
++const COVER_RECHECKS: [u64; 4] = [300, 800, 1700, 4000];
++/// From then on, a cover equal to the last track's is taken to be this track's too.
++const COVER_SETTLED: Duration = Duration::from_millis(1600);
++
++/// The cover of the current track, never that of the one before it.
++#[derive(Default)]
++struct Cover {
++    key: String,
++    album: String,
++    shown: Option<SharedBitmap>,
++    previous: Option<SharedBitmap>,
++    since: Option<Instant>,
++}
++
++impl Cover {
++    /// Notes what's playing, and returns whether that is something new.
++    fn track(&mut self, key: String, album: &str, now: Instant) -> bool {
++        if key == self.key {
++            return false;
++        }
++        // Tracks of one album share their cover.
++        if album.is_empty() || album != self.album {
++            self.previous = self.shown.take().or(self.previous.take());
++        }
++        self.key = key;
++        self.album = album.to_string();
++        self.since = Some(now);
++        true
++    }
++
++    fn update(&mut self, read: Option<(u32, u32, Vec<u8>)>, now: Instant) {
++        let settled = self.since.is_none_or(|at| now.duration_since(at) >= COVER_SETTLED);
++        if settled {
++            self.previous = None;
++        }
++        let Some(read) = read else { return };
++        let same = |old: &Option<SharedBitmap>| old.as_ref().is_some_and(|old| **old == read);
++        if !same(&self.shown) && !same(&self.previous) {
++            self.shown = Some(SharedBitmap::new(read));
++        }
++    }
++}
++
++#[test]
++fn a_new_track_never_shows_the_last_cover() {
++    let cover = |v: u8| Some((1, 1, vec![v; 4]));
++    let shown = |c: &Cover| c.shown.as_ref().map(|b| b.2[0]);
++    let start = Instant::now();
++    let at = |ms| start + Duration::from_millis(ms);
++    let mut c = Cover::default();
++    assert!(c.track("a".into(), "", at(0)));
++    c.update(cover(1), at(0));
++    assert_eq!(shown(&c), Some(1));
++    // The title is new and the picture still the old one, then it arrives.
++    assert!(c.track("b".into(), "", at(5000)));
++    c.update(cover(1), at(5000));
++    assert_eq!(shown(&c), None);
++    assert!(!c.track("b".into(), "", at(5300)));
++    c.update(cover(2), at(5300));
++    assert_eq!(shown(&c), Some(2));
++    // A failed read keeps it, and so does the same picture.
++    let kept = c.shown.clone().unwrap();
++    c.update(None, at(5800));
++    c.update(cover(2), at(6700));
++    assert!(std::sync::Arc::ptr_eq(&kept, c.shown.as_ref().unwrap()));
++    // Skipping on before the picture arrives still remembers the old one.
++    c.track("c".into(), "", at(9000));
++    c.track("d".into(), "", at(9100));
++    c.update(cover(2), at(9100));
++    assert_eq!(shown(&c), None);
++    // Two tracks can really share a cover.
++    c.update(cover(2), at(10_800));
++    assert_eq!(shown(&c), Some(2));
++    c.track("e".into(), "album", at(20_000));
++    c.update(cover(3), at(20_000));
++    c.track("f".into(), "album", at(30_000));
++    assert_eq!(shown(&c), Some(3));
++}
++
+ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+     unsafe {
+         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+@@ -64,7 +149,7 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+             GlobalSystemMediaTransportControlsSession,
+             MediaPropertiesChangedEventArgs,
+         >::new(move |_, _| {
+-            let _ = t1.send(MediaCommand::Refresh);
++            let _ = t1.send(MediaCommand::Properties);
+             Ok(())
+         }));
+         let t2 = tx_inner.clone();
+@@ -87,16 +172,22 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+     };
+ 
+     let mut current_session = attach(&manager, &tx);
+-    let _ = tx.send(MediaCommand::Refresh);
++    let _ = tx.send(MediaCommand::Properties);
+ 
+     let mut rate = 0.;
+-    let mut last_art_key = String::new();
+-    let mut cached_art: Option<SharedBitmap> = None;
++    let mut cover = Cover::default();
++    let mut rechecks: Vec<Instant> = Vec::new();
+     let mut sent_art: Option<SharedBitmap> = None;
+ 
+     loop {
+-        let cmd = match rx.recv_timeout(std::time::Duration::from_secs(5)) {
++        let now = Instant::now();
++        let wait = rechecks.first().map_or(HEARTBEAT, |at| at.saturating_duration_since(now).min(HEARTBEAT));
++        let cmd = match rx.recv_timeout(wait) {
+             Ok(cmd) => cmd,
++            Err(mpsc::RecvTimeoutError::Timeout) if rechecks.first().is_some_and(|at| *at <= Instant::now()) => {
++                rechecks.remove(0);
++                MediaCommand::Properties
++            }
+             Err(mpsc::RecvTimeoutError::Timeout) => {
+                 worker::publish(Update::Alive, &mut sent_art);
+                 continue;
+@@ -105,7 +196,7 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+         };
+         // A track change raises several events at once. One read of the session
+         // answers all of them, and it covers the timeline too.
+-        let (mut refresh, mut timeline) = (false, false);
++        let (mut refresh, mut timeline, mut read_cover) = (false, false, false);
+         for cmd in std::iter::once(cmd).chain(rx.try_iter()) {
+             match cmd {
+                 MediaCommand::RebindSession => {
+@@ -122,7 +213,7 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+                     }
+                     rate = 0.;
+                     current_session = attach(&manager, &tx);
+-                    refresh = true;
++                    (refresh, read_cover) = (true, true);
+                 }
+                 MediaCommand::PlayPause => {
+                     if let Some((ref s, _)) = current_session {
+@@ -159,6 +250,7 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+                 }
+                 MediaCommand::Timeline => timeline = true,
+                 MediaCommand::Refresh => refresh = true,
++                MediaCommand::Properties => (refresh, read_cover) = (true, true),
+             }
+         }
+         if refresh {
+@@ -184,9 +276,14 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+                         let artist = props.Artist().map(|h| h.to_string()).unwrap_or_default();
+                         let album = props.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();
+                         let key = format!("{app_id}|{title}|{artist}|{album}");
+-                        if key != last_art_key {
+-                            last_art_key = key;
+-                            cached_art = props.Thumbnail().ok().and_then(|thumb| decode_thumbnail(&thumb)).map(SharedBitmap::new);
++                        let now = Instant::now();
++                        if cover.track(key, &album, now) {
++                            read_cover = true;
++                            rechecks = COVER_RECHECKS.iter().map(|ms| now + Duration::from_millis(*ms)).collect();
++                        }
++                        if read_cover {
++                            let read = props.Thumbnail().ok().and_then(|thumb| decode_thumbnail(&thumb));
++                            cover.update(read, now);
+                         }
+                         MediaState {
+                             active: !title.is_empty() || !artist.is_empty(),
+@@ -197,7 +294,7 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+                             app_id,
+                             timeline: read_timeline(s, rate),
+                             can_seek,
+-                            art_bgra: cached_art.clone(),
++                            art_bgra: cover.shown.clone(),
+                         }
+                     } else {
+                         MediaState::default()
+@@ -206,8 +303,8 @@ fn smtc_thread(tx: Sender<MediaCommand>, rx: Receiver<MediaCommand>) {
+                     MediaState::default()
+                 }
+             } else {
+-                last_art_key.clear();
+-                cached_art = None;
++                cover = Cover::default();
++                rechecks.clear();
+                 MediaState::default()
+             };
+             worker::publish(Update::Media(state), &mut sent_art);
+diff --git a/crates/caelestia-shell/src/services/mod.rs b/crates/caelestia-shell/src/services/mod.rs
+index eb78eff..e8774ee 100644
+--- a/crates/caelestia-shell/src/services/mod.rs
++++ b/crates/caelestia-shell/src/services/mod.rs
+@@ -1,4 +1,5 @@
+ pub mod audio;
++pub mod clipboard;
+ pub mod config_watch;
+ pub mod motionwm;
+ pub mod media;
+diff --git a/crates/caelestia-shell/src/services/system.rs b/crates/caelestia-shell/src/services/system.rs
+index 4d8ae50..535f35e 100644
+--- a/crates/caelestia-shell/src/services/system.rs
++++ b/crates/caelestia-shell/src/services/system.rs
+@@ -166,6 +166,14 @@ pub fn query_network_state() -> NetworkState {
+             result = NetworkState { connected: true, is_ethernet: true, ssid: "Ethernet".into(), signal_pct: 100 };
+         }
+         let _ = windows::Win32::NetworkManagement::WiFi::WlanCloseHandle(h_client, None);
++        // A Wi-Fi adapter that isn't in use says nothing about the cable. This
++        // only looks up the route to a public address, nothing is sent.
++        let mut index = 0;
++        if !result.connected
++            && windows::Win32::NetworkManagement::IpHelper::GetBestInterface(0x0101_0101, &mut index) == 0
++        {
++            result = NetworkState { connected: true, is_ethernet: true, ssid: "Ethernet".into(), signal_pct: 100 };
++        }
+         result
+     }
+ }
+@@ -840,8 +848,7 @@ pub fn spawn_window_icons(sender: EventSender) -> std::sync::mpsc::Sender<(Strin
+     std::thread::Builder::new()
+         .name("window-icons".into())
+         .spawn(move || {
+-            while let Ok(request) = requests.recv() {
+-                let (window_id, handle) = requests.try_iter().last().unwrap_or(request);
++            while let Ok((window_id, handle)) = requests.recv() {
+                 let hwnd = HWND(handle as *mut c_void);
+                 if !unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(hwnd)) }.as_bool() {
+                     continue;
+diff --git a/crates/caelestia-shell/src/services/wallpaper.rs b/crates/caelestia-shell/src/services/wallpaper.rs
+index cc216c7..d1b7365 100644
+--- a/crates/caelestia-shell/src/services/wallpaper.rs
++++ b/crates/caelestia-shell/src/services/wallpaper.rs
+@@ -24,6 +24,9 @@ pub fn resolve_palette(cfg: &AppearanceConfig) -> (M3DarkPalette, f32) {
+         if cfg.theme.eq_ignore_ascii_case("light") {
+             return (M3DarkPalette::light(), 0.85);
+         }
++        if cfg.theme.eq_ignore_ascii_case("black") {
++            return (M3DarkPalette::black(), 0.0);
++        }
+         if cfg.theme.eq_ignore_ascii_case("sakura") {
+             return (M3DarkPalette::caelestia_sakura(), 0.22);
+         }

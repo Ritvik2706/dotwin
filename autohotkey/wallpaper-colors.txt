@@ -1,0 +1,16 @@
+# Window border colours for each wallpaper (modules/Borders.ahk): the file's name
+# without its extension, the focused window's border, the other windows' border.
+# "default" is for wallpapers that aren't listed. # starts a comment line.
+default          #d9d7df  #26252a
+far-from-home    #a9cdf2  #3a3560
+gojo-sukuna      #9fd4f0  #4a2426
+goku-nimbus      #ffb347  #5c2038
+goku-sunset      #ffcf5c  #4b3a8c
+kabuki           #ff6b5e  #16403f
+miles-morales    #a78bfa  #262a5e
+reliquary-loop   #d9d7df  #26252a
+shadow-king      #ff7a4d  #4a1414
+skyline-sakura   #f7a1d8  #4a2a66
+sunset-cat       #f6a5b8  #4a3f7a
+thorfinn         #8ad0e6  #1c4358
+zenitsu          #ffd45e  #4a3510

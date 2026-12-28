@@ -58,34 +58,39 @@ CreateKeySheet() {
 
 KEY_SHEET := "
 (
-Alt is niri's Mod: the same physical key.
+Alt is niri's Mod, and Win+Alt is niri's Mod+Alt.
 
-WINDOWS                              APPS
-Alt+H/J/K/L        focus             Alt+Enter          terminal
-Alt+Ctrl+H/J/K/L   move              Alt+Shift+Enter    new terminal
-Alt+Shift+H/J/K/L  resize            Alt+G / +Shift     Zen / new window
-Alt+Shift+R        resize mode       Alt+R, Alt+Y       Files
-Alt+Q              close             Alt+S              Claude
-Alt+F              maximize          Alt+B              SumatraPDF
-Alt+Shift+F        fullscreen        Alt+;              Settings
-Alt+Space          float / tile      Alt+D              Flow Launcher
-Alt+Ctrl+Space     float <> tile     Alt+C              Ditto clipboard
-Alt+M              centre floating   Alt+X              Task Manager
-Alt+Shift+M        minimize          Alt+E              emoji
-Alt+T              split direction   Alt+V              screenshot
-Alt+P              tile              Alt+F8             stop/start this script
-Alt+Shift+W        redraw
-Alt+Wheel          focus left/right
-
-WORKSPACES                           SYSTEM
-Alt+1..0           go                Alt+CapsLock       lock
-Alt+Shift+1..0     take window       Alt+Shift+B        screens off
-Alt+Ctrl+1..0      send, stay        Alt+Ctrl+I         caffeine
-Alt+``              previous one      Alt+Shift+Bksp     notifications
-Alt+[ / ]          prev / next       Alt+Shift+C        reload GlazeWM
-Alt+Ctrl+Shift+J/K send next / prev  Alt+\              pause GlazeWM
-Alt+Shift+Wheel    prev / next       Alt+F7 / F9        restart Zebar / GlazeWM
-Alt+H / L at edge  next monitor      Alt+Shift+E        quit GlazeWM
+WINDOWS                               APPS
+Alt+H/J/K/L        focus              Alt+Enter          terminal
+Alt+Ctrl+H/J/K/L   move               Alt+Shift+Enter    new terminal
+Alt+Ctrl+Shift+H/L swap               Alt+G / +Shift     Zen / new window
+Alt+Shift+H/J/K/L  resize             Alt+R, Alt+Y       Files
+Alt+Shift+R        resize mode        Alt+S              Claude
+Win+Alt+H/L        stack left/right   Alt+B              SumatraPDF
+Win+Alt+K          unstack            Alt+;              Settings
+Win+Alt+1/2/3      full, 1/2, 1/3     Alt+D              Flow Launcher
+Win+Alt+Shift+3    2/3                Alt+C              Ditto clipboard
+Alt+Z / +Shift     next / prev width  Alt+P              wallpapers
+Alt+=              back to 1/2        Alt+X              Task Manager
+Alt+F              fill the screen    Alt+E              emoji
+Alt+Shift+F        fullscreen         Alt+V              screenshot
+Alt+M              centre column      Alt+Shift+V        copy text off screen
+Alt+Space          float / tile
+Alt+Ctrl+Space     float <> tile      SYSTEM
+Alt+Q              close              Alt+Shift+D        dashboard
+Alt+Shift+M        minimize           Alt+Shift+N        notifications
+Alt+O              previous window    Alt+Shift+P        power menu
+Win+drag / right   move / resize      Alt+CapsLock       lock
+                                      Alt+Shift+B        screens off
+WORKSPACES                            Alt+Ctrl+I         caffeine
+Alt+Tab, Win+O     overview           Alt+Shift+C        reload MotionWM
+Alt+1..0           go                 Alt+Shift+W        redraw
+Alt+Shift+1..0     take window        Alt+\              pause tiling
+Alt+Ctrl+1..0      send, stay         Alt+F7 / F9        restart bar / MotionWM
+Alt+``              previous one       Alt+F8             stop/start this script
+Alt+[ / ]          prev / next        Alt+Shift+E        quit the desktop
+Alt+Ctrl+Shift+J/K send next / prev   Win+F4             taskbar on / off
+Alt+Wheel / +Shift columns / spaces   Win+Tab            Windows' task view
 )"
 
 #HotIf ShouldRemap()
