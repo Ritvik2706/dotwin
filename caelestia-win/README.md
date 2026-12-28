@@ -4,7 +4,7 @@ The bar is [caelestia-win](https://github.com/braces157/caelestia-win) (MIT) wit
 `island.patch`: a black pill at the top centre that the dashboard grows out of,
 with the workspaces left and the tray and status icons right (their panels open
 below them), after [pocket-dots](https://github.com/diegoMalagrida/pocket-dots)' notch and our
-own lumen island. The panels, services and settings are upstream's.
+own lumen island. The dashboard is redrawn to match; the services and settings are upstream's.
 
 - `config.toml`: the look and behaviour. `style`, `island_height_dp` and
   `theme = "black"` come from the patch.
@@ -28,6 +28,10 @@ Where things are in the source:
 | The cover of what's playing, re-read after a track change since browsers send it late | `services/media.rs`: `Cover` |
 | The typeface, Inter, the nearest to San Francisco: `InterText-*.ttf` for text, `Inter.ttf` ("Inter Display") for the clock and large numbers, `InterDigits.ttf` for numbers that count (digits of one width). The last two hold only the characters they need | `render/fonts.rs`, `render/draw/numerals.rs` |
 | The waveform's colour, from the cover | `render/draw.rs`: `cover_accent` |
+| The dashboard's first page: weather, time, calendar, rings, player | `render/draw.rs`: `draw_dashboard_panel` |
+| Its header, and the capsule that slides behind the current tab | `panels.rs`: `dashboard_header`; `render/dashboard.rs`: `highlight` |
+| The player there and the Media page: the cover (smaller while paused), track, volume and lyrics. The stock pixel-art scene and vinyl are gone | `render/draw/media_page.rs`, `playback.rs` |
+| The Weather page; `heat` colours its bars by temperature | `render/draw/panels/weather.rs` |
 | The rings, orange from 90% | `render/draw.rs`: `draw_m3_segmented_arc`; `island.rs`: `NEARLY_FULL` |
 | What opens grows from 92% to full size with the pill; the clock stays away until the pill is nearly closed | `render/compositor.rs`: `set_panel_bounds`; `main.rs`: `face_opacity` |
 | Sizes per panel, hover and closing | `main.rs`: `island_target`, `drop_target`, `compute_island_spec`, `check_timers` |

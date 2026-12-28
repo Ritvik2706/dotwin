@@ -4441,7 +4441,7 @@ index 92c0acf..ea9c149 100644
      "Win32_System_Power",
      "Win32_System_ProcessStatus",
 diff --git a/crates/caelestia-shell/src/main.rs b/crates/caelestia-shell/src/main.rs
-index 261322c..8554d88 100644
+index 261322c..4794e04 100644
 --- a/crates/caelestia-shell/src/main.rs
 +++ b/crates/caelestia-shell/src/main.rs
 @@ -53,7 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
@@ -4453,7 +4453,14 @@ index 261322c..8554d88 100644
  use caelestia_core::color::M3DarkPalette;
  use caelestia_core::config::{AppearanceConfig, ShellConfig};
  use caelestia_core::geometry::{FrameGeometrySpec, PanelProtrusion, RectF};
-@@ -81,6 +81,7 @@ use crate::render::draw::{
+@@ -75,17 +75,18 @@ use crate::platform::instance::{
+ use crate::platform::monitors::{enumerate_monitors, MonitorDesc};
+ use crate::render::compositor::{is_device_lost_err, GraphicsEngine, MonitorVisualTree};
+ use crate::render::dashboard::{Dashboard, SETTINGS_TAB};
+-use crate::render::draw::{
++use crate::render::draw::{media_timeline_elapsed, HIGHLIGHT, 
+     bluetooth_rows, notification_max_scroll, notification_panel_height, wifi_rows, SPECTRUM_BANDS,
+     RenderCache, PlaybackMotion, audio_bar_key, draw_bar, draw_dashboard_panel, draw_notifications_panel, draw_osd_panel, draw_popout_panel,
      draw_session_panel, BarHitAction, HitRegion, PanelClickAction, PanelHitRegion, PopoutContent,
      RenderSnapshot,
  };
@@ -4461,6 +4468,12 @@ index 261322c..8554d88 100644
  use crate::render::fonts::FontEngine;
  use caelestia_core::devices::{BluetoothDevice, DeviceUpdate, WifiList};
  use caelestia_core::lyrics::{Lyrics, TrackKey};
+ use caelestia_core::settings::Setting;
+-use crate::services::audio::{sample_output_peak, spawn_audio_service, AudioController};
++use crate::services::audio::{spawn_audio_service, AudioController};
+ use crate::services::config_watch::{config_file_path, load_or_create_config, save_fields, spawn_config_watcher};
+ use crate::services::device_lists::{spawn_device_lists, DeviceListController};
+ use crate::services::lyrics::{spawn_lyrics_service, LyricsController};
 @@ -115,6 +116,8 @@ enum UiMsg {
      BarWheel { mon_idx: usize, y: f32, delta: i16 },
      PanelWheel { mon_idx: usize, delta: i16 },
@@ -4546,6 +4559,17 @@ index 261322c..8554d88 100644
      desc: MonitorDesc,
      visual_hwnd: HWND,
      bar_input_hwnd: HWND,
+@@ -363,8 +398,8 @@ struct MonitorHost {
+     cpu_anim: TimedAnim,
+     ram_anim: TimedAnim,
+     disk_anim: TimedAnim,
+-    viz_phase: f32,
+-    audio_peak: f32,
++    /// The second of the track that the overview shows.
++    shown_second: u64,
+     render_cache: RenderCache,
+     playback: PlaybackMotion,
+     // Interactive panel states
 @@ -377,6 +412,7 @@ struct MonitorHost {
      popout_opened_at: Instant,
      right_mode: RightPanelMode,
@@ -4633,7 +4657,17 @@ index 261322c..8554d88 100644
              desc,
              visual_hwnd,
              bar_input_hwnd,
-@@ -604,6 +664,7 @@ impl MonitorHost {
+@@ -591,8 +651,7 @@ impl MonitorHost {
+             cpu_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
+             ram_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
+             disk_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
+-            viz_phase: 0.0,
+-            audio_peak: 0.0,
++            shown_second: 0,
+             render_cache: RenderCache::default(),
+             playback: PlaybackMotion::new(false),
+             dash_open: false,
+@@ -604,6 +663,7 @@ impl MonitorHost {
              popout_opened_at: Instant::now(),
              right_mode: RightPanelMode::None,
              active_toast: None,
@@ -4641,7 +4675,22 @@ index 261322c..8554d88 100644
              notification_height: 0.,
              first_notification: 0,
              expanded_apps: Vec::new(),
-@@ -651,6 +712,13 @@ impl MonitorHost {
+@@ -636,21 +696,18 @@ impl MonitorHost {
+         !self.dash_open && self.popout_kind == PopoutKind::None && self.right_mode == RightPanelMode::None
+     }
+ 
+-    fn companion_wait_ms(&self) -> u32 {
+-        if self.dash_open && self.dash_anim.value >= 0.98 && !self.is_fullscreen
+-            && self.dashboard.tab() == 1 && !self.dashboard.active()
+-        {
+-            self.render_cache.companion_wait_ms()
+-        } else {
+-            u32::MAX
+-        }
+-    }
+-
+     fn is_animating(&self, media_playing: bool) -> bool {
+         if self.is_fullscreen {
              return false;
          }
          self.bar_feedback.iter().any(|a| a.active)
@@ -4655,10 +4704,14 @@ index 261322c..8554d88 100644
              || self.hover_fade.active
              || self.switch_anim.active
              || self.playback.active()
-@@ -668,6 +736,175 @@ impl MonitorHost {
-             || (self.dash_open && self.dashboard.tab() <= 1 && media_playing)
-     }
- 
+@@ -665,7 +722,176 @@ impl MonitorHost {
+             || self.cpu_anim.active
+             || self.ram_anim.active
+             || self.disk_anim.active
+-            || (self.dash_open && self.dashboard.tab() <= 1 && media_playing)
++            || (self.dash_open && self.dashboard.tab() == 1 && media_playing)
++    }
++
 +    /// Notifications or the power menu, which open under the icons. Volume
 +    /// feedback and toasts use the pill itself.
 +    fn right_drops(&self) -> bool {
@@ -4826,12 +4879,10 @@ index 261322c..8554d88 100644
 +                SWP_NOACTIVATE | windows::Win32::UI::WindowsAndMessaging::SWP_NOZORDER,
 +            );
 +        }
-+    }
-+
+     }
+ 
      fn hover_bar(&mut self, index: Option<usize>) {
-         if self.hovered_bar_idx == index { return; }
-         self.hovered_bar_idx = index;
-@@ -726,6 +963,9 @@ impl MonitorHost {
+@@ -726,6 +952,9 @@ impl MonitorHost {
  
      /// Returns `(frame_spec, reveal_rect, final_target_rect, full_target_size, anim_opacity, slide_progress, slot, slide_from_right, slide_from_top)`.
      fn compute_frame_spec(&self, cfg: &ShellConfig, content: PopoutContent) -> (FrameGeometrySpec, Option<RectF>, Option<RectF>, Option<(f32, f32)>, f32, f32, ActivePanelSlot, bool, bool) {
@@ -4841,7 +4892,7 @@ index 261322c..8554d88 100644
          let s = self.desc.scale();
          let w = self.desc.width() as f32;
          let h = self.desc.height() as f32;
-@@ -791,7 +1031,7 @@ impl MonitorHost {
+@@ -791,7 +1020,7 @@ impl MonitorHost {
                  RightPanelMode::Session => (204.0, 372.0, false),
                  RightPanelMode::Notifications => (380., self.notification_height, true),
                  RightPanelMode::Toast => (360.0, 116.0, true),
@@ -4850,7 +4901,7 @@ index 261322c..8554d88 100644
              };
              let target_w = rw_dp * s;
              let rw = target_w * right_t;
-@@ -823,6 +1063,8 @@ impl MonitorHost {
+@@ -823,6 +1052,8 @@ impl MonitorHost {
              left_popout: left_pop,
              right_panel: right_pan,
              bottom_launcher: PanelProtrusion::default(),
@@ -4859,7 +4910,7 @@ index 261322c..8554d88 100644
          };
          (spec, active_panel_rect, final_target_rect, target_size, anim_opacity, slide_progress, slot, from_right, from_top)
      }
-@@ -831,6 +1073,12 @@ impl MonitorHost {
+@@ -831,6 +1062,12 @@ impl MonitorHost {
      // every frame. Map pointer coordinates back through the displayed brush.
      fn panel_point(&self, x: f32, y: f32) -> Option<(f32, f32)> {
          let target = self.panel_input_target?;
@@ -4872,7 +4923,7 @@ index 261322c..8554d88 100644
          let reveal = self.panel_rect?;
          let mut u = x + target.x.floor() - reveal.x;
          let mut v = y + target.y.floor() - reveal.y;
-@@ -848,6 +1096,8 @@ impl MonitorHost {
+@@ -848,6 +1085,8 @@ impl MonitorHost {
      }
  
      fn sync_panel_input_hwnd(&self, rect: Option<RectF>) {
@@ -4881,7 +4932,7 @@ index 261322c..8554d88 100644
          unsafe {
              if let Some(r) = rect {
                  if r.w > 20.0 && r.h > 20.0 && !self.is_fullscreen {
-@@ -884,6 +1134,7 @@ impl MonitorHost {
+@@ -884,6 +1123,7 @@ impl MonitorHost {
              self.right_anim.snap(0.0);
              self.right_mode = RightPanelMode::None;
              self.active_toast = None;
@@ -4889,7 +4940,7 @@ index 261322c..8554d88 100644
              self.hover_close_at = None;
              self.osd_close_at = None;
              self.toast_close_at = None;
-@@ -932,6 +1183,8 @@ impl MonitorHost {
+@@ -932,6 +1172,8 @@ impl MonitorHost {
  // ============================================================================
  
  const APPBAR_SETTLE: Duration = Duration::from_secs(1);
@@ -4898,7 +4949,7 @@ index 261322c..8554d88 100644
  const FULLSCREEN_SETTLE: Duration = Duration::from_millis(200);
  /// Long enough that reopening a panel straight away keeps the driver's buffers.
  const GPU_TRIM_DELAY: Duration = Duration::from_secs(3);
-@@ -1034,6 +1287,8 @@ struct ShellApp {
+@@ -1034,6 +1276,8 @@ struct ShellApp {
      notifications: Vec<NotificationItem>,
      tray_icons: Vec<TrayIconInfo>,
      window_icons: Vec<WindowIcon>,
@@ -4907,7 +4958,7 @@ index 261322c..8554d88 100644
      icon_request: std::sync::mpsc::Sender<(String, u64)>,
      active_preview: Option<WindowPreview>,
      brightness_pct: f32,
-@@ -1093,6 +1348,7 @@ impl ShellApp {
+@@ -1093,6 +1337,7 @@ impl ShellApp {
          let brightness_ctl = spawn_brightness_service(sender.clone());
          let radio_ctl = spawn_network_and_bluetooth_services(sender.clone());
          spawn_weather_service(config.weather.clone(), sender.clone());
@@ -4915,7 +4966,7 @@ index 261322c..8554d88 100644
          let lyrics_tx = sender.clone();
          let lyrics_ctl = spawn_lyrics_service(config.media.lyrics, move |key, lyrics, failed| {
              lyrics_tx.send(ShellEvent::Lyrics { key, lyrics, failed });
-@@ -1156,6 +1412,7 @@ impl ShellApp {
+@@ -1156,6 +1401,7 @@ impl ShellApp {
              notifications: Vec::new(),
              tray_icons: Vec::new(),
              window_icons: Vec::new(),
@@ -4923,7 +4974,7 @@ index 261322c..8554d88 100644
              icon_request: spawn_window_icons(sender.clone()),
              active_preview: None,
              brightness_pct: 0.75,
-@@ -1282,6 +1539,7 @@ impl ShellApp {
+@@ -1282,6 +1528,7 @@ impl ShellApp {
              if idx == 0 {
                  hotkeys::register_all(host.visual_hwnd, &self.config.hotkeys);
              }
@@ -4931,7 +4982,7 @@ index 261322c..8554d88 100644
              self.hosts.push(host);
          }
          self.appbar_retry_delay = APPBAR_SETTLE;
-@@ -1335,6 +1593,14 @@ impl ShellApp {
+@@ -1335,6 +1582,14 @@ impl ShellApp {
                  // Explorer may have discarded the registration itself. Remove
                  // any surviving edges before issuing a fresh ABM_NEW for each.
                  h.appbar = None;
@@ -4946,13 +4997,13 @@ index 261322c..8554d88 100644
                  let gap = (self.config.motionwm.outer_gap_compensation_dp * h.desc.scale()).round() as i32;
                  let left = (h.bar_w_px as i32 - gap).max(1);
                  let border = (h.border_t_px as i32 - gap).max(1);
-@@ -1403,11 +1669,12 @@ impl ShellApp {
+@@ -1403,11 +1658,11 @@ impl ShellApp {
              h.osd_close_at = None;
              h.toast_close_at = None;
              h.dash_open = true;
 +            h.visited = false;
              h.playback = PlaybackMotion::new(self.media.playing);
-             h.render_cache.prewarm_media();
+-            h.render_cache.prewarm_media();
              h.hovered_panel_idx = None;
              h.dash_grace_until = Some(Instant::now() + Duration::from_millis(1200));
 -            h.dash_anim.set_target(1.0, AnimCurve::ExpressiveDefaultSpatial.default_duration_s(), AnimCurve::ExpressiveDefaultSpatial);
@@ -4960,7 +5011,7 @@ index 261322c..8554d88 100644
              h.hover_close_at = None;
              h.clip_dirty = true;
              h.panel_dirty = true;
-@@ -1418,6 +1685,18 @@ impl ShellApp {
+@@ -1418,6 +1673,18 @@ impl ShellApp {
          self.sync_lyrics();
      }
  
@@ -4979,7 +5030,7 @@ index 261322c..8554d88 100644
      fn open_popout(&mut self, mon_idx: usize, kind: PopoutKind, center_y: f32) {
          if kind == PopoutKind::None || self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) {
              return;
-@@ -1426,7 +1705,7 @@ impl ShellApp {
+@@ -1426,7 +1693,7 @@ impl ShellApp {
          let switch = self.switch_target(kind, RightPanelMode::None);
          let cfg = &self.config;
          if let Some(h) = self.hosts.get_mut(mon_idx) {
@@ -4988,7 +5039,7 @@ index 261322c..8554d88 100644
                  return;
              }
              if h.popout_kind == kind && h.popout_anim.to > 0.5 {
-@@ -1461,6 +1740,7 @@ impl ShellApp {
+@@ -1461,6 +1728,7 @@ impl ShellApp {
                  h.popout_content.snap(1.);
              }
              h.popout_kind = kind;
@@ -4996,7 +5047,7 @@ index 261322c..8554d88 100644
              h.popout_center_y = center_y;
              h.popout_opened_at = Instant::now();
              h.hovered_tray_idx = None;
-@@ -1538,7 +1818,7 @@ impl ShellApp {
+@@ -1538,7 +1806,7 @@ impl ShellApp {
                  h.panel_dirty = true;
              }
              // Its quick toggles show the same states.
@@ -5005,7 +5056,7 @@ index 261322c..8554d88 100644
          }
      }
  
-@@ -1704,7 +1984,8 @@ impl ShellApp {
+@@ -1704,7 +1972,8 @@ impl ShellApp {
  
      /// Audio is only captured while the Media page shows something playing.
      fn sync_spectrum(&self) {
@@ -5015,7 +5066,7 @@ index 261322c..8554d88 100644
          self.spectrum.set_active(shown && self.media.playing);
      }
  
-@@ -1787,14 +2068,18 @@ impl ShellApp {
+@@ -1787,14 +2056,18 @@ impl ShellApp {
  
      fn open_right_panel(&mut self, mon_idx: usize, mode: RightPanelMode) {
          let switch = self.switch_target(PopoutKind::None, mode);
@@ -5036,7 +5087,7 @@ index 261322c..8554d88 100644
                          && h.right_anim.to > 0.5)) {
                  return;
              }
-@@ -1803,6 +2088,8 @@ impl ShellApp {
+@@ -1803,6 +2076,8 @@ impl ShellApp {
              h.popout_anim.snap(0.0);
              h.popout_kind = PopoutKind::None;
              h.right_mode = mode;
@@ -5045,7 +5096,7 @@ index 261322c..8554d88 100644
              h.switch_anim.snap(switch);
              h.expanded_apps.clear();
              h.first_notification = 0;
-@@ -1811,9 +2098,10 @@ impl ShellApp {
+@@ -1811,9 +2086,10 @@ impl ShellApp {
              }
              h.hovered_panel_idx = None;
              h.hover_close_at = None;
@@ -5057,7 +5108,7 @@ index 261322c..8554d88 100644
                  _ => None,
              };
              h.toast_close_at = match mode {
-@@ -1877,7 +2165,21 @@ impl ShellApp {
+@@ -1877,7 +2153,21 @@ impl ShellApp {
                      let same_window = self.motionwm.focused_window.as_ref()
                          .is_some_and(|old| old.handle == window.handle && old.id == window.id);
                      if !same_window && window.handle != 0 && !self.window_icons.iter().any(|i| i.matches(window)) {
@@ -5080,7 +5131,7 @@ index 261322c..8554d88 100644
                      }
                  }
                  for h in &mut self.hosts {
-@@ -1902,7 +2204,7 @@ impl ShellApp {
+@@ -1902,7 +2192,7 @@ impl ShellApp {
                  for h in &mut self.hosts {
                      h.bar_dirty |= bar_changed;
                      if changed
@@ -5089,7 +5140,7 @@ index 261322c..8554d88 100644
                              || h.right_mode == RightPanelMode::Notifications
                              || (h.dash_open && h.dashboard.tab() == 1))
                      {
-@@ -1916,6 +2218,14 @@ impl ShellApp {
+@@ -1916,6 +2206,14 @@ impl ShellApp {
                      self.open_right_panel(0, RightPanelMode::Osd(osd));
                  }
              }
@@ -5104,7 +5155,7 @@ index 261322c..8554d88 100644
              ShellEvent::BrightnessUpdated { percent, show_osd } => {
                  self.brightness_pct = percent;
                  if show_osd {
-@@ -1935,7 +2245,10 @@ impl ShellApp {
+@@ -1935,7 +2233,10 @@ impl ShellApp {
              ShellEvent::TimelineUpdated(timeline) => {
                  self.media.timeline = timeline;
                  for h in &mut self.hosts {
@@ -5116,7 +5167,7 @@ index 261322c..8554d88 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -1956,6 +2269,12 @@ impl ShellApp {
+@@ -1956,6 +2257,12 @@ impl ShellApp {
                      if art_changed {
                          h.render_cache.clear_album();
                      }
@@ -5129,7 +5180,7 @@ index 261322c..8554d88 100644
                      if h.dash_open {
                          h.playback.set_playing(self.media.playing);
                          h.panel_dirty = true;
-@@ -1973,7 +2292,7 @@ impl ShellApp {
+@@ -1973,7 +2280,7 @@ impl ShellApp {
                  self.network = n;
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
@@ -5138,7 +5189,7 @@ index 261322c..8554d88 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2026,7 +2345,7 @@ impl ShellApp {
+@@ -2026,7 +2333,7 @@ impl ShellApp {
              ShellEvent::WeatherUpdated(w) => {
                  self.weather = w;
                  for h in &mut self.hosts {
@@ -5147,7 +5198,7 @@ index 261322c..8554d88 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2039,11 +2358,11 @@ impl ShellApp {
+@@ -2039,11 +2346,11 @@ impl ShellApp {
                      0.0
                  };
                  for h in &mut self.hosts {
@@ -5161,7 +5212,7 @@ index 261322c..8554d88 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2051,6 +2370,8 @@ impl ShellApp {
+@@ -2051,6 +2358,8 @@ impl ShellApp {
              ShellEvent::NotificationsUpdated { items, newest_toast } => {
                  self.notifications = items;
                  for h in &mut self.hosts {
@@ -5170,7 +5221,7 @@ index 261322c..8554d88 100644
                      if h.right_mode == RightPanelMode::Notifications {
                          h.layout_notifications(&self.notifications, &self.config);
                      }
-@@ -2069,7 +2390,7 @@ impl ShellApp {
+@@ -2069,7 +2378,7 @@ impl ShellApp {
                  let count_changed = self.tray_icons.len() != icons.len();
                  self.tray_icons = icons;
                  for h in &mut self.hosts {
@@ -5179,7 +5230,7 @@ index 261322c..8554d88 100644
                      if h.popout_kind == PopoutKind::TrayOverflow {
                          h.panel_dirty = true;
                      }
-@@ -2079,13 +2400,12 @@ impl ShellApp {
+@@ -2079,13 +2388,12 @@ impl ShellApp {
                  }
              }
              ShellEvent::WindowIconReady(icon) => {
@@ -5198,7 +5249,7 @@ index 261322c..8554d88 100644
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
                      h.panel_dirty |= h.popout_kind == PopoutKind::ActiveWindow;
-@@ -2112,7 +2432,7 @@ impl ShellApp {
+@@ -2112,7 +2420,7 @@ impl ShellApp {
              ShellEvent::ClockTick => {
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
@@ -5207,7 +5258,7 @@ index 261322c..8554d88 100644
                  }
              }
              ShellEvent::ExplorerRestarted => self.schedule_appbar_check(),
-@@ -2191,6 +2511,7 @@ impl ShellApp {
+@@ -2191,6 +2499,7 @@ impl ShellApp {
              }
              // Input queued before SW_HIDE can arrive after a fullscreen probe.
              UiMsg::TopTriggerEnter { mon_idx }
@@ -5215,7 +5266,7 @@ index 261322c..8554d88 100644
              | UiMsg::BarMouseMove { mon_idx, .. }
              | UiMsg::BarMouseLeave { mon_idx }
              | UiMsg::BarClick { mon_idx, .. }
-@@ -2201,11 +2522,38 @@ impl ShellApp {
+@@ -2201,11 +2510,38 @@ impl ShellApp {
              | UiMsg::PanelWheel { mon_idx, .. }
                  if self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) => return,
              UiMsg::TopTriggerEnter { mon_idx } => {
@@ -5255,7 +5306,7 @@ index 261322c..8554d88 100644
              UiMsg::BarMouseMove { mon_idx, x, y } => {
                  let mut trigger_popout: Option<(PopoutKind, f32)> = None;
                  let close_delay = Duration::from_millis(self.config.interaction.hover_close_delay_ms);
-@@ -2215,7 +2563,9 @@ impl ShellApp {
+@@ -2215,7 +2551,9 @@ impl ShellApp {
                      for (i, hr) in h.bar_hits.iter().enumerate() {
                          if hr.rect.contains(x, y) {
                              found_idx = Some(i);
@@ -5266,7 +5317,7 @@ index 261322c..8554d88 100644
                                  match hr.action {
                                      BarHitAction::ActiveWindow => trigger_popout = Some((PopoutKind::ActiveWindow, hr.center_y)),
                                      BarHitAction::Status(k) if k != PopoutKind::None => trigger_popout = Some((k, hr.center_y)),
-@@ -2252,6 +2602,10 @@ impl ShellApp {
+@@ -2252,6 +2590,10 @@ impl ShellApp {
                  }
              }
              UiMsg::PanelMouseMove { mon_idx, x, y, left_down } => {
@@ -5277,7 +5328,7 @@ index 261322c..8554d88 100644
                  let mut drag_vol: Option<(bool, f32)> = None;
                  let mut drag_setting: Option<Setting> = None;
                  if let Some(h) = self.hosts.get_mut(mon_idx) {
-@@ -2325,7 +2679,7 @@ impl ShellApp {
+@@ -2325,7 +2667,7 @@ impl ShellApp {
                      if h.hovered_tray_idx.take().is_some() | h.hovered_panel_idx.take().is_some() {
                          h.panel_dirty = true;
                      }
@@ -5286,7 +5337,7 @@ index 261322c..8554d88 100644
                          h.hover_close_at = Some(Instant::now() + delay);
                      }
                  }
-@@ -2391,6 +2745,7 @@ impl ShellApp {
+@@ -2391,6 +2733,7 @@ impl ShellApp {
                          }
                          BarHitAction::KeepAwake => self.apply_keep_awake(false),
                          BarHitAction::Power => self.trigger_action("session"),
@@ -5294,7 +5345,7 @@ index 261322c..8554d88 100644
                      }
                  } else {
                      // Clicking empty space on the bar cleanly dismisses any open panel
-@@ -2423,6 +2778,16 @@ impl ShellApp {
+@@ -2423,6 +2766,16 @@ impl ShellApp {
                  let local_y = y - h.desc.rect.top as f32;
                  let mon_h = h.desc.height() as f32;
                  let hmon = h.desc.hmon;
@@ -5311,7 +5362,7 @@ index 261322c..8554d88 100644
                  let on_ws = h.bar_hits.iter().any(|hr| {
                      matches!(hr.action, BarHitAction::Workspace(_))
                          && local_y >= hr.rect.y - 12.0
-@@ -2457,6 +2822,11 @@ impl ShellApp {
+@@ -2457,6 +2810,11 @@ impl ShellApp {
                  let Some((x, y)) = h.panel_point(x, y) else { return };
                  let hit = h.panel_hits.iter().position(|hr| hr.contains(x, y))
                      .map(|i| (i, h.panel_hits[i].clone()));
@@ -5323,7 +5374,7 @@ index 261322c..8554d88 100644
                  if let Some((hit_index, hr)) = hit {
                      match hr.action {
                          PanelClickAction::AudioToggleMute => self.audio_ctl.toggle_mute(),
-@@ -2498,6 +2868,11 @@ impl ShellApp {
+@@ -2498,6 +2856,11 @@ impl ShellApp {
                                  entered_media = target == 1 && hm.dashboard.tab() != 1;
                                  hm.dashboard.select(target);
                                  hm.panel_dirty = true;
@@ -5335,7 +5386,18 @@ index 261322c..8554d88 100644
                              }
                              if entered_media {
                                  self.retry_failed_lyrics();
-@@ -2621,6 +2996,9 @@ impl ShellApp {
+@@ -2530,8 +2893,8 @@ impl ShellApp {
+                             set_power_profile(mode, self.battery.plugged_in);
+                             self.handle_shell_event(ShellEvent::BatteryUpdated(read_battery_state()));
+                         }
+-                        PanelClickAction::MediaSeek | PanelClickAction::MediaSeekArc { .. } => {
+-                            if let Some(fraction) = hr.seek_fraction(x, y) {
++                        PanelClickAction::MediaSeek => {
++                            if let Some(fraction) = hr.seek_fraction(x) {
+                                 self.seek_media(fraction);
+                             }
+                         }
+@@ -2621,6 +2984,9 @@ impl ShellApp {
                                  self.notif_ctl.dismiss(item.id);
                              }
                          }
@@ -5345,7 +5407,7 @@ index 261322c..8554d88 100644
                          PanelClickAction::WifiConnect(ssid) => self.devices_ctl.connect_wifi(ssid),
                          PanelClickAction::BluetoothDevice(id) => self.devices_ctl.toggle_bluetooth(id),
                          PanelClickAction::LyricsToggle => {
-@@ -2680,16 +3058,34 @@ impl ShellApp {
+@@ -2680,16 +3046,34 @@ impl ShellApp {
              if let Some(h) = self.hosts.get_mut(i) {
                  // Ground-truth cursor-outside check ONLY while a hover popout or dashboard is open
                  // (zero polling when closed!). Catches fast mouse exits even if Windows drops WM_MOUSELEAVE.
@@ -5385,7 +5447,7 @@ index 261322c..8554d88 100644
                              // Top trigger strip along the dashboard's horizontal span (plus 1.2s grace
                              // when opened via clock/logo click so user can move cursor up to dashboard)
                              let grace = h.dash_grace_until.is_some_and(|until| now < until);
-@@ -2710,18 +3106,20 @@ impl ShellApp {
+@@ -2710,18 +3094,20 @@ impl ShellApp {
                                      })
                                      .unwrap_or(false);
                              on_matching_bar_mod
@@ -5409,7 +5471,7 @@ index 261322c..8554d88 100644
                              }
                          }
                      }
-@@ -2746,7 +3144,7 @@ impl ShellApp {
+@@ -2746,7 +3132,7 @@ impl ShellApp {
                          h.toast_close_at = None;
                      }
                  }
@@ -5418,7 +5480,7 @@ index 261322c..8554d88 100644
                      need_gauge_refresh = true;
                  }
              }
-@@ -2785,6 +3183,7 @@ impl ShellApp {
+@@ -2785,6 +3171,7 @@ impl ShellApp {
              active_icon: self.motionwm.focused_window.as_ref()
                  .and_then(|w| self.window_icons.iter().find(|i| i.matches(w)))
                  .map(|i| &i.bgra),
@@ -5426,7 +5488,7 @@ index 261322c..8554d88 100644
              active_preview: self.active_preview.as_ref(),
              brightness_pct: self.brightness_pct,
              wifi_radio: self.wifi_radio,
-@@ -2827,6 +3226,60 @@ impl ShellApp {
+@@ -2827,6 +3214,60 @@ impl ShellApp {
              let mut tray_motion = false;
              let mut opacity_changed = false;
              let mut update_left = 0;
@@ -5487,7 +5549,7 @@ index 261322c..8554d88 100644
              if dt > 0.0 {
                  for channel in &mut h.bar_feedback {
                      bar_motion |= channel.step(dt);
-@@ -2858,10 +3311,11 @@ impl ShellApp {
+@@ -2858,26 +3299,24 @@ impl ShellApp {
                  // Reveal an already-painted panel. Start its live content as
                  // it reaches the screen, keeping the fast part of the entrance
                  // and tab slides free of repeated surface uploads.
@@ -5497,20 +5559,35 @@ index 261322c..8554d88 100644
                  let gauges_changed = !moving_page
                      && step_all([&mut h.cpu_anim, &mut h.ram_anim, &mut h.disk_anim], dt)
 -                    && h.dash_open && matches!(h.dashboard.tab(), 0 | 2);
+-                let playing = h.dash_open && !moving_page && h.dashboard.tab() <= 1 && snap.media.playing;
+-                if playing {
+-                    h.viz_phase += dt;
+-                    if h.dashboard.tab() == 1 {
+-                        let peak = sample_output_peak();
+-                        let tau = if peak > h.audio_peak { 0.032 } else { 0.16 };
+-                        h.audio_peak += (peak - h.audio_peak) * (1.0 - (-dt / tau).exp());
 +                    && h.shows_gauges();
-                 let playing = h.dash_open && !moving_page && h.dashboard.tab() <= 1 && snap.media.playing;
-                 if playing {
-                     h.viz_phase += dt;
-@@ -2872,7 +3326,7 @@ impl ShellApp {
++                // The Media page has the waveform; the overview only a bar that creeps.
++                let playing = h.dash_open && !moving_page && snap.media.playing && match h.dashboard.tab() {
++                    0 => {
++                        let second = snap.media.timeline.as_ref().map_or(0, |t| media_timeline_elapsed(t) as u64);
++                        std::mem::replace(&mut h.shown_second, second) != second
                      }
-                 }
+-                }
++                    tab => tab == 1,
++                };
                  if gauges_changed || playback_changed || playing {
 -                    if !h.panel_dirty {
 +                    if !h.panel_dirty && h.dash_open {
                          update_left = h.dashboard.overview_update_left(gauges_changed);
                      }
                      h.panel_dirty = true;
-@@ -2893,10 +3347,21 @@ impl ShellApp {
+-                } else if h.companion_wait_ms() == 0 {
+-                    h.panel_dirty = true;
+                 }
+             }
+ 
+@@ -2893,10 +3332,21 @@ impl ShellApp {
                  h.osd_close_at = None;
                  h.toast_close_at = None;
                  h.active_toast = None;
@@ -5533,7 +5610,7 @@ index 261322c..8554d88 100644
                  let (_, _, compact, mods) =
                      snap.config.resolved_monitor(&h.desc.device_name, h.desc.is_portrait());
                  h.tree.ensure_bar_size(h.bar_w_px as i32, h.desc.height())?;
-@@ -2927,17 +3392,17 @@ impl ShellApp {
+@@ -2927,17 +3377,17 @@ impl ShellApp {
              }
  
              if h.clip_dirty || h.panel_dirty || opacity_changed || tray_motion {
@@ -5559,7 +5636,7 @@ index 261322c..8554d88 100644
                      h.tree.update_clip(gfx, &spec)?;
                      h.clip_dirty = false;
                  }
-@@ -2945,7 +3410,9 @@ impl ShellApp {
+@@ -2945,7 +3395,9 @@ impl ShellApp {
                  if h.panel_rect != panel_rect || target_changed || opacity_changed {
                      h.panel_rect = panel_rect;
                      h.panel_target_size = target_sz;
@@ -5570,7 +5647,13 @@ index 261322c..8554d88 100644
                      if target_changed {
                          update_left = 0;
                          h.panel_dirty = true;
-@@ -2976,6 +3443,7 @@ impl ShellApp {
+@@ -2970,31 +3422,33 @@ impl ShellApp {
+                                 render::draw::Hover {index: hov_panel, strength: h.hover_fade.value}
+                             };
+                             let cal_off = h.cal_month_offset;
+-                            let viz = h.viz_phase;
+-                            let peak = h.audio_peak;
+                             let s_cpu = h.cpu_anim.value;
                              let s_ram = h.ram_anim.value;
                              let s_disk = h.disk_anim.value;
                              let toast_ref = h.active_toast.as_ref();
@@ -5578,8 +5661,19 @@ index 261322c..8554d88 100644
                              let switch = h.switch_anim.value;
                              let panel_hits = &mut h.panel_hits;
                              panel_hits.clear();
-@@ -2991,10 +3459,13 @@ impl ShellApp {
-                                         cal_off, viz, peak, s_cpu, s_ram, s_disk, hov_panel, panel_hits,
+                             if slot == ActivePanelSlot::Dashboard && h.dashboard.active() {
+-                                h.tree.slide_dashboard(gfx, &h.dashboard, snap.palette.primary, panel_hits, |dc, off, page, hits| {
++                                h.tree.slide_dashboard(gfx, &h.dashboard, snap.palette.on_surface.with_alpha(HIGHLIGHT), panel_hits, |dc, off, page, hits| {
+                                     draw_dashboard_panel(dc, off, 0, fonts, snap, page, &h.render_cache, &h.playback,
+-                                        cal_off, viz, peak, s_cpu, s_ram, s_disk, None, hits)
++                                        cal_off, s_cpu, s_ram, s_disk, None, hits)
+                                 })?;
+                             } else {
+                                 h.tree.draw_panel_from((tw, th), update_left, |dc, off, left| match slot {
+                                     ActivePanelSlot::Dashboard => draw_dashboard_panel(
+                                         dc, off, left, fonts, snap, &h.dashboard, &h.render_cache, &h.playback,
+-                                        cal_off, viz, peak, s_cpu, s_ram, s_disk, hov_panel, panel_hits,
++                                        cal_off, s_cpu, s_ram, s_disk, hov_panel, panel_hits,
                                      ),
                                      ActivePanelSlot::Right => match right_mode {
 +                                        RightPanelMode::Osd(k) if h.island => isl::draw_osd(dc, off, fonts, snap, k, tw, th, scale),
@@ -5592,7 +5686,7 @@ index 261322c..8554d88 100644
                                          RightPanelMode::None => Ok(()),
                                      },
                                      ActivePanelSlot::Popout => draw_popout_panel(
-@@ -3054,10 +3525,23 @@ impl ShellApp {
+@@ -3054,10 +3508,23 @@ impl ShellApp {
                  let rem = dl.saturating_duration_since(now).as_millis() as u32;
                  wait = wait.min(rem.max(1));
              }
@@ -5603,7 +5697,8 @@ index 261322c..8554d88 100644
 +                wait = wait.min(12);
 +            }
              if h.dash_open {
-                 wait = wait.min(120).min(h.companion_wait_ms());
+-                wait = wait.min(120).min(h.companion_wait_ms());
++                wait = wait.min(120);
              } else if h.popout_anim.to > 0.5 && h.popout_kind != PopoutKind::None {
                  wait = wait.min(120);
 +            } else if h.island && !h.is_fullscreen {
@@ -5617,7 +5712,7 @@ index 261322c..8554d88 100644
          }
          wait
 diff --git a/crates/caelestia-shell/src/motion_tests.rs b/crates/caelestia-shell/src/motion_tests.rs
-index b76b829..7403bd5 100644
+index b76b829..bba771b 100644
 --- a/crates/caelestia-shell/src/motion_tests.rs
 +++ b/crates/caelestia-shell/src/motion_tests.rs
 @@ -58,6 +58,7 @@ fn visible_motion() -> Result<()> {
@@ -5628,7 +5723,15 @@ index b76b829..7403bd5 100644
                  window_processes: if app.is_empty() {
                      vec![]
                  } else {
-@@ -332,7 +333,7 @@ fn visible_motion() -> Result<()> {
+@@ -268,7 +269,6 @@ fn visible_motion() -> Result<()> {
+                         .set_target(1., 0.5, AnimCurve::ExpressiveDefaultSpatial);
+                     h.cpu_anim.set_target(38., 0.36, AnimCurve::StandardDecel);
+                     h.playback = PlaybackMotion::new(true);
+-                    h.render_cache.prewarm_media();
+                     h.hovered_panel_idx = None;
+                     h.panel_dirty = true;
+                 }
+@@ -332,7 +332,7 @@ fn visible_motion() -> Result<()> {
                  gauges: &SysGaugesState::default(),
                  notifications: &notices,
                  tray_icons: &tray,
@@ -5827,8 +5930,122 @@ index 8f37cdf..508541e 100644
                  self.panel_brush.SetOffset(Vector2::new(dx, dy))?;
                  if let Some(slide) = &self.slide {
                      slide.position(dy)?;
+diff --git a/crates/caelestia-shell/src/render/compositor/slide.rs b/crates/caelestia-shell/src/render/compositor/slide.rs
+index e8c2490..5201282 100644
+--- a/crates/caelestia-shell/src/render/compositor/slide.rs
++++ b/crates/caelestia-shell/src/render/compositor/slide.rs
+@@ -24,7 +24,7 @@ struct Page {
+ pub(super) struct Slide {
+     viewport: ContainerVisual,
+     header: SpriteVisual,
+-    underline: Capsule,
++    highlight: Capsule,
+     pages: [Option<Page>; TABS],
+ }
+ 
+@@ -34,8 +34,8 @@ impl Slide {
+         let viewport = c.CreateContainerVisual()?;
+         let header = c.CreateSpriteVisual()?;
+         viewport.Children()?.InsertAtTop(&header)?;
+-        let underline = Capsule::new(c, &viewport)?;
+-        underline
++        let highlight = Capsule::new(c, &viewport)?;
++        highlight
+             .visual
+             .SetBrush(&c.CreateColorBrushWithColor(Color {
+                 R: color.r,
+@@ -49,7 +49,7 @@ impl Slide {
+         Ok(Self {
+             viewport,
+             header,
+-            underline,
++            highlight,
+             pages: Default::default(),
+         })
+     }
+@@ -127,9 +127,9 @@ impl Slide {
+                 }
+             }
+         }
+-        let r = dashboard.underline();
+-        self.underline.visual.SetSize(Vector2::new(w, split))?;
+-        self.underline.reveal(r)
++        let r = dashboard.highlight();
++        self.highlight.visual.SetSize(Vector2::new(w, split))?;
++        self.highlight.reveal(r)
+     }
+ }
+ 
+diff --git a/crates/caelestia-shell/src/render/dashboard.rs b/crates/caelestia-shell/src/render/dashboard.rs
+index c05b419..36d9edf 100644
+--- a/crates/caelestia-shell/src/render/dashboard.rs
++++ b/crates/caelestia-shell/src/render/dashboard.rs
+@@ -1,4 +1,4 @@
+-//! All tabs share a fixed viewport. Only the pages and underline animate.
++//! All tabs share a fixed viewport. Only the pages and the highlight animate.
+ use caelestia_core::{anim::{AnimCurve, TimedAnim}, geometry::RectF};
+ 
+ const WIDTH: f32 = 870.;
+@@ -54,7 +54,7 @@ impl Dashboard {
+     }
+ 
+     /// Paint a stationary page once. During the slide the compositor owns
+-    /// its translation and the independently moving tab underline.
++    /// its translation and the independently moving highlight.
+     pub fn snapshot(&self, page: u8) -> Self {
+         let mut view = self.clone();
+         view.selected = page;
+@@ -70,24 +70,32 @@ impl Dashboard {
+ 
+     /// Tab content bounds also drive the hit regions and moving indicator.
+     pub fn tab_bounds(&self, index: usize) -> RectF {
+-        let widths = [88., 60., 102., 74.];
++        let widths = [70., 42., 86., 56.];
+         let after = widths[index + 1..].iter().sum::<f32>() + (HEADER_TABS - 1 - index) as f32 * 36.;
+         let x = self.size.0 - (30. + after + widths[index]) * self.scale;
+         RectF::new(x, 0., widths[index] * self.scale, self.body_top() - 1.)
+     }
+ 
+-    /// The header avatar, which the indicator sits under on the Settings page.
++    /// The button with the avatar and name, which opens the Settings page.
+     pub fn avatar_bounds(&self) -> RectF {
+-        RectF::new(29. * self.scale, 0., 32. * self.scale, self.body_top() - 1.)
++        let s = self.scale;
++        let width = 56. + (self.tab_bounds(0).x / s - 92.).clamp(0., 118.);
++        RectF::new(21. * s, (self.body_top() - 1.) * 0.5 - 21. * s, width * s, 42. * s)
+     }
+ 
+-    pub fn underline(&self) -> RectF {
++    /// The capsule behind the page in view, which slides from tab to tab.
++    pub fn highlight(&self) -> RectF {
+         let pos = self.frame().indicator.clamp(-1., (HEADER_TABS - 1) as f32);
+-        let bounds = |i: f32| if i < 0. { self.avatar_bounds() } else { self.tab_bounds(i as usize) };
++        let bounds = |i: f32| {
++            if i < 0. {
++                return self.avatar_bounds();
++            }
++            let (tab, s) = (self.tab_bounds(i as usize), self.scale);
++            RectF::new(tab.x - 14. * s, tab.h * 0.5 - 16. * s, tab.w + 28. * s, 32. * s)
++        };
+         let (a, b) = (bounds(pos.floor()), bounds(pos.ceil()));
+         let mix = |x: f32, y: f32| x + (y - x) * (pos - pos.floor());
+-        let h = 2. * self.scale;
+-        RectF::new(mix(a.x, b.x), a.h - h, mix(a.w, b.w), h)
++        RectF::new(mix(a.x, b.x), mix(a.y, b.y), mix(a.w, b.w), mix(a.h, b.h))
+     }
+ 
+     pub fn tab(&self) -> u8 {
+@@ -234,7 +242,7 @@ mod tests {
+         let frame = d.frame();
+         assert!(frame.left[2].unwrap() > 0. && frame.left[SETTINGS_TAB as usize].unwrap() < 0.);
+         d.step(1.);
+-        assert_eq!(d.underline().x, d.avatar_bounds().x);
++        assert_eq!(d.highlight().x, d.avatar_bounds().x);
+         assert_eq!(d.previous_tab(), 2);
+     }
+ 
 diff --git a/crates/caelestia-shell/src/render/draw.rs b/crates/caelestia-shell/src/render/draw.rs
-index 382ea78..1c14abc 100644
+index 382ea78..4a47276 100644
 --- a/crates/caelestia-shell/src/render/draw.rs
 +++ b/crates/caelestia-shell/src/render/draw.rs
 @@ -45,10 +45,10 @@ use caelestia_core::motionwm::{app_category_icon, MotionWmMonitorState, MotionWm
@@ -5852,7 +6069,16 @@ index 382ea78..1c14abc 100644
  }
  
  #[derive(Clone, Debug)]
-@@ -119,6 +120,10 @@ pub enum PanelClickAction {
+@@ -92,8 +93,6 @@ pub enum PanelClickAction {
+     PowerProfile(u8),
+     /// The Media page's progress bar.
+     MediaSeek,
+-    /// The arc over the cover on the overview: a ring, not a rectangle.
+-    MediaSeekArc { cx: f32, cy: f32, r: f32, slop: f32 },
+     AudioOutput(String),
+     WifiSwitch,
+     BluetoothSwitch,
+@@ -119,6 +118,10 @@ pub enum PanelClickAction {
      LyricsToggle,
      /// A lyric line; seeks to its time in seconds.
      LyricSeek(f32),
@@ -5863,7 +6089,33 @@ index 382ea78..1c14abc 100644
  }
  
  #[derive(Clone, Debug, PartialEq)]
-@@ -167,6 +172,8 @@ pub struct RenderSnapshot<'a> {
+@@ -129,23 +132,13 @@ pub struct PanelHitRegion {
+ 
+ impl PanelHitRegion {
+     pub fn contains(&self, x: f32, y: f32) -> bool {
+-        match self.action {
+-            PanelClickAction::MediaSeekArc { cx, cy, r, slop } => {
+-                y <= cy + slop && ((x - cx).hypot(y - cy) - r).abs() <= slop
+-            }
+-            _ => self.rect.contains(x, y),
+-        }
++        self.rect.contains(x, y)
+     }
+ 
+     /// Where a seek at this point lands, as a fraction of the track.
+-    pub fn seek_fraction(&self, x: f32, y: f32) -> Option<f32> {
++    pub fn seek_fraction(&self, x: f32) -> Option<f32> {
+         match self.action {
+             PanelClickAction::MediaSeek => Some(((x - self.rect.x) / self.rect.w.max(1.)).clamp(0., 1.)),
+-            PanelClickAction::MediaSeekArc { cx, cy, .. } => {
+-                // The arc runs from its left end, over the top, to its right end.
+-                let angle = (cy - y).max(0.).atan2(x - cx);
+-                Some((1. - angle / std::f32::consts::PI).clamp(0., 1.))
+-            }
+             _ => None,
+         }
+     }
+@@ -167,6 +160,8 @@ pub struct RenderSnapshot<'a> {
      pub notifications: &'a [NotificationItem],
      pub tray_icons: &'a [TrayIconInfo],
      pub active_icon: Option<&'a SharedBitmap>,
@@ -5872,15 +6124,19 @@ index 382ea78..1c14abc 100644
      pub active_preview: Option<&'a WindowPreview>,
      pub brightness_pct: f32,
      /// `None` without a Wi-Fi radio.
-@@ -240,6 +247,7 @@ pub struct RenderCache {
+@@ -240,10 +235,9 @@ pub struct RenderCache {
      /// everything it fills, so each set of stops is built once.
      ramps: RefCell<Vec<(Vec<D2D1_GRADIENT_STOP>, ID2D1GradientStopCollection)>>,
      album: OnceCell<ID2D1Bitmap1>,
+-    companion: OnceCell<std::cell::RefCell<media_scene::Companion>>,
 +    accent: OnceCell<Option<Rgba>>,
-     companion: OnceCell<std::cell::RefCell<media_scene::Companion>>,
      portrait: OnceCell<ID2D1Bitmap1>,
      mountains: OnceCell<ID2D1Bitmap1>,
-@@ -276,6 +284,7 @@ impl RenderCache {
+-    harbor: OnceCell<ID2D1Bitmap1>,
+     round_stroke: OnceCell<ID2D1StrokeStyle>,
+ }
+ 
+@@ -276,6 +270,7 @@ impl RenderCache {
  
      pub fn clear_album(&mut self) {
          self.album.take();
@@ -5888,7 +6144,7 @@ index 382ea78..1c14abc 100644
      }
  
      fn icon(&self, dc: &ID2D1DeviceContext, icon: &SharedBitmap) -> Result<ID2D1Bitmap1> {
-@@ -314,6 +323,12 @@ impl RenderCache {
+@@ -314,6 +309,12 @@ impl RenderCache {
          self.portrait.get()
      }
  
@@ -5901,7 +6157,7 @@ index 382ea78..1c14abc 100644
      fn album(&self, dc: &ID2D1DeviceContext, media: &MediaState) -> Option<&ID2D1Bitmap1> {
          if self.album.get().is_none() {
              let (w, h, bytes) = media.art_bgra.as_deref()?;
-@@ -323,6 +338,52 @@ impl RenderCache {
+@@ -323,6 +324,52 @@ impl RenderCache {
      }
  }
  
@@ -5954,7 +6210,7 @@ index 382ea78..1c14abc 100644
  fn draw_active_icon(dc: &ID2D1DeviceContext, cache: &RenderCache, snap: &RenderSnapshot<'_>, dst: RectF) -> bool {
      snap.active_icon.is_some_and(|icon| {
          cache.icon(dc, icon).and_then(|bitmap| draw_bitmap(dc, &bitmap, dst)).is_ok()
-@@ -355,12 +416,16 @@ fn upload_bitmap(dc: &ID2D1DeviceContext, w: u32, h: u32, bgra: &[u8]) -> Result
+@@ -355,12 +402,16 @@ fn upload_bitmap(dc: &ID2D1DeviceContext, w: u32, h: u32, bgra: &[u8]) -> Result
  }
  
  fn draw_bitmap(dc: &ID2D1DeviceContext, bmp: &ID2D1Bitmap1, dst: RectF) -> Result<()> {
@@ -5972,7 +6228,7 @@ index 382ea78..1c14abc 100644
              D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
              None,
              None,
-@@ -834,6 +899,9 @@ pub fn draw_bar(
+@@ -834,9 +885,11 @@ pub fn draw_bar(
  // Panel Content Renderers (Popouts, OSD, Session, Dashboard, Notifications)
  // ============================================================================
  
@@ -5981,32 +6237,432 @@ index 382ea78..1c14abc 100644
 +mod numerals;
  mod panels;
  mod media_page;
- mod media_scene;
-@@ -967,21 +1035,13 @@ pub fn draw_dashboard_panel(
-             let dow_names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-             let day_tag = format!("{}, {}", dow_names.get(st.wDayOfWeek as usize).unwrap_or(&""), st.wDay);
-             let dcy = dt_rect.y + row1_h * 0.45;
+-mod media_scene;
+ mod playback;
+ pub use playback::PlaybackMotion;
+ pub use panels::{
+@@ -846,6 +899,9 @@ pub use panels::{
+ 
+ use super::dashboard::{Dashboard, HEADER_TABS, SETTINGS_TAB};
+ 
++/// How light the capsule behind the current tab is.
++pub const HIGHLIGHT: f32 = 0.14;
++
+ pub fn draw_dashboard_panel(
+     dc: &ID2D1DeviceContext,
+     offset: POINT,
+@@ -856,8 +912,6 @@ pub fn draw_dashboard_panel(
+     cache: &RenderCache,
+     playback: &PlaybackMotion,
+     cal_month_offset: i32,
+-    viz_phase: f32,
+-    audio_peak: f32,
+     smooth_cpu: f32,
+     smooth_ram: f32,
+     smooth_disk: f32,
+@@ -879,7 +933,6 @@ pub fn draw_dashboard_panel(
+         snap.config.appearance.layer_opacity,
+         snap.wall_luminance,
+     );
+-    let card_rim = pal.outline_variant.with_alpha(0.22);
+ 
+     unsafe {
+         dc.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+@@ -890,11 +943,12 @@ pub fn draw_dashboard_panel(
+ 
+     let inner_w = w - pad * 2.0;
+     let split = dashboard.body_top();
+-    panels::dashboard_header(dc, fonts, snap, dashboard, cache, hovered_panel_idx, out_hits, update_left)?;
+     if !dashboard.page_snapshot {
+-        let underline = dashboard.underline();
+-        fill_top_rounded_rect(dc, underline, underline.h, pal.primary)?;
++        let capsule = dashboard.highlight();
++        let ink = brush(dc, pal.on_surface.with_alpha(HIGHLIGHT))?;
++        unsafe { dc.FillRoundedRectangle(&rrect(capsule, capsule.h * 0.5), &ink) };
+     }
++    panels::dashboard_header(dc, fonts, snap, dashboard, cache, hovered_panel_idx, out_hits, update_left)?;
+ 
+     let body_y = split + pad;
+     let inner_h = (h - body_y - pad).max(dp(160.0));
+@@ -906,8 +960,7 @@ pub fn draw_dashboard_panel(
+             1 => {
+                 let card = RectF::new(pad, body_y, inner_w, inner_h);
+                 return media_page::draw(
+-                    dc, fonts, snap, card, card_bg, card_rim, scale, cache, playback, dashboard,
+-                    viz_phase, audio_peak, hovered_panel_idx, out_hits,
++                    dc, fonts, snap, card, scale, cache, playback, dashboard, hovered_panel_idx, out_hits,
+                 );
+             }
+             2 => {
+@@ -927,179 +980,85 @@ pub fn draw_dashboard_panel(
+             _ => {}
+         }
+ 
+-        // === TAB 0: Exact Upstream `Dash.qml` 6-Card Bento ===
++        // The overview: weather and time over the calendar and the meters, and the player.
+         let (left_area_w, media_w) = dashboard.overview_widths();
+         let left = update_left as f32;
++        let card = |b: RectF| -> Result<()> {
++            let fill = brush(dc, card_bg)?;
++            unsafe { dc.FillRoundedRectangle(&rrect(b, dp(20.)), &fill) };
++            Ok(())
++        };
+         let row0_h = dp(116.0).min(inner_h * 0.31);
+         let row1_h = (inner_h - row0_h - gap).max(dp(140.0));
+         let row1_y = body_y + row0_h + gap;
+ 
+-        // Weather and user information
++        // Weather and time
+         let wx_w = left_area_w * 0.40;
+         let wx_rect = RectF::new(pad, body_y, wx_w, row0_h);
+         if wx_rect.right() + 2. > left {
+             panels::draw_weather_tile(dc, fonts, snap, wx_rect, scale, cache)?;
+         }
+ 
+-        let user_x = wx_rect.right() + gap;
+-        let user_rect = RectF::new(user_x, body_y, left_area_w - wx_w - gap, row0_h);
+-        let avatar_index = out_hits.len();
+-        if user_rect.right() + 2. > left {
+-            fill_m3_card(dc, user_rect, dp(20.), card_bg, card_rim, scale)?;
+-            panels::profile(dc, fonts, snap, user_rect, scale, cache, left, hovered_panel_idx == Some(avatar_index))?;
+-        }
+-        let rect = panels::profile_avatar_hit(user_rect, scale);
+-        out_hits.push(PanelHitRegion { rect, action: PanelClickAction::SettingsPage });
+-
+-        // --- Row 1 Col 0: DateTime.qml ---
+-        let dt_w = dp(100.0);
+-        let dt_rect = RectF::new(pad, row1_y, dt_w, row1_h);
+-        if dt_rect.right() + 2. > left {
+-            fill_m3_card(dc, dt_rect, dp(20.0), card_bg, card_rim, scale)?;
+-            let st = unsafe { GetLocalTime() };
+-            let hour = if snap.config.bar.clock_24h {
+-                st.wHour
+-            } else {
+-                match st.wHour % 12 { 0 => 12, h => h }
+-            };
+-            let hh = format!("{:02}", hour);
+-            let mm = format!("{:02}", st.wMinute);
+-            let dow_names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+-            let day_tag = format!("{}, {}", dow_names.get(st.wDayOfWeek as usize).unwrap_or(&""), st.wDay);
+-            let dcy = dt_rect.y + row1_h * 0.45;
 -            draw_text(
 -                dc, fonts, &hh, FAMILY_RUBIK, dp(32.0),
 -                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
 -                RectF::new(dt_rect.x, dcy - dp(58.0), dt_w, dp(40.0)), pal.secondary, false,
 -            )?;
-+            numerals::draw(dc, fonts, &hh, dt_rect.x + (dt_w - numerals::width(fonts, &hh, dp(numerals::LARGE))?) * 0.5, dcy - dp(38.0), dp(numerals::LARGE), pal.on_surface)?;
-             draw_text(
-                 dc, fonts, "•••", FAMILY_RUBIK, dp(20.0),
-                 FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-                 RectF::new(dt_rect.x, dcy - dp(16.0), dt_w, dp(26.0)), pal.primary, false,
-             )?;
+-            draw_text(
+-                dc, fonts, "•••", FAMILY_RUBIK, dp(20.0),
+-                FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                RectF::new(dt_rect.x, dcy - dp(16.0), dt_w, dp(26.0)), pal.primary, false,
+-            )?;
 -            draw_text(
 -                dc, fonts, &mm, FAMILY_RUBIK, dp(32.0),
 -                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
 -                RectF::new(dt_rect.x, dcy + dp(12.0), dt_w, dp(40.0)), pal.secondary, false,
 -            )?;
-+            numerals::draw(dc, fonts, &mm, dt_rect.x + (dt_w - numerals::width(fonts, &mm, dp(numerals::LARGE))?) * 0.5, dcy + dp(32.0), dp(numerals::LARGE), pal.on_surface)?;
++        let time_x = wx_rect.right() + gap;
++        let time_rect = RectF::new(time_x, body_y, left_area_w - wx_w - gap, row0_h);
++        if time_rect.right() + 2. > left {
++            card(time_rect)?;
++            let now = unsafe { GetLocalTime() };
++            let day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.wDayOfWeek as usize % 7];
++            let month = MONTHS[(now.wMonth as usize).clamp(1, 12) - 1];
++            let (x, middle) = (time_rect.x + dp(22.), time_rect.y + row0_h * 0.5);
++            numerals::draw(dc, fonts, &island::clock_text(snap), x - dp(2.), middle - dp(13.), dp(46.), pal.on_surface)?;
              draw_text(
-                 dc, fonts, &day_tag, FAMILY_SANS, dp(14.0),
-                 FontEngine::weight_medium(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
-@@ -1330,11 +1390,6 @@ fn draw_m3_segmented_arc(
+-                dc, fonts, &day_tag, FAMILY_SANS, dp(14.0),
+-                FontEngine::weight_medium(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                RectF::new(dt_rect.x, dt_rect.bottom() - dp(50.0), dt_w, dp(20.0)), pal.tertiary, false,
++                dc, fonts, &format!("{day}, {} {month}", now.wDay), FAMILY_SANS, dp(14.),
++                FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++                RectF::new(x, middle + dp(18.), time_rect.w - dp(44.), dp(22.)), pal.on_surface_variant, false,
+             )?;
+         }
+ 
+-        // The three meters share a baseline.
++        // The same rings as in the pill, one above the other.
+         let res_w = dp(106.0);
+         let res_x = pad + left_area_w - res_w;
+         let res_rect = RectF::new(res_x, row1_y, res_w, row1_h);
+         if res_rect.right() + 2. > left {
+-            fill_m3_card(dc, res_rect, dp(20.), card_bg, card_rim, scale)?;
+-            let meters = [
+-                ("memory", smooth_cpu, pal.primary),
+-                ("memory_alt", smooth_ram, pal.tertiary),
+-                ("hard_drive", smooth_disk, pal.secondary),
+-            ];
+-            for (i, (glyph, pct, accent)) in meters.into_iter().enumerate() {
+-                let x = res_rect.x + dp(8.) + i as f32 * dp(30.);
+-                let base = res_rect.bottom() - dp(46.);
+-                let height = base - res_rect.y - dp(44.);
+-                let fill_h = (height * (pct / 100.).clamp(0.,1.)).max(dp(3.));
+-                let rail = |y, h, c| -> Result<()> {
+-                    let pen = brush(dc, c)?;
+-                    unsafe { dc.FillRoundedRectangle(&rrect(RectF::new(x + dp(10.), y, dp(10.), h), dp(5.)), &pen) };
+-                    Ok(())
+-                };
+-                rail(base-height, height, pal.surface_container_highest)?;
+-                rail(base-fill_h, fill_h, accent)?;
+-                draw_text(dc, fonts, &format!("{pct:.0}%"), FAMILY_RUBIK, dp(10.5), FontEngine::weight_medium(),
+-                    DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                    RectF::new(x,res_rect.y+dp(14.),dp(30.),dp(20.)),accent,false)?;
++            card(res_rect)?;
++            let slot = (row1_h - dp(16.)) / 3.;
++            for (i, (glyph, pct)) in
++                [("memory", smooth_cpu), ("memory_alt", smooth_ram), ("hard_drive", smooth_disk)].into_iter().enumerate()
++            {
++                let x = res_rect.x + res_w * 0.5;
++                let y = res_rect.y + dp(8.) + slot * (i as f32 + 0.5);
++                let radius = dp(23.);
++                draw_m3_segmented_arc(
++                    dc, cache.round_stroke(dc)?, x, y - dp(10.), radius, dp(5.), -90., 360., pct / 100.,
++                    island::gauge_ink(pal, pct), pal.surface_container_highest,
++                )?;
+                 draw_text(dc, fonts, glyph, FAMILY_ICONS, dp(18.), FontEngine::weight_normal(),
+                     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                    RectF::new(x,base+dp(10.),dp(30.),dp(22.)),accent,false)?;
++                    RectF::new(x - radius, y - dp(10.) - radius, 2. * radius, 2. * radius), pal.on_surface_variant, false)?;
++                draw_text(dc, fonts, &format!("{pct:.0}%"), FAMILY_DIGITS, dp(12.5), FontEngine::weight_medium(),
++                    DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++                    RectF::new(res_rect.x, y + dp(18.), res_w, dp(20.)), pal.on_surface, false)?;
+             }
+         }
+ 
+-        // --- Row 1 Col 1: Interactive Calendar.qml ---
+-        let cal_x = dt_rect.right() + gap;
++        // The calendar
++        let cal_x = pad;
+         let cal_w = (res_x - cal_x - gap).max(dp(180.0));
+         let cal_rect = RectF::new(cal_x, row1_y, cal_w, row1_h);
+-        fill_m3_card(dc, cal_rect, dp(20.0), card_bg, card_rim, scale)?;
++        if cal_rect.right() + 2. > left {
++            card(cal_rect)?;
++        }
+         draw_calendar_card(dc, fonts, pal, cal_rect, scale, cal_month_offset, hovered_panel_idx, out_hits, left)?;
+ 
+-        // Now playing with timeline progress around the cover.
+         let media_x = pad + left_area_w + gap;
+         let media_rect = RectF::new(media_x, body_y, media_w, inner_h);
+-        fill_m3_card(dc, media_rect, dp(20.0), card_bg, card_rim, scale)?;
+-
+-        let mcx = media_rect.x + media_w * 0.5;
+-        let art_diam = media_w - dp(60.0);
+-        let art_r = art_diam * 0.5;
+-        let art_cy = media_rect.y + dp(36.0) + art_r;
+-
+-        let arc_r = art_r + dp(7.5);
+-        let prog_frac = snap.media.timeline.as_ref().map_or(0., |t| {
+-            media_progress_frac(media_timeline_elapsed(t), t.duration)
+-        });
+-        let style = cache.round_stroke(dc)?;
+-        draw_wavy_top_arc(
+-            dc, style, mcx, art_cy, arc_r, dp(4.5), prog_frac, viz_phase, snap.media.playing,
+-            pal.primary, pal.secondary_container,
+-        )?;
+-        if snap.media.can_seek && snap.media.timeline.as_ref().is_some_and(|t| t.duration > 0.) {
+-            // A thumb at the playhead shows the arc can be clicked.
+-            if hovered_panel_idx == Some(out_hits.len()) {
+-                let angle = std::f32::consts::PI * (prog_frac - 1.);
+-                let knob = brush(dc, pal.primary)?;
+-                unsafe {
+-                    dc.FillEllipse(&D2D1_ELLIPSE {
+-                        point: Vector2::new(mcx + arc_r * angle.cos(), art_cy + arc_r * angle.sin()),
+-                        radiusX: dp(6.), radiusY: dp(6.),
+-                    }, &knob);
+-                }
+-            }
+-            let slop = dp(10.);
+-            let reach = arc_r + slop;
+-            out_hits.push(PanelHitRegion {
+-                rect: RectF::new(mcx - reach, art_cy - reach, 2. * reach, reach + slop),
+-                action: PanelClickAction::MediaSeekArc { cx: mcx, cy: art_cy, r: arc_r, slop },
+-            });
+-        }
+-
+-        let art_bg = brush(dc, pal.primary_container)?;
+-        unsafe {
+-            dc.FillEllipse(&D2D1_ELLIPSE { point: Vector2::new(mcx, art_cy), radiusX: art_r, radiusY: art_r }, &art_bg);
+-        }
+-        if let Some(bitmap) = cache.album(dc, snap.media) {
+-            let _ = draw_circular_bgra_bitmap(dc, bitmap, mcx, art_cy, art_r);
+-        } else {
+-            panels::vinyl(dc, style, pal, mcx, art_cy, art_r, viz_phase)?;
+-        }
+-
+-        let m_title = if snap.media.active { &snap.media.title } else { "Nothing playing" };
+-        let m_artist = if snap.media.active { &snap.media.artist } else { "" };
+-        let text_y = art_cy + art_r + dp(22.0);
+-        draw_text(
+-            dc, fonts, m_title, FAMILY_SANS, dp(16.0),
+-            FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-            RectF::new(media_rect.x + dp(14.0), text_y, media_w - dp(28.0), dp(44.0)), pal.primary, true,
+-        )?;
+-        draw_text(
+-            dc, fonts, m_artist, FAMILY_SANS, dp(13.5),
+-            FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
+-            RectF::new(media_rect.x + dp(14.0), text_y + dp(49.0), media_w - dp(28.0), dp(22.0)), pal.secondary, false,
+-        )?;
+-
+-        let control_y = media_rect.bottom() - dp(51.);
+-        playback::transport(dc, cache, pal, playback, Vector2::new(mcx,control_y),
+-            scale, true, hovered_panel_idx, out_hits)?;
++        card(media_rect)?;
++        let art_hit = media_page::tile(dc, fonts, snap, media_rect, scale, cache, playback, hovered_panel_idx, out_hits)?;
+ 
+         // Large overview tiles are also direct links to their detail pages.
+-        let art_hit = RectF::new(media_rect.x, media_rect.y, media_rect.w, control_y - media_rect.y - dp(32.));
+         for (area, target) in [(wx_rect, 3), (res_rect, 2), (art_hit, 1)] {
+             if hovered_panel_idx == Some(out_hits.len()) {
+-                let highlight = brush(dc, pal.primary.with_alpha(0.08))?;
++                let highlight = brush(dc, pal.primary.with_alpha(0.06))?;
+                 unsafe { dc.FillRoundedRectangle(&rrect(area, dp(20.)), &highlight) };
+             }
+             out_hits.push(PanelHitRegion {rect:area, action:PanelClickAction::DashTab(target)});
+@@ -1136,47 +1095,6 @@ fn fill_m3_card(dc: &ID2D1DeviceContext, r: RectF, rad: f32, bg: Rgba, rim: Rgba
+     Ok(())
+ }
+ 
+-/// Draws a crisp Material 3 Primary Tab Indicator: rounded top-left & top-right corners,
+-/// completely flat bottom edge sitting flush on top of the divider hairline.
+-fn fill_top_rounded_rect(
+-    dc: &ID2D1DeviceContext,
+-    r: RectF,
+-    rad: f32,
+-    col: Rgba,
+-) -> Result<()> {
+-    let rad = rad.min(r.h).min(r.w * 0.5).max(0.5);
+-    let factory = unsafe { dc.GetFactory()? };
+-    let path = unsafe { factory.CreatePathGeometry()? };
+-    let sink = unsafe { path.Open()? };
+-    let sz = windows::Win32::Graphics::Direct2D::Common::D2D_SIZE_F { width: rad, height: rad };
+-    unsafe {
+-        sink.BeginFigure(Vector2::new(r.x, r.bottom()), D2D1_FIGURE_BEGIN_FILLED);
+-        sink.AddLine(Vector2::new(r.x, r.y + rad));
+-        sink.AddArc(&D2D1_ARC_SEGMENT {
+-            point: Vector2::new(r.x + rad, r.y),
+-            size: sz,
+-            rotationAngle: 0.0,
+-            sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+-            arcSize: D2D1_ARC_SIZE_SMALL,
+-        });
+-        sink.AddLine(Vector2::new(r.right() - rad, r.y));
+-        sink.AddArc(&D2D1_ARC_SEGMENT {
+-            point: Vector2::new(r.right(), r.y + rad),
+-            size: sz,
+-            rotationAngle: 0.0,
+-            sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+-            arcSize: D2D1_ARC_SIZE_SMALL,
+-        });
+-        sink.AddLine(Vector2::new(r.right(), r.bottom()));
+-        sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+-        sink.Close()?;
+-    }
+-    let br = brush(dc, col)?;
+-    unsafe { dc.FillGeometry(&path, &br, None) };
+-    Ok(())
+-}
+-
+-
+ /// Draws a BGRA bitmap clipped cleanly to a rounded rectangle (used for live ActiveWindow preview).
+ fn draw_rounded_bgra_bitmap(
+     dc: &ID2D1DeviceContext,
+@@ -1211,94 +1129,7 @@ fn draw_rounded_bitmap(dc: &ID2D1DeviceContext, bitmap: &ID2D1Bitmap1, dst: Rect
+     res
+ }
+ 
+-// Submit the original vertices in batches instead of calling COM for every edge.
+-fn add_polyline(
+-    sink: &windows::Win32::Graphics::Direct2D::ID2D1GeometrySink,
+-    count: usize,
+-    point: impl Fn(usize) -> Vector2,
+-) {
+-    let mut points = [Vector2::default(); 128];
+-    for start in (0..count).step_by(points.len()) {
+-        let len = (count - start).min(points.len());
+-        for (i, dst) in points[..len].iter_mut().enumerate() {
+-            *dst = point(start + i);
+-        }
+-        unsafe { sink.AddLines(&points[..len]) };
+-    }
+-}
+-
+-/// Builds a smooth polar-modulated Material 3 Expressive scalloped shape (`Cookie4/9`, `Sunny`, `SoftBurst`, `Gem`).
+-fn build_m3_scalloped_path(
+-    dc: &ID2D1DeviceContext,
+-    cx: f32,
+-    cy: f32,
+-    radius: f32,
+-    lobes: usize,
+-    amp: f32,
+-    rot_rad: f32,
+-) -> Result<windows::Win32::Graphics::Direct2D::ID2D1PathGeometry> {
+-    let factory = unsafe { dc.GetFactory()? };
+-    let path = unsafe { factory.CreatePathGeometry()? };
+-    let sink = unsafe { path.Open()? };
+-    let steps = (lobes * 14).max(72);
+-    unsafe {
+-        let point = |i: usize| {
+-            let ang = (i as f32 / steps as f32) * std::f32::consts::TAU;
+-            let r = radius * (1.0 + amp * (lobes as f32 * (ang - rot_rad)).cos());
+-            Vector2::new(cx + r * ang.cos(), cy + r * ang.sin())
+-        };
+-        sink.BeginFigure(point(0), D2D1_FIGURE_BEGIN_FILLED);
+-        add_polyline(&sink, steps - 1, |i| point(i + 1));
+-        sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+-        sink.Close()?;
+-    }
+-    Ok(path)
+-}
+-
+-fn fill_m3_scalloped_shape(
+-    dc: &ID2D1DeviceContext,
+-    cx: f32,
+-    cy: f32,
+-    radius: f32,
+-    lobes: usize,
+-    amp: f32,
+-    rot_rad: f32,
+-    color: Rgba,
+-) -> Result<windows::Win32::Graphics::Direct2D::ID2D1PathGeometry> {
+-    let path = build_m3_scalloped_path(dc, cx, cy, radius, lobes, amp, rot_rad)?;
+-    let br = brush(dc, color)?;
+-    unsafe { dc.FillGeometry(&path, &br, None) };
+-    Ok(path)
+-}
+-
+-fn draw_scalloped_bgra_bitmap(
+-    dc: &ID2D1DeviceContext,
+-    bitmap: &ID2D1Bitmap1,
+-    clip_geom: windows::Win32::Graphics::Direct2D::ID2D1PathGeometry,
+-    cx: f32,
+-    cy: f32,
+-    max_r: f32,
+-) -> Result<()> {
+-    let mut params = D2D1_LAYER_PARAMETERS1 {
+-        contentBounds: rect_d2d(RectF::new(cx - max_r, cy - max_r, max_r * 2.0, max_r * 2.0)),
+-        geometricMask: std::mem::ManuallyDrop::new(Some(clip_geom.into())),
+-        maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+-        maskTransform: Matrix3x2::identity(),
+-        opacity: 1.0,
+-        opacityBrush: std::mem::ManuallyDrop::new(None),
+-        layerOptions: D2D1_LAYER_OPTIONS1_NONE,
+-    };
+-    unsafe { dc.PushLayer(&params, None) };
+-    let res = draw_bitmap(dc, bitmap, RectF::new(cx - max_r, cy - max_r, max_r * 2.0, max_r * 2.0));
+-    unsafe {
+-        dc.PopLayer();
+-        // The binding uses ManuallyDrop for COM fields in this C struct.
+-        std::mem::ManuallyDrop::drop(&mut params.geometricMask);
+-    }
+-    res
+-}
+-
+-fn media_timeline_elapsed(timeline: &MediaTimeline) -> f64 {
++pub fn media_timeline_elapsed(timeline: &MediaTimeline) -> f64 {
+     if timeline.duration.is_finite() && timeline.duration > 0.0 {
+         timeline.elapsed()
+     } else {
+@@ -1330,11 +1161,6 @@ fn draw_m3_segmented_arc(
  ) -> Result<()> {
      let factory = unsafe { dc.GetFactory()? };
      let frac = if frac.is_finite() { frac.clamp(0., 1.) } else { 0. };
@@ -6018,12 +6674,83 @@ index 382ea78..1c14abc 100644
  
      let draw_seg = |s_deg: f32, sw_deg: f32, c: Rgba| -> Result<()> {
          if sw_deg <= 1.0 {
-@@ -1364,10 +1419,14 @@ fn draw_m3_segmented_arc(
+@@ -1364,80 +1190,14 @@ fn draw_m3_segmented_arc(
          Ok(())
      };
  
 -    if rem_sweep > 2.0 {
 -        draw_seg(rem_start, rem_sweep, bg_col)?;
+-    }
+-    draw_seg(start_deg, active_sweep, fg_col)?;
+-    Ok(())
+-}
+-
+-/// Exact upstream `CircularProgress.qml` (`wavy: true`): rippling sinusoidal active arc + segmented track!
+-fn draw_wavy_top_arc(
+-    dc: &ID2D1DeviceContext,
+-    style: &ID2D1StrokeStyle,
+-    cx: f32,
+-    cy: f32,
+-    radius: f32,
+-    stroke: f32,
+-    frac: f32,
+-    phase: f32,
+-    playing: bool,
+-    fg_col: Rgba,
+-    bg_col: Rgba,
+-) -> Result<()> {
+-    let factory = unsafe { dc.GetFactory()? };
+-    let frac = if frac.is_finite() { frac.clamp(0.0, 1.0) } else { 0.0 };
+-    let gap_rad = (stroke * 1.9) / radius.max(1.0);
+-    let a_start = -std::f32::consts::PI;
+-    let a_active_end = a_start + std::f32::consts::PI * frac;
+-
+-    // Remaining smooth track arc
+-    let rem_start = if frac > 0.01 { a_active_end + gap_rad } else { a_start };
+-    if rem_start < -0.02 {
+-        let path = unsafe { factory.CreatePathGeometry()? };
+-        let sink = unsafe { path.Open()? };
+-        unsafe {
+-            sink.BeginFigure(
+-                Vector2::new(cx + radius * rem_start.cos(), cy + radius * rem_start.sin()),
+-                D2D1_FIGURE_BEGIN_HOLLOW,
+-            );
+-            sink.AddArc(&D2D1_ARC_SEGMENT {
+-                point: Vector2::new(cx + radius, cy),
+-                size: windows::Win32::Graphics::Direct2D::Common::D2D_SIZE_F { width: radius, height: radius },
+-                rotationAngle: 0.0,
+-                sweepDirection: D2D1_SWEEP_DIRECTION_CLOCKWISE,
+-                arcSize: D2D1_ARC_SIZE_SMALL,
+-            });
+-            sink.EndFigure(D2D1_FIGURE_END_OPEN);
+-            sink.Close()?;
+-        }
+-        let br = brush(dc, bg_col)?;
+-        unsafe { dc.DrawGeometry(&path, &br, stroke, style) };
+-    }
+-
+-    // Active wavy sinusoidal arc (`waveFrequency = 8`, smooth ripple while playing!)
+-    if frac > 0.01 {
+-        let amp = if playing { stroke * 0.42 } else { 0.0 };
+-        let steps = 48usize;
+-        let path = unsafe { factory.CreatePathGeometry()? };
+-        let sink = unsafe { path.Open()? };
+-        unsafe {
+-            let point = |i: usize| {
+-                let u = i as f32 / steps as f32;
+-                let a = a_start + (a_active_end - a_start) * u;
+-                let env = (u * std::f32::consts::PI).sin().max(0.0).powf(0.45);
+-                let wave = amp * env * (u * 8.0 * std::f32::consts::TAU - phase * 3.2).sin();
+-                let r = radius + wave;
+-                Vector2::new(cx + r * a.cos(), cy + r * a.sin())
+-            };
+-            sink.BeginFigure(point(0), D2D1_FIGURE_BEGIN_HOLLOW);
+-            add_polyline(&sink, steps, |i| point(i + 1));
+-            sink.EndFigure(D2D1_FIGURE_END_OPEN);
+-            sink.Close()?;
+-        }
+-        let br = brush(dc, fg_col)?;
+-        unsafe { dc.DrawGeometry(&path, &br, stroke, style) };
 +    // The track runs on under the value, without Material's gap between them.
 +    if sweep_deg > 359. {
 +        let ring = D2D1_ELLIPSE { point: Vector2::new(cx, cy), radiusX: radius, radiusY: radius };
@@ -6031,12 +6758,45 @@ index 382ea78..1c14abc 100644
 +    } else if frac < 1. {
 +        draw_seg(start_deg, sweep_deg, bg_col)?;
      }
--    draw_seg(start_deg, active_sweep, fg_col)?;
 +    draw_seg(start_deg, sweep_deg * frac, fg_col)?;
      Ok(())
  }
  
-@@ -1631,8 +1690,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
+@@ -1495,9 +1255,9 @@ fn draw_calendar_card(
+     // Interactive `<  Month Year  >` header matching upstream `Calendar.qml`
+     let nav_y = r.y + dp(8.0);
+     let nav_sz = dp(30.0);
+-    let prev_r = RectF::new(r.x + dp(10.0), nav_y, nav_sz, nav_sz);
+-    let next_r = RectF::new(r.right() - dp(10.0) - nav_sz, nav_y, nav_sz, nav_sz);
+-    let title_r = RectF::new(prev_r.right() + dp(4.0), nav_y, next_r.x - prev_r.right() - dp(8.0), nav_sz);
++        let next_r = RectF::new(r.right() - dp(10.0) - nav_sz, nav_y, nav_sz, nav_sz);
++    let prev_r = RectF::new(next_r.x - dp(4.0) - nav_sz, nav_y, nav_sz, nav_sz);
++    let title_r = RectF::new(r.x + dp(12.0), nav_y, dp(190.0), nav_sz);
+ 
+     // The transport indexes follow the calendar controls even on media-only frames.
+     let first = out_hits.len();
+@@ -1532,8 +1292,8 @@ fn draw_calendar_card(
+     }
+     draw_text(
+         dc, fonts, &header, FAMILY_SANS, dp(15.0),
+-        FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-        title_r, pal.primary, false,
++        FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
++        RectF { x: title_r.x + dp(12.), w: title_r.w - dp(12.), ..title_r }, pal.on_surface, false,
+     )?;
+ 
+     if hovered_panel_idx == Some(first + 2) {
+@@ -1585,7 +1345,8 @@ fn draw_calendar_card(
+         let ink = if is_today {
+             pal.on_primary
+         } else if in_month {
+-            pal.on_surface
++            // Weekends step back a little.
++            if matches!(slot % 7, 0 | 6) { pal.on_surface_variant } else { pal.on_surface }
+         } else {
+             pal.outline.with_alpha(0.6)
+         };
+@@ -1631,8 +1392,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
  }
  
  /// Everything the bar shows about audio: two glyphs and whether each is red.
@@ -6202,10 +6962,10 @@ index 0000000..9c86ed0
 +}
 diff --git a/crates/caelestia-shell/src/render/draw/island.rs b/crates/caelestia-shell/src/render/draw/island.rs
 new file mode 100644
-index 0000000..0dbc750
+index 0000000..0ed7b74
 --- /dev/null
 +++ b/crates/caelestia-shell/src/render/draw/island.rs
-@@ -0,0 +1,598 @@
+@@ -0,0 +1,603 @@
 +//! The island: a black pill at the top centre that the dashboard grows out of,
 +//! with workspace dots to its left. The tray and status icons are on the right, and
 +//! their panels open under them.
@@ -6286,7 +7046,7 @@ index 0000000..0dbc750
 +    }
 +}
 +
-+fn clock_text(snap: &RenderSnapshot<'_>) -> String {
++pub(super) fn clock_text(snap: &RenderSnapshot<'_>) -> String {
 +    let now = unsafe { GetLocalTime() };
 +    let hour = if snap.config.bar.clock_24h { now.wHour } else { (now.wHour + 11) % 12 + 1 };
 +    format!("{hour:02}:{:02}", now.wMinute)
@@ -6542,6 +7302,11 @@ index 0000000..0dbc750
 +const NEARLY_FULL: f32 = 90.;
 +const ORANGE: Rgba = Rgba::from_rgb(255, 159, 10);
 +
++/// The colour of a ring at `percent`.
++pub(super) fn gauge_ink(p: &M3DarkPalette, percent: f32) -> Rgba {
++    if percent >= NEARLY_FULL { ORANGE } else { p.on_surface }
++}
++
 +/// The size of the glance: the player when there is one, else the time, and
 +/// under it a row of `ROW` with the performance (and beside a player, the weather).
 +/// Some players don't say how long the track is; theirs has no line for it.
@@ -6550,7 +7315,7 @@ index 0000000..0dbc750
 +    (384., ROW + if !media.active { 104. } else if timed { 186. } else { 150. })
 +}
 +
-+fn clock(seconds: f64) -> String {
++pub(super) fn clock(seconds: f64) -> String {
 +    let s = seconds.max(0.) as u64;
 +    if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 +}
@@ -6619,7 +7384,7 @@ index 0000000..0dbc750
 +    hits.push(PanelHitRegion { rect: px(r(place.x - 12., row, place.w + 24., 44.)), action: PanelClickAction::DashTab(2) });
 +    for (i, (icon, value)) in ["memory", "memory_alt", "hard_drive"].into_iter().zip(load).enumerate() {
 +        let x = first + (gauge + gap) * i as f32;
-+        let ink = if value >= NEARLY_FULL { ORANGE } else { p.on_surface };
++        let ink = gauge_ink(p, value);
 +        draw_m3_segmented_arc(
 +            dc, cache.round_stroke(dc)?, (x + 16.) * scale, mid * scale, 14.25 * scale, 3.5 * scale,
 +            -90., 360., value / 100., ink, p.surface_container_highest,
@@ -6805,10 +7570,469 @@ index 0000000..0dbc750
 +    numerals::draw(dc, fonts, &label, x, h * 0.5 * scale, size, p.on_surface)
 +}
 diff --git a/crates/caelestia-shell/src/render/draw/media_page.rs b/crates/caelestia-shell/src/render/draw/media_page.rs
-index f3b632f..c23b04c 100644
+index f3b632f..2c30239 100644
 --- a/crates/caelestia-shell/src/render/draw/media_page.rs
 +++ b/crates/caelestia-shell/src/render/draw/media_page.rs
-@@ -825,7 +825,7 @@ mod tests {
+@@ -1,7 +1,7 @@
+-//! The Media page: the visualizer scene beside the track, controls, and lyrics.
++//! The Media page: the cover beside the track, controls, and lyrics.
+ use super::*;
+ use windows::Win32::Graphics::DirectWrite::{
+-    DWRITE_PARAGRAPH_ALIGNMENT_FAR, DWRITE_TEXT_ALIGNMENT_TRAILING, IDWriteTextFormat,
++    DWRITE_TEXT_ALIGNMENT_TRAILING, IDWriteTextFormat,
+     IDWriteTextLayout,
+ };
+ 
+@@ -12,26 +12,17 @@ pub(super) fn draw(
+     fonts: &FontEngine,
+     snap: &RenderSnapshot<'_>,
+     card_r: RectF,
+-    card_bg: Rgba,
+-    card_rim: Rgba,
+     scale: f32,
+     cache: &RenderCache,
+     playback: &PlaybackMotion,
+     dashboard: &Dashboard,
+-    viz_phase: f32,
+-    audio_peak: f32,
+     hovered_panel_idx: Option<usize>,
+     out_hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+     let dp = |v: f32| v * scale;
+-    fill_m3_card(dc, card_r, dp(26.0), card_bg, card_rim, scale)?;
+-    let scene = RectF::new(
+-        card_r.x + dp(8.0),
+-        card_r.y + dp(8.0),
+-        card_r.w * 0.43,
+-        card_r.h - dp(16.0),
+-    );
+-    media_scene::draw(dc, snap, scene, scale, cache, viz_phase, audio_peak)?;
++    let size = dp(340.).min(card_r.h - dp(16.));
++    let scene = RectF::new(card_r.x + dp(16.), card_r.y + (card_r.h - size) * 0.5, size, size);
++    cover(dc, fonts, snap, scene, dp(22.), cache, playback)?;
+ 
+     let lyrics = snap.lyrics.filter(|l| {
+         snap.config.media.lyrics
+@@ -71,6 +62,93 @@ pub(super) fn draw(
+     )
+ }
+ 
++/// The album's cover, a little smaller while paused, as in Apple Music.
++fn cover(
++    dc: &ID2D1DeviceContext, fonts: &FontEngine, snap: &RenderSnapshot<'_>, b: RectF, radius: f32,
++    cache: &RenderCache, playback: &PlaybackMotion,
++) -> Result<()> {
++    let size = b.w * (0.88 + 0.12 * playback.playing());
++    let at = RectF::new(b.x + (b.w - size) * 0.5, b.y + (b.h - size) * 0.5, size, size);
++    if let Some(album) = cache.album(dc, snap.media) {
++        return draw_rounded_bitmap(dc, album, at, radius);
++    }
++    let pal = snap.palette;
++    let fill = brush(dc, pal.surface_container_high)?;
++    unsafe { dc.FillRoundedRectangle(&rrect(at, radius), &fill) };
++    draw_text(
++        dc, fonts, "music_note", FAMILY_ICONS, size * 0.34, FontEngine::weight_normal(),
++        DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, at, pal.on_surface_variant, false,
++    )
++}
++
++/// A bar filled to `part`, which thickens under the pointer.
++fn bar(dc: &ID2D1DeviceContext, pal: &M3DarkPalette, x: f32, y: f32, w: f32, part: f32, hot: bool, scale: f32) -> Result<()> {
++    let thick = if hot { 10. } else { 6. } * scale;
++    let rail = RectF::new(x, y - thick * 0.5, w, thick);
++    let round = |b: RectF, color| -> Result<()> {
++        let ink = brush(dc, color)?;
++        unsafe { dc.FillRoundedRectangle(&rrect(b, thick * 0.5), &ink) };
++        Ok(())
++    };
++    round(rail, pal.surface_container_highest)?;
++    if part > 0. { round(RectF { w: (w * part).max(thick), ..rail }, pal.on_surface)?; }
++    Ok(())
++}
++
++/// The track's bar, with the time gone and left under it.
++fn track(
++    dc: &ID2D1DeviceContext, fonts: &FontEngine, snap: &RenderSnapshot<'_>, x: f32, y: f32, w: f32, size: f32,
++    scale: f32, hovered: Option<usize>, hits: &mut Vec<PanelHitRegion>,
++) -> Result<()> {
++    let Some(line) = snap.media.timeline.as_ref().filter(|t| t.duration > 0.) else { return Ok(()) };
++    let pal = snap.palette;
++    let gone = media_timeline_elapsed(line).clamp(0., line.duration);
++    let hot = snap.media.can_seek && hovered == Some(hits.len());
++    bar(dc, pal, x, y, w, media_progress_frac(gone, line.duration), hot, scale)?;
++    for (text, align) in [
++        (island::clock(gone), DWRITE_TEXT_ALIGNMENT_LEADING),
++        (format!("-{}", island::clock(line.duration - gone)), DWRITE_TEXT_ALIGNMENT_TRAILING),
++    ] {
++        draw_text(
++            dc, fonts, &text, FAMILY_DIGITS, size * scale, FontEngine::weight_medium(), align,
++            DWRITE_PARAGRAPH_ALIGNMENT_CENTER, RectF::new(x, y + 8. * scale, w, 18. * scale),
++            if hot { pal.on_surface } else { pal.on_surface_variant }, false,
++        )?;
++    }
++    if snap.media.can_seek {
++        hits.push(PanelHitRegion {
++            rect: RectF::new(x, y - 12. * scale, w, 24. * scale),
++            action: PanelClickAction::MediaSeek,
++        });
++    }
++    Ok(())
++}
++
++/// The player on the overview. Returns the part that opens the Media page.
++pub(super) fn tile(
++    dc: &ID2D1DeviceContext, fonts: &FontEngine, snap: &RenderSnapshot<'_>, b: RectF, scale: f32,
++    cache: &RenderCache, playback: &PlaybackMotion, hovered: Option<usize>, hits: &mut Vec<PanelHitRegion>,
++) -> Result<RectF> {
++    let dp = |v: f32| v * scale;
++    let pal = snap.palette;
++    let (x, w) = (b.x + dp(16.), b.w - dp(32.));
++    cover(dc, fonts, snap, RectF::new(x, b.y + dp(16.), w, w), dp(14.), cache, playback)?;
++    let y = b.y + dp(16.) + w + dp(14.);
++    let (title, artist) = if snap.media.active { (snap.media.title.as_str(), snap.media.artist.as_str()) } else { ("Nothing playing", "") };
++    draw_text(
++        dc, fonts, title, FAMILY_SANS, dp(15.), FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_LEADING,
++        DWRITE_PARAGRAPH_ALIGNMENT_CENTER, RectF::new(x, y, w, dp(22.)), pal.on_surface, false,
++    )?;
++    draw_text(
++        dc, fonts, artist, FAMILY_SANS, dp(13.5), FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_LEADING,
++        DWRITE_PARAGRAPH_ALIGNMENT_CENTER, RectF::new(x, y + dp(22.), w, dp(20.)), pal.on_surface_variant, false,
++    )?;
++    let controls = b.bottom() - dp(48.);
++    track(dc, fonts, snap, x, (y + dp(42.) + controls - dp(24.)) * 0.5 - dp(6.), w, 11., scale, hovered, hits)?;
++    playback::transport(dc, pal, playback, Vector2::new(b.x + b.w * 0.5, controls), scale, true, hovered, hits)?;
++    Ok(RectF::new(b.x, b.y, b.w, y + dp(44.) - b.y))
++}
++
+ #[allow(clippy::too_many_arguments)]
+ fn draw_controls(
+     dc: &ID2D1DeviceContext,
+@@ -85,138 +163,68 @@ fn draw_controls(
+     hovered_panel_idx: Option<usize>,
+     out_hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
++    const BARS: usize = 8;
+     let pal = snap.palette;
+     let dp = |v: f32| v * scale;
+-    let inner_h = card_r.h;
+-    let rx = scene.right() + dp(16.0);
+-    let rw = card_r.right() - rx - dp(24.0);
+-    let m_title = if snap.media.active { &snap.media.title } else { "Nothing playing" };
+-    let m_artist = if snap.media.active { &snap.media.artist } else { "Start playback in a media app" };
+-    let elapsed = snap.media.timeline.as_ref().map_or(0.0, media_timeline_elapsed);
+-
+-    let (prog_y, trans_y, vol_y) = match lyrics {
+-        Some(l) if l.synced => {
+-            draw_text(
+-                dc, fonts, m_title, FAMILY_SANS, dp(22.0),
+-                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_FAR,
+-                RectF::new(rx, card_r.y + dp(12.0), rw, dp(56.0)), pal.on_surface, true,
+-            )?;
+-            draw_text(
+-                dc, fonts, m_artist, FAMILY_SANS, dp(14.5),
+-                FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
+-                RectF::new(rx, card_r.y + dp(72.0), rw, dp(21.0)), pal.primary, false,
+-            )?;
+-
+-            let mid_top = card_r.y + dp(96.0);
+-            let vol_y = card_r.bottom() - dp(74.0);
+-            let mid_h = (vol_y - mid_top - dp(4.0)).max(dp(180.0));
+-            let pill_r = RectF::new(rx + dp(8.0), mid_top + mid_h * 0.03, rw - dp(16.0), dp(60.0));
+-            draw_synced_preview(dc, fonts, pal, pill_r, scale, l, elapsed, hovered_panel_idx, out_hits)?;
+-
+-            (mid_top + mid_h * 0.38, mid_top + mid_h * 0.77, vol_y)
+-        }
+-        Some(_) => {
+-            let anchor = card_r.y + inner_h * 0.20;
+-            draw_text(
+-                dc, fonts, m_title, FAMILY_SANS, dp(23.0),
+-                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_FAR,
+-                RectF::new(rx, anchor - dp(58.0), rw, dp(58.0)), pal.on_surface, true,
+-            )?;
+-            draw_text(
+-                dc, fonts, m_artist, FAMILY_SANS, dp(14.5),
+-                FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
+-                RectF::new(rx, anchor + dp(5.0), rw, dp(22.0)), pal.primary, false,
+-            )?;
+-            let chip_w = dp(86.0);
+-            let chip_h = dp(28.0);
+-            let chip_r = RectF::new(rx + (rw - chip_w) * 0.5, anchor + dp(33.0), chip_w, chip_h);
+-            draw_lyrics_chip(dc, fonts, pal, chip_r, scale, hovered_panel_idx, out_hits)?;
+-
+-            (card_r.y + inner_h * 0.435, card_r.y + inner_h * 0.66, card_r.bottom() - dp(76.0))
++    let x = scene.right() + dp(40.);
++    let w = card_r.right() - x - dp(16.);
++    let m = snap.media;
++    let (title, artist) = if m.active { (m.title.as_str(), m.artist.as_str()) } else { ("Nothing playing", "Start playback in a media app") };
++
++    // The column is as tall as the cover beside it. Lyrics take the space over the title's.
++    let at = |k: f32| scene.y + scene.h * k;
++    let wave = dp(BARS as f32 * 6.5 - 2.5);
++    let title_y = at(if lyrics.is_some() { 0.02 } else { 0.13 });
++    draw_text(
++        dc, fonts, title, FAMILY_SANS, dp(23.), FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_LEADING,
++        DWRITE_PARAGRAPH_ALIGNMENT_CENTER, RectF::new(x, title_y, w - wave - dp(20.), dp(32.)), pal.on_surface, false,
++    )?;
++    let artist = if m.album.is_empty() || m.album == m.title { artist.to_owned() } else { format!("{artist} — {}", m.album) };
++    draw_text(
++        dc, fonts, &artist, FAMILY_SANS, dp(15.), FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_LEADING,
++        DWRITE_PARAGRAPH_ALIGNMENT_CENTER, RectF::new(x, title_y + dp(33.), w - wave - dp(20.), dp(24.)), pal.on_surface_variant, false,
++    )?;
++    if m.active {
++        let ink = brush(dc, cache.accent(m).unwrap_or(pal.on_surface))?;
++        for i in 0..BARS {
++            let level = if m.playing { snap.spectrum.get(1 + i * 2).copied().unwrap_or(0.).clamp(0., 1.) } else { 0. };
++            let tall = dp(4. + 30. * level);
++            let b = RectF::new(x + w - wave + dp(i as f32 * 6.5), title_y + dp(29.) - tall * 0.5, dp(4.), tall);
++            unsafe { dc.FillRoundedRectangle(&rrect(b, dp(2.)), &ink) };
+         }
+-        None => {
+-            draw_text(
+-                dc, fonts, m_title, FAMILY_SANS, dp(24.0),
+-                FontEngine::weight_semibold(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_FAR,
+-                RectF::new(rx, card_r.y + inner_h * 0.23 - dp(62.0), rw, dp(62.0)), pal.on_surface, true,
+-            )?;
+-            draw_text(
+-                dc, fonts, m_artist, FAMILY_SANS, dp(15.0),
+-                FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR,
+-                RectF::new(rx, card_r.y + inner_h * 0.23 + dp(6.0), rw, dp(24.0)), pal.primary, false,
+-            )?;
+-
+-            (card_r.y + inner_h * 0.415, card_r.y + inner_h * 0.645, card_r.bottom() - dp(78.0))
++    }
++    match lyrics {
++        Some(l) if l.synced => {
++            let elapsed = m.timeline.as_ref().map_or(0., media_timeline_elapsed);
++            draw_synced_preview(dc, fonts, pal, RectF::new(x, at(0.245), w, dp(60.)), scale, l, elapsed, hovered_panel_idx, out_hits)?;
+         }
+-    };
++        Some(_) => draw_lyrics_chip(dc, fonts, pal, RectF::new(x, at(0.26), dp(92.), dp(30.)), scale, hovered_panel_idx, out_hits)?,
++        None => {}
++    }
+ 
++    track(dc, fonts, snap, x, at(if lyrics.is_some() { 0.52 } else { 0.44 }), w, 12.5, scale, hovered_panel_idx, out_hits)?;
+     playback::transport(
+-        dc,
+-        cache,
+-        pal,
+-        playback,
+-        Vector2::new(rx + rw * 0.5, trans_y),
+-        scale,
+-        false,
+-        hovered_panel_idx,
+-        out_hits,
++        dc, pal, playback, Vector2::new(x + w * 0.5, at(if lyrics.is_some() { 0.75 } else { 0.70 })), scale, false,
++        hovered_panel_idx, out_hits,
+     )?;
+ 
+-    if let Some(timeline) = &snap.media.timeline {
+-        let ratio = media_progress_frac(elapsed, timeline.duration);
+-        let track = RectF::new(rx + dp(24.0), prog_y, rw - dp(48.0), dp(6.0));
+-        let rail = brush(dc, pal.surface_container_highest)?;
+-        let ink = brush(dc, pal.primary)?;
+-        let fill = RectF::new(track.x, prog_y, track.w * ratio, track.h);
+-        let seekable = snap.media.can_seek && timeline.duration > 0.0;
+-        let thumb = if seekable && hovered_panel_idx == Some(out_hits.len()) { dp(8.5) } else { dp(6.0) };
+-        unsafe {
+-            dc.FillRoundedRectangle(&rrect(track, dp(3.0)), &rail);
+-            dc.FillRoundedRectangle(&rrect(fill, dp(3.0)), &ink);
+-            dc.FillEllipse(
+-                &D2D1_ELLIPSE {
+-                    point: Vector2::new(fill.right(), prog_y + dp(3.0)),
+-                    radiusX: thumb,
+-                    radiusY: thumb,
+-                },
+-                &ink,
+-            );
+-        }
+-        if seekable {
+-            out_hits.push(PanelHitRegion {
+-                rect: RectF::new(track.x, prog_y - dp(12.0), track.w, dp(30.0)),
+-                action: PanelClickAction::MediaSeek,
+-            });
+-        }
+-        for (x, secs) in [(track.x, elapsed), (track.right() - dp(64.0), timeline.duration)] {
+-            let t = secs as u64;
+-            draw_text(
+-                dc, fonts, &format!("{}:{:02}", t / 60, t % 60), FAMILY_RUBIK, dp(13.0),
+-                FontEngine::weight_medium(),
+-                if x == track.x { DWRITE_TEXT_ALIGNMENT_LEADING } else { DWRITE_TEXT_ALIGNMENT_TRAILING },
+-                DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-                RectF::new(x, prog_y + dp(14.0), dp(64.0), dp(20.0)),
+-                pal.secondary, false,
+-            )?;
+-        }
+-    } else if snap.media.active && !snap.media.album.is_empty() && lyrics.is_none() {
+-        draw_text(
+-            dc, fonts, &snap.media.album, FAMILY_SANS, dp(14.0), FontEngine::weight_medium(),
+-            DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-            RectF::new(rx, card_r.y + inner_h * 0.39, rw, dp(28.0)), pal.secondary, false,
+-        )?;
+-    }
+-
+-    let vol_r = RectF::new(rx, vol_y, rw, dp(60.0));
+-    panels::media_slider(
+-        dc,
+-        fonts,
+-        snap,
+-        vol_r,
+-        scale,
+-        Hover { index: hovered_panel_idx, strength: 1.0 },
+-        out_hits,
+-    )
++    // The volume, between a small and a large speaker. The small one mutes.
++    let y = at(0.95);
++    let audio = snap.audio;
++    let muted = audio.muted || audio.volume <= 0.;
++    let speaker = |b: RectF, glyph, color| draw_text(
++        dc, fonts, glyph, FAMILY_ICONS, dp(20.), FontEngine::weight_normal(), DWRITE_TEXT_ALIGNMENT_CENTER,
++        DWRITE_PARAGRAPH_ALIGNMENT_CENTER, b, color, false,
++    );
++    let mute = RectF::new(x - dp(6.), y - dp(16.), dp(32.), dp(32.));
++    let ink = if hovered_panel_idx == Some(out_hits.len()) { pal.on_surface } else { pal.on_surface_variant };
++    speaker(mute, if muted { "volume_off" } else { "volume_mute" }, ink)?;
++    out_hits.push(PanelHitRegion { rect: mute, action: PanelClickAction::AudioToggleMute });
++    let (left, wide) = (x + dp(34.), w - dp(68.));
++    let hot = hovered_panel_idx == Some(out_hits.len());
++    bar(dc, pal, left, y, wide, if muted { 0. } else { audio.volume.clamp(0., 1.) }, hot, scale)?;
++    out_hits.push(PanelHitRegion { rect: RectF::new(left, y - dp(14.), wide, dp(28.)), action: PanelClickAction::AudioSetVolume });
++    speaker(RectF::new(x + w - dp(26.), y - dp(16.), dp(32.), dp(32.)), "volume_up", pal.on_surface_variant)
+ }
+ 
+ #[allow(clippy::too_many_arguments)]
+@@ -234,8 +242,6 @@ fn draw_synced_preview(
+     let dp = |v: f32| v * scale;
+     let hovered = hovered_panel_idx == Some(out_hits.len());
+     let bg = brush(dc, pal.surface_container_high.with_alpha(0.62))?;
+-    let rim = brush(dc, pal.outline_variant.with_alpha(if hovered { 0.45 } else { 0.24 }))?;
+-    let accent = brush(dc, pal.primary)?;
+     let rr = rrect(pill_r, dp(16.0));
+     unsafe {
+         dc.FillRoundedRectangle(&rr, &bg);
+@@ -243,9 +249,6 @@ fn draw_synced_preview(
+             let wash = brush(dc, pal.primary.with_alpha(0.11))?;
+             dc.FillRoundedRectangle(&rr, &wash);
+         }
+-        dc.DrawRoundedRectangle(&rr, &rim, dp(1.0).max(1.0), None);
+-        let bar = RectF::new(pill_r.x + dp(10.0), pill_r.y + dp(12.0), dp(3.0), pill_r.h - dp(24.0));
+-        dc.FillRoundedRectangle(&rrect(bar, dp(1.5)), &accent);
+     }
+ 
+     let icon_r = RectF::new(pill_r.right() - dp(30.0), pill_r.y, dp(22.0), pill_r.h);
+@@ -274,7 +277,7 @@ fn draw_synced_preview(
+         (cur_raw, pal.on_surface)
+     };
+ 
+-    let tx = pill_r.x + dp(21.0);
++    let tx = pill_r.x + dp(16.0);
+     let tw = (pill_r.w - dp(54.0)).max(dp(40.0));
+     if let Some(next) = next_text {
+         draw_text(
+@@ -313,7 +316,6 @@ fn draw_lyrics_chip(
+     let dp = |v: f32| v * scale;
+     let hovered = hovered_panel_idx == Some(out_hits.len());
+     let bg = brush(dc, pal.surface_container_high.with_alpha(0.82))?;
+-    let rim = brush(dc, pal.outline_variant.with_alpha(if hovered { 0.55 } else { 0.30 }))?;
+     let rr = rrect(chip_r, chip_r.h * 0.5);
+     unsafe {
+         dc.FillRoundedRectangle(&rr, &bg);
+@@ -321,7 +323,6 @@ fn draw_lyrics_chip(
+             let wash = brush(dc, pal.primary.with_alpha(0.14))?;
+             dc.FillRoundedRectangle(&rr, &wash);
+         }
+-        dc.DrawRoundedRectangle(&rr, &rim, dp(1.0).max(1.0), None);
+     }
+     draw_text(
+         dc, fonts, "lyrics", FAMILY_ICONS, dp(14.5),
+@@ -354,8 +355,8 @@ fn draw_full_lyrics(
+ ) -> Result<()> {
+     let pal = snap.palette;
+     let dp = |v: f32| v * scale;
+-    let rx = scene.right() + dp(14.0);
+-    let rw = card_r.right() - rx - dp(16.0);
++    let rx = scene.right() + dp(36.0);
++    let rw = card_r.right() - rx - dp(12.0);
+     let top = card_r.y + dp(14.0);
+     let bottom = card_r.bottom() - dp(14.0);
+ 
+@@ -507,20 +508,18 @@ fn draw_synced_viewport(
+     let dp = |v: f32| v * scale;
+     let active_ink = brush(dc, pal.on_surface)?;
+     let dim_ink = brush(dc, pal.on_surface_variant)?;
+-    let active_bg = brush(dc, pal.primary.with_alpha(0.11))?;
+-    let hover_bg = brush(dc, pal.primary.with_alpha(0.08))?;
+ 
+     let fmt_active = fonts.create_format(
+-        FAMILY_SANS, dp(16.0), FontEngine::weight_semibold(),
++        FAMILY_SANS, dp(21.0), FontEngine::weight_semibold(),
+         DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true,
+     )?;
+     let fmt_normal = fonts.create_format(
+-        FAMILY_SANS, dp(14.0), FontEngine::weight_normal(),
++        FAMILY_SANS, dp(16.0), FontEngine::weight_semibold(),
+         DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, true,
+     )?;
+ 
+-    let text_x = vp.x + dp(16.0);
+-    let text_w = (vp.w - dp(28.0)).max(dp(40.0));
++    let text_x = vp.x + dp(4.0);
++    let text_w = (vp.w - dp(12.0)).max(dp(40.0));
+     let max_line_h = dp(112.0);
+     let line_gap = dp(8.0);
+     let active_pad_v = dp(9.0);
+@@ -538,14 +537,7 @@ fn draw_synced_viewport(
+             let top = center_y - box_h * 0.5;
+             let pill = RectF::new(vp.x + dp(2.0), top, vp.w - dp(4.0), box_h);
+             let seekable_here = can_seek && !instrumental;
+-            let hovered = seekable_here && hovered_panel_idx == Some(out_hits.len());
+             unsafe {
+-                dc.FillRoundedRectangle(&rrect(pill, dp(12.0)), &active_bg);
+-                if hovered {
+-                    dc.FillRoundedRectangle(&rrect(pill, dp(12.0)), &hover_bg);
+-                }
+-                let bar = RectF::new(vp.x + dp(6.0), top + dp(8.0), dp(3.0), (box_h - dp(16.0)).max(dp(10.0)));
+-                dc.FillRoundedRectangle(&rrect(bar, dp(1.5)), accent_br);
+                 let ink = if instrumental { accent_br } else { &active_ink };
+                 ink.SetOpacity(1.0);
+                 dc.DrawTextLayout(Vector2::new(text_x, top + active_pad_v), &layout, ink, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+@@ -590,7 +582,6 @@ fn draw_synced_viewport(
+                 let edge_fade = ((row_cy - vp.y) / dp(42.0)).clamp(0.45, 1.0);
+                 unsafe {
+                     if hovered {
+-                        dc.FillRoundedRectangle(&rrect(row, dp(10.0)), &hover_bg);
+                         active_ink.SetOpacity(0.95);
+                         dc.DrawTextLayout(Vector2::new(text_x, row_top + row_pad_v), &layout, &active_ink, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                     } else {
+@@ -614,11 +605,7 @@ fn draw_synced_viewport(
+             let (layout, text_h) = measure_line(fonts, &fmt_active, INSTRUMENTAL_MARK, text_w, max_line_h, dp(22.0))?;
+             let box_h = text_h + active_pad_v * 2.0;
+             let top = vp.y + dp(6.0);
+-            let pill = RectF::new(vp.x + dp(2.0), top, vp.w - dp(4.0), box_h);
+             unsafe {
+-                dc.FillRoundedRectangle(&rrect(pill, dp(12.0)), &active_bg);
+-                let bar = RectF::new(vp.x + dp(6.0), top + dp(8.0), dp(3.0), (box_h - dp(16.0)).max(dp(10.0)));
+-                dc.FillRoundedRectangle(&rrect(bar, dp(1.5)), accent_br);
+                 accent_br.SetOpacity(0.90);
+                 dc.DrawTextLayout(Vector2::new(text_x, top + active_pad_v), &layout, accent_br, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+                 accent_br.SetOpacity(1.0);
+@@ -658,7 +645,6 @@ fn draw_synced_viewport(
+         let edge_fade = ((vp.bottom() - row_cy) / dp(42.0)).clamp(0.45, 1.0);
+         unsafe {
+             if hovered {
+-                dc.FillRoundedRectangle(&rrect(row, dp(10.0)), &hover_bg);
+                 active_ink.SetOpacity(0.95);
+                 dc.DrawTextLayout(Vector2::new(text_x, cursor_top + row_pad_v), &layout, &active_ink, D2D1_DRAW_TEXT_OPTIONS_CLIP);
+             } else {
+@@ -755,7 +741,7 @@ mod tests {
+     #[test]
+     fn lyrics_and_spectrum_hit_regions_respect_config_and_bounds() -> Result<()> {
+         let mut config = ShellConfig::default();
+-        let palette = M3DarkPalette::caelestia_default();
++        let palette = M3DarkPalette::black();
+         let audio = AudioState { volume: 0.65, ..Default::default() };
+         let synced = Lyrics {
+             synced: true,
+@@ -825,7 +811,7 @@ mod tests {
                      gauges: &Default::default(),
                      notifications: &[],
                      tray_icons: &[],
@@ -6817,12 +8041,388 @@ index f3b632f..c23b04c 100644
                      active_preview: None,
                      brightness_pct: 0.6,
                      wifi_radio: None,
+@@ -839,10 +825,18 @@ mod tests {
+                 dc.BeginDraw();
+                 draw_dashboard_panel(
+                     &dc, POINT::default(), 0, &fonts, &snap, &dash, &RenderCache::default(),
+-                    &PlaybackMotion::new(true), 0, 0.5, 0.4, 18., 31., 49., None, &mut hits,
++                    &PlaybackMotion::new(true), 0, 18., 31., 49., None, &mut hits,
+                 )?;
+                 dc.EndDraw(None, None)?;
+ 
++                if let Some(dir) = std::env::var_os("SHELL_RENDER_DIR") {
++                    let mut pixels = vec![0; dw as usize * dh as usize * 4];
++                    bmp.CopyPixels(std::ptr::null(), dw as u32 * 4, &mut pixels)?;
++                    pixels.chunks_exact_mut(4).for_each(|p| p[3] = 255);
++                    let name = format!("lyrics_{}_{}_{can_seek}_{enabled}.png", open, lyr.is_some_and(|l| l.synced));
++                    crate::write_png(&std::path::PathBuf::from(dir).join(name), dw as u32, dh as u32, &pixels);
++                }
++
+                 for hit in &hits {
+                     assert!(hit.rect.x >= 0. && hit.rect.y >= 0. && hit.rect.right() <= dw && hit.rect.bottom() <= dh);
+                 }
+diff --git a/crates/caelestia-shell/src/render/draw/media_scene.rs b/crates/caelestia-shell/src/render/draw/media_scene.rs
+deleted file mode 100644
+index e26a8b7..0000000
+--- a/crates/caelestia-shell/src/render/draw/media_scene.rs
++++ /dev/null
+@@ -1,350 +0,0 @@
+-//! The Media page's transparent pixel art and album visualizer.
+-use super::*;
+-use windows::core::Interface;
+-use windows::Win32::Graphics::Direct2D::{
+-    D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, ID2D1Brush,
+-};
+-use std::{cell::RefCell, sync::Mutex, time::Instant};
+-use windows::Win32::{
+-    Graphics::Imaging::{
+-        CLSID_WICImagingFactory, GUID_WICPixelFormat32bppPBGRA, IWICBitmapDecoder, IWICImagingFactory,
+-        WICConvertBitmapSource, WICDecodeMetadataCacheOnLoad,
+-    },
+-    System::Com::{CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize},
+-    UI::Shell::SHCreateMemStream,
+-};
+-
+-// This asset is encoded as complete transparent frames, all held for 40 ms.
+-// We can seek straight to the current frame after a tab change or a long sleep.
+-const GIF: &[u8] = include_bytes!("../../../../../assets/media-companion.gif");
+-const FRAME_MS: u64 = 40;
+-
+-/// Decoded backdrop waiting for the Media tab to upload it.
+-static BACKDROP: Mutex<Option<(u32, u32, Vec<u8>)>> = Mutex::new(None);
+-
+-fn decode_backdrop() -> Option<(u32, u32, Vec<u8>)> {
+-    let bytes = include_bytes!("../../../../../assets/media-harbor.png");
+-    crate::services::media::decode_texture(bytes, 768, 960)
+-}
+-
+-pub(super) struct Companion {
+-    decoder: IWICBitmapDecoder,
+-    count: u32,
+-    width: u32,
+-    height: u32,
+-    pixels: Vec<u8>,
+-    scratch: Vec<usize>,
+-    bitmap: ID2D1Bitmap1,
+-    current: u32,
+-    start: Instant,
+-}
+-
+-impl Companion {
+-    fn new(dc: &ID2D1DeviceContext) -> Result<Self> {
+-        unsafe {
+-            let stream = SHCreateMemStream(Some(GIF)).ok_or(windows::Win32::Foundation::E_OUTOFMEMORY)?;
+-            let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+-            let decoder = wic.CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnLoad)?;
+-            let count = decoder.GetFrameCount()?;
+-            let (mut width, mut height) = (0, 0);
+-            decoder.GetFrame(0)?.GetSize(&mut width, &mut height)?;
+-            let mut pixels = vec![0; (width * height * 4) as usize];
+-            let mut scratch = Vec::new();
+-            Self::decode(&decoder, 0, width, &mut pixels, &mut scratch)?;
+-            let bitmap = upload_bitmap(dc, width, height, &pixels)?;
+-            Ok(Self { decoder, count, width, height, pixels, scratch, bitmap, current: 0, start: Instant::now() })
+-        }
+-    }
+-
+-    fn decode(decoder: &IWICBitmapDecoder, index: u32, width: u32, pixels: &mut [u8], pending: &mut Vec<usize>) -> Result<()> {
+-        unsafe {
+-            let frame = decoder.GetFrame(index)?;
+-            let source = WICConvertBitmapSource(&GUID_WICPixelFormat32bppPBGRA, &frame)?;
+-            source.CopyPixels(std::ptr::null(), width * 4, pixels)?;
+-        }
+-        // The same tans occur inside the cats. Only the two connected patches
+-        // touching these points belong to the original floor and lamp shadows.
+-        let w = width as usize;
+-        pending.extend([287 * w + 14, 365 * w + 246]);
+-        while let Some(i) = pending.pop() {
+-            let Some(pixel) = pixels.get_mut(i * 4..i * 4 + 4) else { continue };
+-            if !matches!(pixel, [136, 152, 200, 255] | [130, 144, 171, 255] | [178, 190, 206, 255]) {
+-                continue;
+-            }
+-            pixel.fill(0);
+-            if i % w != 0 { pending.push(i - 1); }
+-            if i % w != w - 1 { pending.push(i + 1); }
+-            if i >= w { pending.push(i - w); }
+-            pending.push(i + w);
+-        }
+-        Self::remove_matte(pixels, w, pending);
+-        Ok(())
+-    }
+-
+-    fn remove_matte(bgra: &mut [u8], w: usize, edge: &mut Vec<usize>) {
+-        let (pixels, _) = bgra.as_chunks_mut::<4>();
+-        // Collect the original contour before changing alpha. Otherwise a
+-        // cleared pixel can expose its neighbour and eat into the white fur.
+-        // The first matte-blended brown in this palette is #604732 (green 71).
+-        for (i, &[_, green, _, alpha]) in pixels.iter().enumerate() {
+-            if alpha == 0 || green < 71 { continue; }
+-            if (i >= w && pixels[i - w][3] == 0)
+-                || (i + w < pixels.len() && pixels[i + w][3] == 0)
+-                || (i % w != 0 && pixels[i - 1][3] == 0)
+-                || (i % w != w - 1 && pixels[i + 1][3] == 0)
+-            {
+-                edge.push(i);
+-            }
+-        }
+-        // Estimate ink coverage from the GIF palette's dark outline (#200b0a)
+-        // and old cream background (#f0e2c9). Direct2D expects premultiplied BGRA.
+-        for i in edge.drain(..) {
+-            let coverage = 226u16.saturating_sub(pixels[i][1] as u16);
+-            pixels[i] = [10, 11, 32, 255].map(|v| ((v * coverage + 107) / 215) as u8);
+-        }
+-    }
+-
+-    fn index(&self, ms: u64) -> u32 {
+-        ((ms / FRAME_MS) % self.count as u64) as u32
+-    }
+-
+-    fn show_frame(&mut self, index: u32) -> Result<()> {
+-        if self.current != index {
+-            Self::decode(&self.decoder, index, self.width, &mut self.pixels, &mut self.scratch)?;
+-            unsafe { self.bitmap.CopyFromMemory(None, self.pixels.as_ptr().cast(), self.width * 4)? };
+-            self.current = index;
+-        }
+-        Ok(())
+-    }
+-}
+-
+-impl RenderCache {
+-    /// Decode the backdrop off the UI thread. It takes about 20 ms, which would
+-    /// otherwise stall the first slide to the Media tab for a few frames.
+-    pub fn prewarm_media(&self) {
+-        // Nothing to do once the bitmap is on the GPU, or while the pixels are
+-        // being decoded or already waiting.
+-        if self.harbor.get().is_some() || BACKDROP.try_lock().map_or(true, |slot| slot.is_some()) {
+-            return;
+-        }
+-        std::thread::Builder::new()
+-            .name("media-backdrop".into())
+-            .spawn(|| {
+-                unsafe {
+-                    let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+-                }
+-                // Holding the lock while decoding makes an early painter wait
+-                // for this result instead of decoding the image a second time.
+-                let mut slot = BACKDROP.lock().unwrap_or_else(|e| e.into_inner());
+-                if slot.is_none() {
+-                    *slot = decode_backdrop();
+-                }
+-                unsafe { CoUninitialize() };
+-            })
+-            .ok();
+-    }
+-
+-    pub fn companion_wait_ms(&self) -> u32 {
+-        let Some(cell) = self.companion.get() else { return u32::MAX };
+-        let gif = cell.borrow();
+-        let ms = gif.start.elapsed().as_millis() as u64;
+-        if gif.index(ms) != gif.current { 0 } else { (FRAME_MS - ms % FRAME_MS) as u32 }
+-    }
+-
+-    fn draw_companion(&self, dc: &ID2D1DeviceContext, scene: RectF) -> Result<()> {
+-        if self.companion.get().is_none() {
+-            let _ = self.companion.set(RefCell::new(Companion::new(dc)?));
+-        }
+-        let mut gif = self.companion.get().unwrap().borrow_mut();
+-        let index = gif.index(gif.start.elapsed().as_millis() as u64);
+-        gif.show_frame(index)?;
+-        let h = scene.h * 0.57;
+-        let w = h * gif.width as f32 / gif.height as f32;
+-        let dst = RectF::new(scene.x + scene.w * 0.42 - w * 0.5, scene.y + scene.h * 0.95 - h, w, h);
+-        sprite(dc, &gif.bitmap, dst);
+-        Ok(())
+-    }
+-}
+-
+-fn sprite(dc: &ID2D1DeviceContext, bitmap: &ID2D1Bitmap1, dst: RectF) {
+-    let dst = RectF::new(dst.x.round(), dst.y.round(), dst.w.round(), dst.h.round());
+-    unsafe {
+-        dc.DrawBitmap(bitmap, Some(&rect_d2d(dst)), 1., D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR, None, None);
+-    }
+-}
+-
+-pub(super) fn draw(
+-    dc: &ID2D1DeviceContext, snap: &RenderSnapshot<'_>, scene: RectF, scale: f32,
+-    cache: &RenderCache, viz_phase: f32, audio_peak: f32,
+-) -> Result<()> {
+-    if cache.harbor.get().is_none() {
+-        let ready = BACKDROP.lock().unwrap_or_else(|e| e.into_inner()).take();
+-        if let Some((w, h, pixels)) = ready.or_else(decode_backdrop) {
+-            let bitmap = upload_bitmap(dc, w, h, &pixels)?;
+-            cache.harbor.get_or_init(|| bitmap);
+-        }
+-    }
+-    if let Some(harbor) = cache.harbor.get() {
+-        draw_rounded_bitmap(dc, harbor, scene, 20. * scale)?;
+-    }
+-
+-    // Leave room for the swinging lantern below and to the left of the cover.
+-    let pal = snap.palette;
+-    let dp = |v: f32| v * scale;
+-    let left_cx = scene.x + scene.w * 0.62;
+-    let left_cy = scene.y + scene.h * 0.267;
+-    let art_r = scene.h * 0.15;
+-    let cover_rot = viz_phase * 0.22;
+-
+-    let max_reach_right = (scene.right() - left_cx) - art_r * 1.085 - dp(9.0);
+-    let max_reach_top = (left_cy - scene.y) - art_r * 1.085 - dp(9.0);
+-    let max_bar_len = (scene.h * 0.072).min(max_reach_right).min(max_reach_top).max(dp(12.0));
+-    let outer_r = art_r * 1.085 + dp(5.0) + max_bar_len;
+-
+-    // Keep the rays luminous over the dark starry harbor sky in both dark and light themes.
+-    let mix_rgb = |a: Rgba, b: Rgba, t: f32| -> Rgba {
+-        let ch = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+-        Rgba::from_rgb(ch(a.r, b.r), ch(a.g, b.g), ch(a.b, b.b))
+-    };
+-    let (top_col, mid_col, bot_col) = if pal.surface.r >= 128 {
+-        (
+-            mix_rgb(pal.tertiary_container, Rgba::from_rgb(255, 250, 245), 0.20),
+-            mix_rgb(pal.primary_container, Rgba::from_rgb(255, 245, 248), 0.24),
+-            mix_rgb(pal.secondary_container, Rgba::from_rgb(245, 236, 255), 0.16).with_alpha(0.84),
+-        )
+-    } else {
+-        (
+-            mix_rgb(pal.tertiary, Rgba::from_rgb(255, 244, 252), 0.16),
+-            mix_rgb(pal.primary, Rgba::from_rgb(248, 240, 255), 0.26),
+-            mix_rgb(pal.secondary, Rgba::from_rgb(218, 206, 255), 0.16).with_alpha(0.82),
+-        )
+-    };
+-    let has_spectrum = !snap.spectrum.is_empty();
+-    let active_rays = snap.media.playing
+-        || (has_spectrum && snap.spectrum.iter().any(|&v| v.is_finite() && v > 0.01));
+-    let ray_brush: ID2D1Brush = if active_rays {
+-        let stops = [
+-            D2D1_GRADIENT_STOP { position: 0.0, color: col(top_col) },
+-            D2D1_GRADIENT_STOP { position: 0.48, color: col(mid_col) },
+-            D2D1_GRADIENT_STOP { position: 1.0, color: col(bot_col) },
+-        ];
+-        let ramp = cache.ramp(dc, &stops)?;
+-        unsafe {
+-            dc.CreateLinearGradientBrush(
+-                &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+-                    startPoint: Vector2::new(left_cx, left_cy - outer_r),
+-                    endPoint: Vector2::new(left_cx, left_cy + outer_r),
+-                },
+-                None,
+-                &ramp,
+-            )?
+-            .cast()?
+-        }
+-    } else {
+-        brush(dc, mid_col.with_alpha(0.58))?.cast()?
+-    };
+-    let cap_style = cache.round_stroke(dc)?;
+-    let ray_w = dp(2.6);
+-
+-    if has_spectrum {
+-        // 52 mirrored rays: bass at 12 o'clock descending symmetrically down both sides to 6 o'clock.
+-        let step = std::f32::consts::PI / SPECTRUM_BANDS as f32;
+-        for band in 0..SPECTRUM_BANDS {
+-            let raw = snap.spectrum[band * snap.spectrum.len() / SPECTRUM_BANDS];
+-            let level = if raw.is_finite() { raw.clamp(0.0, 1.0) } else { 0.0 };
+-            let len = dp(3.0) + max_bar_len * level;
+-            let delta = (band as f32 + 0.5) * step;
+-            for side in [-1.0f32, 1.0] {
+-                let ang = -std::f32::consts::FRAC_PI_2 + side * delta;
+-                let contour_r = art_r * (1.0 + 0.085 * (9.0 * (ang - cover_rot)).cos()) + dp(5.0);
+-                let (sin, cos) = ang.sin_cos();
+-                let p0 = Vector2::new(left_cx + contour_r * cos, left_cy + contour_r * sin);
+-                let p1 = Vector2::new(left_cx + (contour_r + len) * cos, left_cy + (contour_r + len) * sin);
+-                unsafe {
+-                    dc.DrawLine(p0, p1, &ray_brush, ray_w, cap_style);
+-                }
+-            }
+-        }
+-    } else {
+-        let bars = SPECTRUM_BANDS * 2;
+-        let live_energy = if snap.media.playing {
+-            (0.28 + audio_peak * 1.15).clamp(0.25, 1.0)
+-        } else {
+-            0.08
+-        };
+-        for bi in 0..bars {
+-            let ang = (bi as f32 / bars as f32) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
+-            let contour_r = art_r * (1.0 + 0.085 * (9.0 * (ang - cover_rot)).cos()) + dp(5.0);
+-            let wave = if snap.media.playing {
+-                let f1 = (viz_phase * 4.2 + bi as f32 * 0.55).sin() * 0.5 + 0.5;
+-                let f2 = (viz_phase * 7.1 - bi as f32 * 0.85).cos() * 0.5 + 0.5;
+-                let f3 = (viz_phase * 2.5 + bi as f32 * 0.30).sin() * 0.5 + 0.5;
+-                let band = f1 * 0.45 + f2 * 0.35 + f3 * 0.20;
+-                (0.12 + 0.88 * band * live_energy).clamp(0.08, 1.0)
+-            } else {
+-                0.10
+-            };
+-            let len = dp(3.0) + max_bar_len * wave;
+-            let (sin, cos) = ang.sin_cos();
+-            let p0 = Vector2::new(left_cx + contour_r * cos, left_cy + contour_r * sin);
+-            let p1 = Vector2::new(left_cx + (contour_r + len) * cos, left_cy + (contour_r + len) * sin);
+-            unsafe {
+-                dc.DrawLine(p0, p1, &ray_brush, ray_w, cap_style);
+-            }
+-        }
+-    }
+-
+-    let cover_path = fill_m3_scalloped_shape(dc, left_cx, left_cy, art_r, 9, 0.085, cover_rot, pal.primary_container)?;
+-    if let Some(bitmap) = cache.album(dc, snap.media) {
+-        draw_scalloped_bgra_bitmap(dc, bitmap, cover_path, left_cx, left_cy, art_r * (1.0 + 0.085))?;
+-    } else {
+-        panels::vinyl(dc, cap_style, pal, left_cx, left_cy, art_r * 0.87, viz_phase)?;
+-    }
+-    cache.draw_companion(dc, scene)
+-}
+-
+-#[test]
+-fn transparent_frames_loop_on_one_bitmap() -> Result<()> {
+-    use windows::core::Interface;
+-    use windows::Win32::{
+-        Graphics::{Direct2D::*, Imaging::WICBitmapCacheOnLoad},
+-        System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED},
+-    };
+-    unsafe {
+-        CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
+-        {
+-            let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+-            let factory: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+-            let surface = wic.CreateBitmap(320, 376, &GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad)?;
+-            let target = factory.CreateWicBitmapRenderTarget(&surface, &D2D1_RENDER_TARGET_PROPERTIES::default())?;
+-            let mut gif = Companion::new(&target.cast()?)?;
+-            assert_eq!((gif.width, gif.height, gif.count), (320, 376, 55));
+-            assert_eq!(gif.index(39), 0);
+-            assert_eq!(gif.index(40), 1);
+-            assert_eq!(gif.index(2199), 54);
+-            assert_eq!(gif.index(2200), 0);
+-            let first = gif.pixels.clone();
+-            for index in 0..gif.count {
+-                gif.show_frame(index)?;
+-                assert_eq!(&gif.pixels[..4], &[0; 4]);
+-                let visible = gif.pixels.chunks_exact(4).filter(|px| px[3] != 0).count();
+-                assert!((49_940..=51_143).contains(&visible), "frame {index} has {visible} visible pixels");
+-                let contour = gif.pixels.chunks_exact(4).filter(|px| (1..255).contains(&px[3]));
+-                assert!(contour.clone().count() > 600, "missing edge cleanup in frame {index}");
+-                assert!(contour.into_iter().all(|px| px[0] <= px[3] && px[1] <= px[3] && px[2] <= px[3]));
+-                let pixel = |x: usize, y: usize| &gif.pixels[(y * 320 + x) * 4..][..4];
+-                assert_eq!(pixel(245, 340), &[229, 242, 253, 255], "white fur changed in frame {index}");
+-                assert!(pixel(200, 130)[3] < 100, "pale hat edge in frame {index}");
+-                let alpha = |x: usize, y: usize| gif.pixels[(y * 320 + x) * 4 + 3];
+-                assert_eq!((alpha(14, 287), alpha(246, 365)), (0, 0), "tan shadows in frame {index}");
+-                assert_eq!(alpha(283, 335), 255, "cat outline lost in frame {index}");
+-            }
+-            gif.show_frame(20)?;
+-            assert!(gif.pixels != first);
+-            gif.show_frame(0)?;
+-            assert!(gif.pixels == first);
+-        }
+-        CoUninitialize();
+-    }
+-    Ok(())
+-}
 diff --git a/crates/caelestia-shell/src/render/draw/numerals.rs b/crates/caelestia-shell/src/render/draw/numerals.rs
 new file mode 100644
-index 0000000..9d9423f
+index 0000000..2c0ecb7
 --- /dev/null
 +++ b/crates/caelestia-shell/src/render/draw/numerals.rs
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,38 @@
 +//! The clock, the date and the volume: one line in Inter Semibold (the nearest to
 +//! Apple's San Francisco, which is licensed for Apple devices only), centred on its capitals.
 +use super::*;
@@ -6830,7 +8430,6 @@ index 0000000..9d9423f
 +
 +/// Size in the pill, and in the dashboard's clock.
 +pub const SMALL: f32 = 17.;
-+pub const LARGE: f32 = 38.;
 +/// Height of its digits and capitals, as a share of the size.
 +const CAPITALS: f32 = 0.7275;
 +
@@ -6863,7 +8462,7 @@ index 0000000..9d9423f
 +    Ok(())
 +}
 diff --git a/crates/caelestia-shell/src/render/draw/panels.rs b/crates/caelestia-shell/src/render/draw/panels.rs
-index efd4767..e84aa10 100644
+index efd4767..90f1b39 100644
 --- a/crates/caelestia-shell/src/render/draw/panels.rs
 +++ b/crates/caelestia-shell/src/render/draw/panels.rs
 @@ -21,6 +21,7 @@ fn gradient(
@@ -6978,7 +8577,26 @@ index efd4767..e84aa10 100644
          draw_text(
              self.dc,
              self.fonts,
-@@ -466,9 +468,9 @@ pub fn draw_popout_panel(
+@@ -356,18 +358,6 @@ impl<'a> Panel<'a> {
+     }
+ }
+ 
+-pub(super) fn media_slider(
+-    dc: &ID2D1DeviceContext,
+-    fonts: &FontEngine,
+-    snap: &RenderSnapshot<'_>,
+-    bounds: RectF,
+-    scale: f32,
+-    hover: Hover,
+-    hits: &mut Vec<PanelHitRegion>,
+-) -> Result<()> {
+-    Panel::new(dc, fonts, snap.palette, bounds, scale).slider(4., false, snap.audio, hover, hits)
+-}
+-
+ pub fn draw_popout_panel(
+     dc: &ID2D1DeviceContext,
+     offset: POINT,
+@@ -466,9 +456,9 @@ pub fn draw_popout_panel(
                  .map(|i| i.tooltip.split_whitespace().collect::<Vec<_>>().join(" "))
                  .unwrap_or_default();
              ui.text(
@@ -6991,7 +8609,7 @@ index efd4767..e84aa10 100644
              )?;
              let inset = (TRAY_CELL - TRAY_ICON) * 0.5;
              for (i, entry) in snap.tray_icons.iter().enumerate() {
-@@ -476,7 +478,7 @@ pub fn draw_popout_panel(
+@@ -476,7 +466,7 @@ pub fn draw_popout_panel(
                  let y = TRAY_TOP + (i / TRAY_COLUMNS) as f32 * TRAY_CELL;
                  let tile = r(x, y, TRAY_CELL, TRAY_CELL);
                  if hover.index == Some(i) {
@@ -7000,7 +8618,7 @@ index efd4767..e84aa10 100644
                  }
                  if let Some(source) = &entry.icon_bgra {
                      let dst = ui.px(r(x + inset, y + inset, TRAY_ICON, TRAY_ICON));
-@@ -485,6 +487,7 @@ pub fn draw_popout_panel(
+@@ -485,6 +475,7 @@ pub fn draw_popout_panel(
                  hits.push(PanelHitRegion { rect: ui.px(tile), action: PanelClickAction::TrayClick(i) });
              }
          }
@@ -7008,6 +8626,196 @@ index efd4767..e84aa10 100644
          PopoutKind::None => {}
      }
      Ok(())
+@@ -614,170 +605,40 @@ pub(super) fn dashboard_header(
+     let ui = Panel::new(dc, fonts, p, r(0., 0., w, h), scale);
+     let cy = ui.height() * 0.5;
+     let first = dashboard.tab_bounds(0).x;
+-    // The overview shows the date here; its profile card has the avatar.
+-    let show_avatar = dashboard.tab() != 0;
+     if first > update_left as f32 {
+         let available = first / scale - 92.;
+         let avatar = r(29., cy - 16., 32., 32.);
+-        if !show_avatar {
+-            let now = unsafe { GetLocalTime() };
+-            let day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][now.wDayOfWeek as usize];
+-            let month = MONTHS[now.wMonth as usize - 1];
+-            ui.icon(avatar, "calendar_today", 24., p.primary)?;
+-            ui.title(r(70., cy - 18., available, 20.), day)?;
+-            ui.sub(r(70., cy + 1., available, 18.), &format!("{month} {}, {}", now.wDay, now.wYear))?;
++        if hovered == Some(HEADER_TABS) && dashboard.tab() != SETTINGS_TAB {
++            let button = dashboard.avatar_bounds();
++            ui.fill(r(button.x / scale, button.y / scale, button.w / scale, button.h / scale), 21., p.on_surface.with_alpha(0.07))?;
++        }
++        if let Some(bitmap) = cache.portrait(dc) {
++            draw_circular_bgra_bitmap(dc, bitmap, 45. * scale, h * 0.5, 16. * scale)?;
+         } else {
+-            // Highlight the avatar as the button that opens the settings.
+-            let button = r(21., cy - 21., 56. + available.clamp(0., 118.), 42.);
+-            if dashboard.tab() == SETTINGS_TAB {
+-                ui.fill(button, 13., p.primary.with_alpha(0.12))?;
+-            } else if hovered == Some(HEADER_TABS) {
+-                ui.fill(button, 13., p.on_surface.with_alpha(0.07))?;
+-            }
+-            if let Some(bitmap) = cache.portrait(dc) {
+-                draw_circular_bgra_bitmap(dc, bitmap, 45. * scale, h * 0.5, 16. * scale)?;
+-            } else {
+-                ui.fill(avatar, 16., p.primary_container)?;
+-                ui.icon(avatar, "nightlight", 19., p.primary)?;
+-            }
+-            gear_badge(&ui, 56., cy + 11., 8.)?;
+-            ui.title(r(70., cy - 18., available, 20.), &snap.config.appearance.profile_name)?;
+-            let platform = if snap.motionwm.connected { "Windows 11 · MotionWM" } else { "Windows 11" };
+-            ui.text(r(70., cy + 1., available, 18.), platform, 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++            ui.fill(avatar, 16., p.surface_container_highest)?;
++            ui.icon(avatar, "person", 19., p.on_surface)?;
+         }
++        ui.title(r(70., cy - 18., available, 20.), &snap.config.appearance.profile_name)?;
++        ui.text(r(70., cy + 1., available, 18.), "Settings", 11.5, p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+     }
+-    let tabs = [("grid_view", "Dashboard"), ("music_note", "Media"), ("vital_signs", "Performance"), ("cloud", "Weather")];
+-    for (i, (icon, label)) in tabs.into_iter().enumerate() {
++    let tabs = ["Dashboard", "Media", "Performance", "Weather"];
++    for (i, label) in tabs.into_iter().enumerate() {
+         let tab = dashboard.tab_bounds(i);
+-        let hit = r(tab.x - 14. * scale, 0., tab.w + 28. * scale, h);
++        let hit = r(tab.x - 17. * scale, 0., tab.w + 34. * scale, h);
+         hits.push(PanelHitRegion { rect: hit, action: PanelClickAction::DashTab(i as u8) });
+         if hit.right() < update_left as f32 { continue; }
+         let selected = i == dashboard.tab() as usize;
+         let hot = hovered == Some(i);
+-        let color = if selected { p.primary } else if hot { p.on_surface } else { p.on_surface_variant };
++        let color = if selected || hot { p.on_surface } else { p.on_surface_variant };
+         let x = tab.x / scale;
+         let width = tab.w / scale;
+         if hot && !selected {
+-            ui.fill(r(x - 10., cy - 17., width + 20., 34.), 10., p.on_surface.with_alpha(0.06))?;
+-        }
+-        ui.symbol(r(x, cy - 11., 16., 22.), icon, 15., color)?;
+-        ui.text(r(x + 21., cy - 12., width - 20., 24.), label, 13., color, DWRITE_TEXT_ALIGNMENT_LEADING, selected)?;
+-    }
+-    if show_avatar {
+-        // Pushed after the tabs, so its hover index is `HEADER_TABS`.
+-        let width = (56. + (first / scale - 92.).clamp(0., 118.)) * scale;
+-        let rect = r(21. * scale, 0., width, h);
+-        hits.push(PanelHitRegion { rect, action: PanelClickAction::DashTab(SETTINGS_TAB) });
+-    }
+-    ui.line(0., ui.height(), ui.width())
+-}
+-
+-/// The small gear on an avatar that opens the settings.
+-fn gear_badge(ui: &Panel<'_>, cx: f32, cy: f32, radius: f32) -> Result<()> {
+-    let p = ui.p;
+-    ui.fill(r(cx - radius - 1.5, cy - radius - 1.5, 2. * radius + 3., 2. * radius + 3.), radius + 1.5, p.surface)?;
+-    let badge = r(cx - radius, cy - radius, 2. * radius, 2. * radius);
+-    ui.fill(badge, radius, p.surface_container_highest)?;
+-    ui.icon(badge, "settings", radius * 1.4, p.primary)
+-}
+-
+-/// Where a click on the profile card's avatar lands, in physical pixels.
+-pub(super) fn profile_avatar_hit(bounds: RectF, scale: f32) -> RectF {
+-    let (cx, cy, radius) = profile_avatar(bounds, scale);
+-    let reach = radius + 4. * scale;
+-    RectF::new(cx - reach, cy - reach, 2. * reach, 2. * reach)
+-}
+-
+-/// Center and radius of the profile card's avatar, in physical pixels.
+-fn profile_avatar(bounds: RectF, scale: f32) -> (f32, f32, f32) {
+-    ((bounds.x + 59. * scale).round(), (bounds.y + bounds.h * 0.5).round(), (39. * scale).round())
+-}
+-
+-pub(super) fn profile(
+-    dc: &ID2D1DeviceContext,
+-    fonts: &FontEngine,
+-    snap: &RenderSnapshot<'_>,
+-    bounds: RectF,
+-    scale: f32,
+-    cache: &RenderCache,
+-    update_left: f32,
+-    hovered: bool,
+-) -> Result<()> {
+-    let p = snap.palette;
+-    let ui = Panel::new(dc, fonts, p, bounds, scale);
+-    let (cx, cy, radius) = profile_avatar(bounds, scale);
+-    let frame =
+-        D2D1_ELLIPSE { point: Vector2::new(cx, cy), radiusX: radius + 3. * scale, radiusY: radius + 3. * scale };
+-    let ring = brush(dc, p.primary.with_alpha(0.52))?;
+-    unsafe { dc.DrawEllipse(&frame, &ring, 1.25 * scale, None) };
+-    if cx + radius + 2. > update_left {
+-        if let Some(bitmap) = cache.portrait(dc) {
+-            draw_circular_bgra_bitmap(dc, bitmap, cx, cy, radius)?;
+-        } else {
+-            let avatar = r(20., (ui.height() - 78.) * 0.5, 78., 78.);
+-            ui.fill(avatar, 39., p.primary_container)?;
+-            ui.icon(avatar, "nightlight", 44., p.primary)?;
+-        }
+-        let avatar = r(20., (ui.height() - 78.) * 0.5, 78., 78.);
+-        if hovered {
+-            ui.fill(avatar, 39., p.surface.with_alpha(0.78))?;
+-            ui.icon(avatar, "settings", 30., p.on_surface)?;
+-        } else {
+-            gear_badge(&ui, avatar.right() - 11., avatar.bottom() - 11., 11.)?;
+-        }
+-    }
+-    let x = 118.;
+-    ui.text(
+-        r(x, 16., ui.width() - x - 14., 28.), &snap.config.appearance.profile_name,
+-        21., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true,
+-    )?;
+-    let minutes = snap.gauges.uptime_secs / 60;
+-    let uptime = if minutes >= 1440 {
+-        format!("Uptime  {}d {}h", minutes / 1440, minutes / 60 % 24)
+-    } else {
+-        format!("Uptime  {}h {}m", minutes / 60, minutes % 60)
+-    };
+-    let platform = if snap.motionwm.connected { "Windows 11  ·  MotionWM" } else { "Windows 11" };
+-    for (glyph, label, y) in [("desktop_windows", platform, 49.), ("schedule", uptime.as_str(), 74.)] {
+-        ui.icon(r(x, y, 17., 20.), glyph, 15., p.primary)?;
+-        ui.sub(r(x + 24., y, ui.width() - x - 36., 20.), label)?;
+-    }
+-    Ok(())
+-}
+-
+-// A rotating highlight on a grooved record doubles as the artwork fallback.
+-pub(super) fn vinyl(
+-    dc: &ID2D1DeviceContext, style: &ID2D1StrokeStyle, p: &M3DarkPalette,
+-    x: f32, y: f32, radius: f32, phase: f32,
+-) -> Result<()> {
+-    let circle = |k: f32| D2D1_ELLIPSE { point: Vector2::new(x, y), radiusX: radius * k, radiusY: radius * k };
+-    let base = brush(dc, Rgba::from_rgb(31, 28, 43))?;
+-    let gold = brush(dc, p.primary)?;
+-    let groove = brush(dc, Rgba::from_rgb(78, 73, 92))?;
+-    unsafe {
+-        dc.FillEllipse(&circle(1.), &base);
+-        dc.DrawEllipse(&circle(0.99), &groove, radius * 0.014, None);
+-        for i in 0..11 {
+-            dc.DrawEllipse(&circle(0.45 + 0.048 * i as f32), &groove, radius * 0.009, None);
+-        }
+-        for i in 0..2 {
+-            draw_m3_segmented_arc(
+-                dc,
+-                style,
+-                x,
+-                y,
+-                radius * 0.705,
+-                radius * 0.50,
+-                phase * 26. + i as f32 * 180. + 107.,
+-                29.,
+-                1.,
+-                Rgba::from_rgb(227, 211, 255).with_alpha(0.09),
+-                p.surface,
+-            )?;
++            ui.fill(r(x - 14., cy - 16., width + 28., 32.), 16., p.on_surface.with_alpha(0.06))?;
+         }
+-        dc.FillEllipse(&circle(0.39), &gold);
+-        dc.DrawEllipse(&circle(0.31), &groove, radius * 0.011, None);
+-        dc.FillEllipse(&circle(0.076), &base);
++        ui.text(r(x - 6., cy - 12., width + 12., 24.), label, 13., color, DWRITE_TEXT_ALIGNMENT_CENTER, selected)?;
+     }
++    // Pushed after the tabs, so its hover index is `HEADER_TABS`.
++    let button = dashboard.avatar_bounds();
++    hits.push(PanelHitRegion { rect: RectF { y: 0., h, ..button }, action: PanelClickAction::DashTab(SETTINGS_TAB) });
+     Ok(())
+ }
 diff --git a/crates/caelestia-shell/src/render/draw/panels/control.rs b/crates/caelestia-shell/src/render/draw/panels/control.rs
 new file mode 100644
 index 0000000..fe2f641
@@ -7153,6 +8961,389 @@ index 8ce2f1a..dc9e27a 100644
              active_preview: None,
              brightness_pct: 0.6,
              wifi_radio: Some(true),
+diff --git a/crates/caelestia-shell/src/render/draw/panels/performance.rs b/crates/caelestia-shell/src/render/draw/panels/performance.rs
+index 62d1b05..59a58c9 100644
+--- a/crates/caelestia-shell/src/render/draw/panels/performance.rs
++++ b/crates/caelestia-shell/src/render/draw/panels/performance.rs
+@@ -18,11 +18,11 @@ pub(in crate::render::draw) fn draw_performance(
+     let split = h * 0.588;
+     let radius = (w * 0.102).min(split * 0.33);
+     let metrics = [
+-        ("Memory", "memory_alt", p.tertiary, format!("{:.1} / {:.0} GiB", g.ram_used_gb, g.ram_total_gb)),
+-        ("Processor", "memory", p.primary, "CPU usage".into()),
+-        ("Storage", "hard_drive", p.secondary, format!("{:.0} / {:.0} GiB", g.disk_used_gb, g.disk_total_gb)),
++        ("Memory", "memory_alt", format!("{:.1} / {:.0} GiB", g.ram_used_gb, g.ram_total_gb)),
++        ("Processor", "memory", "In use".into()),
++        ("Storage", "hard_drive", format!("{:.0} / {:.0} GiB", g.disk_used_gb, g.disk_total_gb)),
+     ];
+-    for (i, (label, icon, color, detail)) in metrics.into_iter().enumerate() {
++    for (i, (label, icon, detail)) in metrics.into_iter().enumerate() {
+         let x = w * (i as f32 + 0.5) / 3.;
+         let y = split * 0.53;
+         let pct = usage[i].clamp(0., 100.);
+@@ -33,19 +33,18 @@ pub(in crate::render::draw) fn draw_performance(
+             center.x,
+             center.y,
+             center.w,
+-            center.w * 0.073,
++            center.w * 0.085,
+             135.,
+             270.,
+             pct / 100.,
+-            color,
++            island::gauge_ink(p, pct),
+             p.surface_container_highest,
+         )?;
+-        ticks(&ui, center, pct, color)?;
+         let band = |offset: f32, height: f32| r(x - radius, y + offset * radius, radius * 2., height * radius);
+-        ui.text(band(-0.57, 0.26), label, 14., color, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
++        ui.text(band(-0.57, 0.26), label, 14., p.on_surface, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+         percent(&ui, x, y - radius * 0.04, pct.round() as u8, radius * 0.56)?;
+         ui.text(band(0.31, 0.24), &detail, 12.5, p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
+-        ui.symbol(band(0.72, 0.27), icon, 18., color)?;
++        ui.symbol(band(0.72, 0.27), icon, 18., p.on_surface_variant)?;
+     }
+ 
+     ui.line(0., split, w)?;
+@@ -64,6 +63,13 @@ pub(in crate::render::draw) fn draw_performance(
+         Ok(r(x, top + 33., width, bottom - top - 33.))
+     };
+     let hw = section(0., hardware_end, "Hardware")?;
++    let minutes = g.uptime_secs / 60;
++    let up = if minutes >= 1440 {
++        format!("On for {}d {}h", minutes / 1440, minutes / 60 % 24)
++    } else {
++        format!("On for {}h {}m", minutes / 60, minutes % 60)
++    };
++    ui.text(r(hw.x, top, hw.w, 22.), &up, 12.5, p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
+     for (i, (icon, label, name)) in
+         [("memory", "Processor", &g.cpu_name), ("desktop_windows", "Graphics", &g.gpu_name)].into_iter().enumerate()
+     {
+@@ -95,28 +101,6 @@ pub(in crate::render::draw) fn draw_performance(
+     Ok(())
+ }
+ 
+-fn ticks(ui: &Panel, center: RectF, pct: f32, accent: Rgba) -> Result<()> {
+-    let active = brush(ui.dc, accent)?;
+-    let inactive = brush(ui.dc, ui.p.outline.with_alpha(0.45))?;
+-    for i in 0..=50 {
+-        let major = i % 5 == 0;
+-        let angle = (135. + 270. * i as f32 / 50.).to_radians();
+-        let tick = |k: f32| Vector2::new(center.x + k * center.w * angle.cos(), center.y + k * center.w * angle.sin());
+-        let ink = if pct > 0. && i as f32 * 2. <= pct { &active } else { &inactive };
+-        unsafe {
+-            ink.SetOpacity(if major { 1. } else { 0.55 });
+-            ui.dc.DrawLine(
+-                tick(1.11),
+-                tick(if major { 1.2 } else { 1.155 }),
+-                ink,
+-                ui.scale * if major { 1.15 } else { 0.8 },
+-                None,
+-            );
+-        }
+-    }
+-    Ok(())
+-}
+-
+ // Center the pair as a unit, including one- and three-digit values.
+ fn percent(ui: &Panel, cx: f32, cy: f32, value: u8, size: f32) -> Result<()> {
+     let digits = value.to_string();
+diff --git a/crates/caelestia-shell/src/render/draw/panels/weather.rs b/crates/caelestia-shell/src/render/draw/panels/weather.rs
+index 2716590..8d60cdd 100644
+--- a/crates/caelestia-shell/src/render/draw/panels/weather.rs
++++ b/crates/caelestia-shell/src/render/draw/panels/weather.rs
+@@ -126,7 +126,7 @@ fn landscape(ui: &Panel, weather: &WeatherState, cache: &RenderCache) -> Result<
+     ui.text(r(pad + 21., pad, w * 0.55, 20.), &weather.city, 12.5, white, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+     ui.text(
+         r(pad - 2., 36., w * 0.56, 36.),
+-        &format!("{:.0}°C", weather.temp_c),
++        &format!("{:.0}°", weather.temp_c),
+         30.,
+         white,
+         DWRITE_TEXT_ALIGNMENT_LEADING,
+@@ -135,7 +135,8 @@ fn landscape(ui: &Panel, weather: &WeatherState, cache: &RenderCache) -> Result<
+     ui.text(r(pad, 69., w * 0.58, 22.), &weather.description, 12., white, DWRITE_TEXT_ALIGNMENT_LEADING, false)
+ }
+ 
+-fn scene(ui: &Panel, snap: &RenderSnapshot<'_>, cache: &RenderCache) -> Result<()> {
++/// Draws inside the panel's rounded corners.
++fn rounded(ui: &Panel, draw: impl FnOnce() -> Result<()>) -> Result<()> {
+     let mask = unsafe { ui.dc.GetFactory()?.CreateRoundedRectangleGeometry(&rrect(ui.bounds, 20. * ui.scale))? };
+     let mut params = D2D1_LAYER_PARAMETERS1 {
+         contentBounds: rect_d2d(ui.bounds),
+@@ -147,7 +148,7 @@ fn scene(ui: &Panel, snap: &RenderSnapshot<'_>, cache: &RenderCache) -> Result<(
+         layerOptions: D2D1_LAYER_OPTIONS1_NONE,
+     };
+     unsafe { ui.dc.PushLayer(&params, None) };
+-    let result = landscape(ui, snap.weather, cache);
++    let result = draw();
+     unsafe {
+         ui.dc.PopLayer();
+         std::mem::ManuallyDrop::drop(&mut params.geometricMask);
+@@ -165,7 +166,7 @@ pub(in crate::render::draw) fn draw_weather_tile(
+ ) -> Result<()> {
+     let ui = Panel::new(dc, fonts, snap.palette, bounds, scale);
+     if snap.weather.loaded {
+-        return scene(&ui, snap, cache);
++        return rounded(&ui, || landscape(&ui, snap.weather, cache));
+     }
+     let (w, h) = (ui.width(), ui.height());
+     ui.fill(r(0., 0., w, h), 20., layered(snap).surface_container)?;
+@@ -232,21 +233,13 @@ fn current(ui: &Panel, data: &WeatherState, cache: &RenderCache) -> Result<()> {
+         false,
+     )?;
+ 
+-    let temp = (data.temp_c.round() as i32).to_string();
++    let temp = format!("{}°", data.temp_c.round() as i32);
+     let base = (h * 0.41).min(w * 0.32);
+-    let size = base * ((w * 0.5) / (ui.text_width(&temp, base)? + base * 0.42)).min(1.);
++    let size = base * ((w * 0.5) / ui.text_width(&temp, base)?).min(1.);
+     let digits = ui.text_width(&temp, size)?;
+     let y = h * 0.47;
+     let x = pad - size * 0.04;
+     ui.text(r(x, y - size * 0.7, digits + 3., size * 1.4), &temp, size, white, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+-    ui.text(
+-        r(x + digits + 3., y - size * 0.47, size * 0.56, size * 0.52),
+-        "°C",
+-        size * 0.37,
+-        white,
+-        DWRITE_TEXT_ALIGNMENT_LEADING,
+-        false,
+-    )?;
+     let icon = match (data.night, data.wmo_code) {
+         (true, 0) => "nightlight",
+         (true, 1 | 2) => "partly_cloudy_night",
+@@ -264,6 +257,20 @@ fn current(ui: &Panel, data: &WeatherState, cache: &RenderCache) -> Result<()> {
+     )
+ }
+ 
++const SUN: Rgba = Rgba::from_rgb(255, 214, 10);
++const RAIN: Rgba = Rgba::from_rgb(100, 210, 255);
++
++/// The colour of a temperature: blue when it's cold, green, yellow, then red.
++fn heat(celsius: f32) -> Rgba {
++    const STOPS: [(f32, Rgba); 6] = [
++        (-5., Rgba::from_rgb(94, 140, 255)), (8., RAIN), (17., Rgba::from_rgb(150, 220, 120)),
++        (24., SUN), (31., Rgba::from_rgb(255, 159, 10)), (39., Rgba::from_rgb(255, 69, 58)),
++    ];
++    let next = STOPS.iter().position(|s| celsius < s.0).unwrap_or(STOPS.len() - 1).max(1);
++    let (a, b) = (STOPS[next - 1], STOPS[next]);
++    mix(a.1, b.1, ((celsius - a.0) / (b.0 - a.0)).clamp(0., 1.))
++}
++
+ pub(in crate::render::draw) fn draw_weather(
+     dc: &ID2D1DeviceContext,
+     fonts: &FontEngine,
+@@ -281,24 +288,18 @@ pub(in crate::render::draw) fn draw_weather(
+     }
+     let left = (w * 0.446 * scale).round() / scale;
+     let hero_h = (h * 0.65 * scale).round() / scale;
+-    let hero = Panel::new(dc, fonts, p, ui.px(r(0., 0., left, hero_h)), scale);
+-    current(&hero, data, cache)?;
+-    let divider = p.outline.with_alpha(0.25);
+-    ui.fill(r(left, 0., 1. / scale, h), 0., divider)?;
+-    ui.line(0., hero_h, left)?;
++    let hero = Panel::new(dc, fonts, p, ui.px(r(14., 14., left - 14., hero_h - 14.)), scale);
++    rounded(&hero, || current(&hero, data, cache))?;
+     let metrics = [
+-        ("thermostat", "Feels like", format!("{}°C", data.feels_like_c.round() as i32)),
++        ("thermostat", "Feels like", format!("{}°", data.feels_like_c.round() as i32)),
+         ("water_drop", "Humidity", format!("{}%", data.humidity_pct)),
+         ("air", "Wind", format!("{:.0} km/h", data.wind_kph)),
+     ];
+-    let span = (left - 18.) / 3.;
++    let span = (left - 14.) / 3.;
+     let cy = (h + hero_h) * 0.5;
+     for (i, (icon, label, value)) in metrics.into_iter().enumerate() {
+-        let x = 9. + span * i as f32;
+-        if i > 0 {
+-            ui.fill(r(x, cy - 39., 1. / scale, 78.), 0., divider)?;
+-        }
+-        ui.symbol(r(x, cy - 43., span, 24.), icon, 19., p.primary)?;
++        let x = 14. + span * i as f32;
++        ui.symbol(r(x, cy - 43., span, 24.), icon, 19., p.on_surface_variant)?;
+         let size = (22. * (span - 10.) / ui.text_width(&value, 22.)?).min(22.);
+         ui.text(r(x, cy - 10., span, 31.), &value, size, p.on_surface, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+         ui.text(r(x, cy + 23., span, 21.), label, 12., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
+@@ -308,8 +309,7 @@ pub(in crate::render::draw) fn draw_weather(
+     let x = left + pad;
+     let right = w - pad;
+     let width = right - x;
+-    ui.text(r(x, 25., width - 35., 30.), "5-day forecast", 18., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-    ui.text(r(right - 35., 25., 35., 30.), "°C", 14., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
++    ui.text(r(x, 20., width, 30.), "5-day forecast", 18., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+     if data.forecast.is_empty() {
+         return ui.sub(r(x, 65., width, 28.), "Forecast unavailable");
+     }
+@@ -317,21 +317,13 @@ pub(in crate::render::draw) fn draw_weather(
+     let days = &data.forecast[..data.forecast.len().min(5)];
+     let low = days.iter().map(|d| d.temp_min_c).fold(f32::INFINITY, f32::min);
+     let high = days.iter().map(|d| d.temp_max_c).fold(f32::NEG_INFINITY, f32::max);
+-    let row_top = h * 0.22;
+-    let row = h / 7.;
++    let row_top = 58.;
++    let row = (h - row_top - 10.) / 5.;
+     let icon_x = x + width * 0.245;
+     let rain_x = x + width * 0.333;
+     let low_x = x + width * 0.52;
+     let start = low_x + 34.;
+     let span = right - 40. - start;
+-    for (label, at, col_w, align) in [
+-        ("Day", x, 60., DWRITE_TEXT_ALIGNMENT_LEADING),
+-        ("Precip.", rain_x, 60., DWRITE_TEXT_ALIGNMENT_LEADING),
+-        ("Low", low_x - 20., 40., DWRITE_TEXT_ALIGNMENT_CENTER),
+-        ("High", right - 40., 40., DWRITE_TEXT_ALIGNMENT_TRAILING),
+-    ] {
+-        ui.text(r(at, row_top - 28., col_w, 21.), label, 11.5, p.on_surface_variant, align, false)?;
+-    }
+     for (i, day) in days.iter().enumerate() {
+         let y = row_top + i as f32 * row;
+         ui.line(x, y, width)?;
+@@ -340,17 +332,18 @@ pub(in crate::render::draw) fn draw_weather(
+             r(x, y, icon_x - x - 14., row),
+             &day.day_label,
+             14.,
+-            if today { p.primary } else { p.on_surface },
++            p.on_surface,
+             DWRITE_TEXT_ALIGNMENT_LEADING,
+             today,
+         )?;
+-        ui.symbol(r(icon_x - 13., y, 26., row), wmo_icon(day.wmo_code), 20., p.primary)?;
+-        ui.symbol(r(rain_x - 6., y, 12., row), "water_drop", 12., p.on_surface_variant)?;
++        let sunny = day.wmo_code <= 1;
++        ui.icon(r(icon_x - 13., y, 26., row), wmo_icon(day.wmo_code), 21., if sunny { SUN } else { p.on_surface })?;
++        // Small chances aren't worth a number.
+         ui.text(
+-            r(rain_x + 9., y, 37., row),
+-            &format!("{}%", day.rain_prob_pct),
++            r(rain_x - 4., y, 46., row),
++            &if day.rain_prob_pct >= 10 { format!("{}%", day.rain_prob_pct) } else { String::new() },
+             13.,
+-            p.on_surface,
++            RAIN,
+             DWRITE_TEXT_ALIGNMENT_LEADING,
+             false,
+         )?;
+@@ -375,7 +368,7 @@ pub(in crate::render::draw) fn draw_weather(
+         let track = r(start, y + row * 0.5 - 2.25, span, 4.5);
+         ui.fill(track, 2.25, p.surface_container_highest)?;
+         let bar = ui.px(r(track.x + offset, track.y, length, track.h));
+-        let colors = gradient(dc, cache, Vector2::new(bar.x, bar.y), Vector2::new(bar.right(), bar.y), p.primary, p.tertiary)?;
++        let colors = gradient(dc, cache, Vector2::new(bar.x, bar.y), Vector2::new(bar.right(), bar.y), heat(day.temp_min_c), heat(day.temp_max_c))?;
+         unsafe { dc.FillRoundedRectangle(&rrect(bar, bar.h * 0.5), &colors) };
+     }
+     Ok(())
+diff --git a/crates/caelestia-shell/src/render/draw/playback.rs b/crates/caelestia-shell/src/render/draw/playback.rs
+index b7ad544..792dbcd 100644
+--- a/crates/caelestia-shell/src/render/draw/playback.rs
++++ b/crates/caelestia-shell/src/render/draw/playback.rs
+@@ -1,9 +1,7 @@
+ //! Shared transport for the overview tile and full player.
+ use super::*;
+ use caelestia_core::anim::{AnimCurve, TimedAnim, step_all};
+-use windows::Win32::Graphics::Direct2D::{
+-    Common::D2D1_GRADIENT_STOP, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_QUADRATIC_BEZIER_SEGMENT,
+-};
++use windows::Win32::Graphics::Direct2D::D2D1_QUADRATIC_BEZIER_SEGMENT;
+ 
+ pub struct PlaybackMotion {
+     pause: TimedAnim,
+@@ -41,6 +39,11 @@ impl PlaybackMotion {
+         step_all([&mut self.pause, &mut self.hover, &mut self.press], dt)
+     }
+ 
++    /// From 0 when paused to 1 when playing.
++    pub(super) fn playing(&self) -> f32 {
++        self.pause.value
++    }
++
+     pub fn active(&self) -> bool {
+         self.pause.active || self.hover.active || self.press.active
+     }
+@@ -67,7 +70,6 @@ fn triangle(dc: &ID2D1DeviceContext, ink: &ID2D1SolidColorBrush, x: f32, y: f32,
+ 
+ pub(super) fn transport(
+     dc: &ID2D1DeviceContext,
+-    cache: &RenderCache,
+     p: &M3DarkPalette,
+     motion: &PlaybackMotion,
+     center: Vector2,
+@@ -77,10 +79,9 @@ pub(super) fn transport(
+     hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+     let (x, y) = (center.X.round(), center.Y.round());
+-    let gap = if compact { 60. } else { 78. };
+-    let radius = if compact { 25. } else { 31. };
++    let gap = if compact { 56. } else { 88. };
+     let hot = motion.hover.value;
+-    let radius = radius * scale * (1. + 0.06 * hot - 0.115 * motion.press.value);
++    let radius = if compact { 25. } else { 33. } * scale * (1. - 0.115 * motion.press.value);
+     let circle = |cx, rad| D2D1_ELLIPSE { point: Vector2::new(cx, y), radiusX: rad, radiusY: rad };
+     let first = hits.len();
+     for (index, action) in [PanelClickAction::MediaPrev, PanelClickAction::MediaPlayPause, PanelClickAction::MediaNext]
+@@ -105,49 +106,31 @@ pub(super) fn transport(
+         }
+         let hovered = hover == Some(first + index);
+         let unit = scale * if compact { 0.73 } else { 0.87 };
+-        let ink = brush(dc, if hovered { p.primary } else { p.on_surface })?;
++        let ink = brush(dc, p.on_surface)?;
+         if hovered {
+-            let wash = brush(dc, p.primary.with_alpha(0.12))?;
+-            unsafe { dc.FillEllipse(&circle(cx, hit_size * 0.45), &wash) };
++            let wash = brush(dc, p.on_surface.with_alpha(0.12))?;
++            unsafe { dc.FillEllipse(&circle(cx, hit_size * 0.5), &wash) };
++        }
++        // Two arrows, as on the pill.
++        for step in [-7.6, 7.6] {
++            triangle(dc, &ink, cx + (step - side * 1.4) * unit, y, side * 0.74 * unit, 0.8 * unit)?;
+         }
+-        triangle(dc, &ink, cx - side * 4.6 * unit, y, side * 0.90 * unit, unit)?;
+-        let bar = RectF::new(cx + (side * 10. - 1.85) * unit, y - 10.5 * unit, 3.7 * unit, 21. * unit);
+-        unsafe { dc.FillRoundedRectangle(&rrect(bar, 1.85 * unit), &ink) };
+     }
+-
+-    let stops = [
+-        D2D1_GRADIENT_STOP { position: 0., color: col(p.primary) },
+-        D2D1_GRADIENT_STOP { position: 0.45, color: col(p.primary) },
+-        D2D1_GRADIENT_STOP { position: 1., color: col(p.tertiary) },
+-    ];
+-    let edge = brush(dc, p.primary.with_alpha(0.10 + 0.12 * hot))?;
+-    let rim = brush(dc, p.primary.with_alpha(0.20 + 0.28 * hot))?;
+-    let outer = radius + scale * (3.5 + hot * 1.7);
+-    let ramp = cache.ramp(dc, &stops)?;
+-    unsafe {
+-        let fill = dc.CreateLinearGradientBrush(
+-            &D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES {
+-                startPoint: Vector2::new(x - radius, y - radius),
+-                endPoint: Vector2::new(x + radius, y + radius),
+-            },
+-            None,
+-            &ramp,
+-        )?;
+-        dc.FillEllipse(&circle(x, outer), &edge);
+-        dc.DrawEllipse(&circle(x, outer), &rim, scale, None);
+-        dc.FillEllipse(&circle(x, radius), &fill);
++    if hot > 0. {
++        let wash = brush(dc, p.on_surface.with_alpha(0.12 * hot))?;
++        unsafe { dc.FillEllipse(&circle(x, radius), &wash) };
+     }
+ 
+     // The glyph follows the actual media session, including changes from a keyboard.
+     let t = motion.pause.value;
+-    let unit = radius / 25.;
++    let unit = radius / 21.;
+     if t < 1. {
+-        let ink = brush(dc, p.on_primary.with_alpha(1. - t))?;
++        let ink = brush(dc, p.on_surface.with_alpha(1. - t))?;
+         let s = unit * (1. - 0.45 * t);
+         triangle(dc, &ink, x, y, s, s)?;
+     }
+     if t > 0. {
+-        let ink = brush(dc, p.on_primary.with_alpha(t))?;
++        let ink = brush(dc, p.on_surface.with_alpha(t))?;
+         let h = unit * (12. + 7. * t);
+         for sign in [-1., 1.] {
+             let rect = RectF::new(x + (sign * (2.5 + 2.2 * t) - 2.6) * unit, y - h / 2., 5.2 * unit, h);
 diff --git a/crates/caelestia-shell/src/render/fonts.rs b/crates/caelestia-shell/src/render/fonts.rs
 index 0da6b17..039c709 100644
 --- a/crates/caelestia-shell/src/render/fonts.rs
@@ -7216,7 +9407,7 @@ index 0da6b17..039c709 100644
      // Read through the actual collection after the local owner has gone out of scope.
      unsafe {
 diff --git a/crates/caelestia-shell/src/render/tests.rs b/crates/caelestia-shell/src/render/tests.rs
-index 1aa9f43..eb9d783 100644
+index 1aa9f43..ece0a2a 100644
 --- a/crates/caelestia-shell/src/render/tests.rs
 +++ b/crates/caelestia-shell/src/render/tests.rs
 @@ -11,7 +11,7 @@ use windows::core::{Interface, Result};
@@ -7228,7 +9419,7 @@ index 1aa9f43..eb9d783 100644
      let light = M3DarkPalette::light();
      let mut snap = RenderSnapshot {
          palette: &palette,
-@@ -69,7 +69,7 @@ fn render_shell() -> Result<()> {
+@@ -69,12 +69,12 @@ fn render_shell() -> Result<()> {
          },
          notifications: &[],
          tray_icons: &[],
@@ -7237,6 +9428,12 @@ index 1aa9f43..eb9d783 100644
          active_preview: None,
          brightness_pct: 0.6,
          wifi_radio: None,
+         keep_awake: false,
+-        wifi: &Default::default(), bluetooth_devices: &[], lyrics: None, spectrum: &[],
++        wifi: &Default::default(), bluetooth_devices: &[], lyrics: None, spectrum: &[0.7, 0.3, 0.5, 0.9, 0.6, 0.35, 0.75, 0.5].repeat(4),
+     };
+     unsafe {
+         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
 @@ -101,6 +101,7 @@ fn render_shell() -> Result<()> {
              workspaces: apps.iter().enumerate().map(|(i, names)| caelestia_core::motionwm::MotionWmWorkspace {
                  name: (i + 1).to_string(),
@@ -7269,7 +9466,82 @@ index 1aa9f43..eb9d783 100644
                          }
                      }
                      assert_eq!(
-@@ -714,6 +715,91 @@ fn render_shell() -> Result<()> {
+@@ -548,7 +549,7 @@ fn render_shell() -> Result<()> {
+                 }
+                 _ => {
+                     let seek = |hit: &PanelHitRegion| {
+-                        matches!(hit.action, PanelClickAction::MediaSeek | PanelClickAction::MediaSeekArc { .. })
++                        matches!(hit.action, PanelClickAction::MediaSeek)
+                     };
+                     let mut hovered = None;
+                     // Views 46 and 47 find the seek control, then paint it hovered.
+@@ -563,8 +564,6 @@ fn render_shell() -> Result<()> {
+                             &RenderCache::default(),
+                             &PlaybackMotion::new(snap.media.playing),
+                             0,
+-                            0.5,
+-                            0.4,
+                             if view == 36 { 100. } else { 18. },
+                             31.,
+                             49.,
+@@ -573,24 +572,12 @@ fn render_shell() -> Result<()> {
+                         )?;
+                         hovered = hits.iter().position(seek);
+                     }
+-                    if view == 46 {
+-                        let arc = &hits[hovered.expect("the arc over the cover seeks")];
+-                        let PanelClickAction::MediaSeekArc { cx, cy, r, .. } = arc.action else { panic!("{arc:?}") };
+-                        for (x, y, fraction) in [(cx - r, cy, 0.), (cx, cy - r, 0.5), (cx + r, cy, 1.)] {
+-                            assert!(arc.contains(x, y));
+-                            assert!((arc.seek_fraction(x, y).unwrap() - fraction).abs() < 0.001);
+-                        }
+-                        // The cover still opens the Media page, and the ends do not wrap.
+-                        assert!(!arc.contains(cx, cy));
+-                        assert_eq!(arc.seek_fraction(cx - r, cy + 3.), Some(0.));
+-                        assert_eq!(hits.iter().position(|hit| hit.contains(cx, cy - r)), hovered);
+-                    }
+-                    if view == 47 {
++                    if matches!(view, 46 | 47) {
+                         let bar = &hits[hovered.expect("the progress bar seeks")];
+-                        assert_eq!(bar.seek_fraction(bar.rect.x, bar.rect.y), Some(0.));
+-                        let middle = bar.seek_fraction(bar.rect.x + bar.rect.w * 0.5, bar.rect.y).unwrap();
++                        assert_eq!(bar.seek_fraction(bar.rect.x), Some(0.));
++                        let middle = bar.seek_fraction(bar.rect.x + bar.rect.w * 0.5).unwrap();
+                         assert!((middle - 0.5).abs() < 0.001);
+-                        assert_eq!(bar.seek_fraction(bar.rect.right() + 50., bar.rect.y), Some(1.));
++                        assert_eq!(bar.seek_fraction(bar.rect.right() + 50.), Some(1.));
+                     }
+                     assert!(
+                         hits.iter()
+@@ -602,9 +589,9 @@ fn render_shell() -> Result<()> {
+                     assert!(hits[..HEADER_TABS].windows(2).all(|pair| pair[0].rect.right() <= pair[1].rect.x));
+                     if !dashboard.active() {
+                         let target = hits[tab as usize].rect;
+-                        let line = dashboard.underline();
++                        let line = dashboard.highlight();
+                         assert!(target.x <= line.x && target.right() >= line.right());
+-                        assert!((target.bottom() - line.bottom()).abs() < 0.01);
++                        assert!(target.y <= line.y && target.bottom() >= line.bottom());
+                     }
+                     if tab <= 1 && !dashboard.active() {
+                         let controls: Vec<_> = hits
+@@ -665,13 +652,13 @@ fn render_shell() -> Result<()> {
+                         dc.PushAxisAlignedClip(&clip, D2D1_ANTIALIAS_MODE_ALIASED);
+                         draw_dashboard_panel(
+                             &dc, off, left, &fonts, &snap, &dashboard, &cache,
+-                            &PlaybackMotion::new(snap.media.playing), 0, phase, 0.4,
++                            &PlaybackMotion::new(snap.media.playing), 0,
+                             if gauges && phase > 1. { 90. } else { 18. }, 31., 49., None, &mut partial_hits,
+                         )?;
+                         dc.PopAxisAlignedClip();
+                         dc.EndDraw(None, None)?;
+                         assert_eq!(partial_hits, hits);
+-                        assert_eq!(read()? == reference, phase == 0.5, "view {view}, gauges {gauges}");
++                        assert_eq!(read()? == reference, !gauges || phase == 0.5, "view {view}, gauges {gauges}");
+                     }
+                 }
+             }
+@@ -714,6 +701,91 @@ fn render_shell() -> Result<()> {
      Ok(())
  }
  
@@ -7361,7 +9633,16 @@ index 1aa9f43..eb9d783 100644
  /// Render sample data with the same Direct2D painters and tab motion as the desktop.
  /// The demo never captures the screen or starts the shell's background services.
  fn export_demo(
-@@ -827,9 +913,11 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -766,7 +838,7 @@ fn export_demo(
+             dc.PushAxisAlignedClip(&clip, D2D1_ANTIALIAS_MODE_ALIASED);
+             draw_dashboard_panel(
+                 &dc, POINT { x: 60, y: 0 }, 0, fonts, &sample, &dashboard, &cache, &motion,
+-                0, t, 0.38 + 0.25 * (t * 5.).sin(), 18. + 6. * (t * 2.).sin(), 31., 49., None, &mut hits,
++                0, 18. + 6. * (t * 2.).sin(), 31., 49., None, &mut hits,
+             )?;
+             dc.PopAxisAlignedClip();
+             dc.EndDraw(None, None)?;
+@@ -827,9 +899,11 @@ fn hidden_compositor_reveal() -> Result<()> {
              left_popout: PanelProtrusion::default(),
              right_panel: PanelProtrusion::default(),
              bottom_launcher: PanelProtrusion::default(),
@@ -7374,7 +9655,7 @@ index 1aa9f43..eb9d783 100644
          // Retarget the highlight before the first move has settled.
          let fonts = FontEngine::new()?;
          let mut motionwm = caelestia_core::motionwm::MotionWmState::default();
-@@ -846,7 +934,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -846,7 +920,7 @@ fn hidden_compositor_reveal() -> Result<()> {
                  media: &Default::default(), network: &Default::default(), bluetooth: &Default::default(),
                  battery: &Default::default(), lock_keys: &Default::default(), weather: &Default::default(),
                  gauges: &Default::default(), notifications: &[], tray_icons: &[],
@@ -7383,7 +9664,7 @@ index 1aa9f43..eb9d783 100644
                  wifi: &Default::default(), bluetooth_devices: &[], lyrics: None, spectrum: &[],
              };
              trail.step(0.04);
-@@ -867,7 +955,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -867,7 +941,7 @@ fn hidden_compositor_reveal() -> Result<()> {
              let rect = RectF::new((1330. - dash_w) * 0.5, 10., dash_w, dash_h * p);
              spec.top_dashboard = PanelProtrusion { span_start: rect.x, span_end: rect.right(), depth: rect.h };
              tree.update_clip(&gfx, &spec)?;
@@ -7392,7 +9673,7 @@ index 1aa9f43..eb9d783 100644
              if backing.is_none() {
                  assert!(tree.panel_update_rect(dashboard.size(), 100).is_none());
                  tree.draw_panel_from(dashboard.size(), 100, |dc, _, left| {
-@@ -881,7 +969,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -881,7 +955,7 @@ fn hidden_compositor_reveal() -> Result<()> {
              assert!((tree.panel_visual.Size()?.Y - rect.h).abs() < 0.01);
          }
          let open = RectF::new((1330. - dash_w) * 0.5, 10., dash_w, dash_h);
@@ -7401,7 +9682,7 @@ index 1aa9f43..eb9d783 100644
          let origin = tree.panel_visual.Offset()?;
          for gauges in [true, false] {
              let left = dashboard.overview_update_left(gauges);
-@@ -948,13 +1036,13 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -948,13 +1022,13 @@ fn hidden_compositor_reveal() -> Result<()> {
          })?;
          assert!(tree.panel_visual.Brush().is_ok());
          assert_eq!(tree.panel_visual.Children()?.Count()?, 0);
@@ -7417,7 +9698,7 @@ index 1aa9f43..eb9d783 100644
          let update = tree.panel_update_rect(small, 0).unwrap();
          assert_eq!((update.left, update.top, update.right, update.bottom), (0, 0, 215, 76));
          tree.draw_panel_from(small, 0, |dc, _, _| {
-@@ -963,7 +1051,7 @@ fn hidden_compositor_reveal() -> Result<()> {
+@@ -963,7 +1037,7 @@ fn hidden_compositor_reveal() -> Result<()> {
          })?;
          assert_eq!(Some(tree.panel_size), backing);
          let large = (dash_w + 128., dash_h);
@@ -7426,6 +9707,113 @@ index 1aa9f43..eb9d783 100644
          assert!(tree.panel_update_rect(large, 100).is_none());
          tree.draw_panel_from(large, 100, |dc, _, left| {
              assert_eq!(left, 0);
+diff --git a/crates/caelestia-shell/src/services/audio.rs b/crates/caelestia-shell/src/services/audio.rs
+index 13252df..34d8014 100644
+--- a/crates/caelestia-shell/src/services/audio.rs
++++ b/crates/caelestia-shell/src/services/audio.rs
+@@ -2,16 +2,13 @@
+ //! Zero polling: OS invokes COM callbacks on volume/mute/device changes and pushes
+ //! immutable `AudioState` snapshots over the bounded `EventSender`.
+ 
+-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+ use std::sync::mpsc::{self, Receiver, Sender};
+-use std::sync::{Arc, Mutex, OnceLock};
++use std::sync::{Arc, Mutex};
+ use std::thread;
+-use std::time::{Duration, Instant};
+ 
+ use windows::core::{implement, interface, IUnknown, IUnknown_Vtbl, Result, GUID, HRESULT, PCWSTR, PWSTR};
+ use windows::Win32::Media::Audio::Endpoints::{
+     IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl,
+-    IAudioMeterInformation,
+ };
+ use windows::Win32::Media::Audio::{
+     eCapture, eCommunications, eConsole, eMultimedia, eRender, EDataFlow, ERole, IMMDevice,
+@@ -224,76 +221,6 @@ impl IMMNotificationClient_Impl for DeviceNotifyClient_Impl {
+     }
+ }
+ 
+-static LAST_PEAK: AtomicU32 = AtomicU32::new(0.0f32.to_bits());
+-static LAST_PEAK_REQUEST_MS: AtomicU64 = AtomicU64::new(0);
+-static PEAK_DEVICE_GENERATION: AtomicU64 = AtomicU64::new(0);
+-static PEAK_EPOCH: OnceLock<Instant> = OnceLock::new();
+-static PEAK_WAKER: OnceLock<mpsc::SyncSender<()>> = OnceLock::new();
+-
+-fn peak_now_ms() -> u64 {
+-    PEAK_EPOCH.get_or_init(Instant::now).elapsed().as_millis() as u64
+-}
+-
+-fn peak_waker() -> &'static mpsc::SyncSender<()> {
+-    PEAK_WAKER.get_or_init(|| {
+-        let (tx, rx) = mpsc::sync_channel(1);
+-        let _ = thread::Builder::new()
+-            .name("audio-peak".into())
+-            .spawn(move || audio_peak_thread(rx));
+-        tx
+-    })
+-}
+-
+-/// Reads live speaker peak amplitude (`0.0..=1.0`) via WASAPI `IAudioMeterInformation`
+-/// on demand ONLY while the Media visualiser is actively visible (0% CPU when closed!).
+-pub fn sample_output_peak() -> f32 {
+-    LAST_PEAK_REQUEST_MS.store(peak_now_ms(), Ordering::Relaxed);
+-    let _ = peak_waker().try_send(());
+-    f32::from_bits(LAST_PEAK.load(Ordering::Relaxed))
+-}
+-
+-fn audio_peak_thread(rx: Receiver<()>) {
+-    unsafe {
+-        if CoInitializeEx(None, COINIT_MULTITHREADED).is_err() {
+-            return;
+-        }
+-    }
+-    let mut meter: Option<IAudioMeterInformation> = None;
+-    let mut seen_generation = PEAK_DEVICE_GENERATION.load(Ordering::Acquire);
+-    while rx.recv().is_ok() {
+-        loop {
+-            if peak_now_ms().saturating_sub(LAST_PEAK_REQUEST_MS.load(Ordering::Relaxed)) >= 250 {
+-                break;
+-            }
+-            let generation = PEAK_DEVICE_GENERATION.load(Ordering::Acquire);
+-            if generation != seen_generation {
+-                meter = None;
+-                seen_generation = generation;
+-            }
+-            if meter.is_none() {
+-                meter = unsafe {
+-                    CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
+-                        .ok()
+-                        .and_then(|e| e.GetDefaultAudioEndpoint(eRender, eConsole).ok())
+-                        .and_then(|d| d.Activate::<IAudioMeterInformation>(CLSCTX_ALL, None).ok())
+-                };
+-            }
+-            let value = match meter.as_ref().map(|m| unsafe { m.GetPeakValue() }) {
+-                Some(Ok(v)) => {
+-                    if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 }
+-                }
+-                _ => {
+-                    meter = None;
+-                    0.0
+-                }
+-            };
+-            LAST_PEAK.store(value.to_bits(), Ordering::Relaxed);
+-            thread::sleep(Duration::from_millis(16));
+-        }
+-        LAST_PEAK.store(0.0f32.to_bits(), Ordering::Relaxed);
+-    }
+-}
+-
+ pub fn spawn_audio_service(sender: EventSender) -> AudioController {
+     let (tx, rx) = mpsc::channel();
+     let tx_clone = tx.clone();
+@@ -417,7 +344,6 @@ fn audio_thread(sender: EventSender, cmd_tx: Sender<AudioCommand>, rx: Receiver<
+                 }
+             }
+             AudioCommand::RebindDevices => {
+-                PEAK_DEVICE_GENERATION.fetch_add(1, Ordering::Release);
+                 if let Some(ref ep) = render_ep {
+                     let _ = unsafe { ep.UnregisterControlChangeNotify(&render_cb) };
+                 }
 diff --git a/crates/caelestia-shell/src/services/clipboard.rs b/crates/caelestia-shell/src/services/clipboard.rs
 new file mode 100644
 index 0000000..0214aca
