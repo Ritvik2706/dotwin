@@ -24,6 +24,9 @@ Where things are in the source:
 | The springs (duration and bounce, as in SwiftUI) and the swell under the pointer | `island.rs`: `OPEN`, `CLOSE`, `TOUCH`, `SWELL`; `caelestia-core/src/anim.rs`: `SpringAnim` |
 | The status icons, drawn as lines of one weight | `render/draw/glyphs.rs` |
 | The Control Center (no brightness: that's Twinkle Tray's) | `render/draw/panels/control.rs` |
+| What the panels on the right share: heading, round icons lit when on, capsule sliders, green switches, the settings row | `render/draw/panels.rs`: `Panel` |
+| Wi-Fi and Bluetooth; notifications (no toggles there, the Control Center has them) | `panels/devices.rs`, `panels/notifications.rs` |
+| A pressed slider keeps the pointer until it's let go | `main.rs`: `SliderGrab` |
 | The background apps' panel | `render/draw/panels.rs`: `TRAY_*`, `PopoutKind::TrayOverflow` |
 | The cover of what's playing, re-read after a track change since browsers send it late | `services/media.rs`: `Cover` |
 | The typeface, Inter, the nearest to San Francisco: `InterText-*.ttf` for text, `Inter.ttf` ("Inter Display") for the clock and large numbers, `InterDigits.ttf` for numbers that count (digits of one width). The last two hold only the characters they need | `render/fonts.rs`, `render/draw/numerals.rs` |

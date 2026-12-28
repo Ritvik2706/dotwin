@@ -4113,10 +4113,10 @@ index 4636262..62da5be 100644
      fn spring_converges_and_sleeps() {
          let mut sp = Spring::new(0.0, 320.0, 26.0);
 diff --git a/crates/caelestia-core/src/color.rs b/crates/caelestia-core/src/color.rs
-index e88a2e0..5944841 100644
+index e88a2e0..07cc10a 100644
 --- a/crates/caelestia-core/src/color.rs
 +++ b/crates/caelestia-core/src/color.rs
-@@ -606,6 +606,41 @@ impl M3DarkPalette {
+@@ -606,6 +606,42 @@ impl M3DarkPalette {
          }
      }
  
@@ -4151,6 +4151,7 @@ index e88a2e0..5944841 100644
 +            inverse_surface: c(0xf4, 0xf4, 0xf6),
 +            inverse_on_surface: c(0x15, 0x15, 0x17),
 +            inverse_primary: c(0x3a, 0x3a, 0x3f),
++            error: c(0xff, 0x45, 0x3a),
 +            ..Self::from_seed(c(0xd9, 0xd7, 0xdf))
 +        }
 +    }
@@ -4441,7 +4442,7 @@ index 92c0acf..ea9c149 100644
      "Win32_System_Power",
      "Win32_System_ProcessStatus",
 diff --git a/crates/caelestia-shell/src/main.rs b/crates/caelestia-shell/src/main.rs
-index 261322c..4794e04 100644
+index 261322c..251ad87 100644
 --- a/crates/caelestia-shell/src/main.rs
 +++ b/crates/caelestia-shell/src/main.rs
 @@ -53,7 +53,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
@@ -4516,7 +4517,64 @@ index 261322c..4794e04 100644
                  push_ui(UiMsg::BarWheel { mon_idx, y: screen_y, delta });
              } else if role == 3 {
                  push_ui(UiMsg::PanelWheel { mon_idx, delta });
-@@ -316,6 +322,10 @@ enum RightPanelMode {
+@@ -309,6 +315,56 @@ unsafe extern "system" fn shell_wnd_proc(
+ // Per-Monitor Host State
+ // ============================================================================
+ 
++/// The slider that was pressed. It follows the pointer wherever it goes in the panel,
++/// and what the pointer is over when the button is let go isn't clicked.
++#[derive(Default)]
++struct SliderGrab {
++    down: bool,
++    held: Option<PanelHitRegion>,
++}
++
++impl SliderGrab {
++    /// The slider to move now, given what's first under the pointer.
++    fn moved(&mut self, down: bool, under: Option<&PanelHitRegion>) -> Option<&PanelHitRegion> {
++        if down && !self.down {
++            self.held = under.filter(|hit| hit.is_slider()).cloned();
++        } else if !down {
++            self.held = None;
++        }
++        self.down = down;
++        self.held.as_ref()
++    }
++
++    /// The button was let go: the slider it held, if any.
++    fn released(&mut self) -> Option<PanelHitRegion> {
++        self.down = false;
++        self.held.take()
++    }
++}
++
++#[test]
++fn a_pressed_slider_keeps_the_pointer() {
++    let hit = |x, action| PanelHitRegion { rect: RectF::new(x, 0., 100., 10.), action };
++    let (mute, volume, other) = (
++        hit(0., PanelClickAction::AudioToggleMute), hit(0., PanelClickAction::AudioSetVolume), hit(0., PanelClickAction::KeepAwake),
++    );
++    let mut grab = SliderGrab::default();
++    // Pressing the icon on the slider moves nothing, and neither does sliding off it.
++    assert!(grab.moved(true, Some(&mute)).is_none());
++    assert!(grab.moved(true, Some(&volume)).is_none());
++    assert!(grab.released().is_none());
++    // Pressing the slider keeps it, over other buttons and off everything.
++    assert!(grab.moved(true, Some(&volume)).is_some());
++    assert_eq!(grab.moved(true, Some(&other)), Some(&volume));
++    assert_eq!(grab.moved(true, None).unwrap().along(250.), 1.);
++    assert_eq!(grab.released(), Some(volume.clone()));
++    // A pointer that only passes over it moves nothing.
++    assert!(grab.moved(false, Some(&volume)).is_none());
++    // The button was let go outside the panel.
++    grab.moved(true, Some(&volume));
++    assert!(grab.moved(false, Some(&volume)).is_none());
++}
++
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ enum RightPanelMode {
+     None,
+@@ -316,6 +372,10 @@ enum RightPanelMode {
      Session,
      Notifications,
      Toast,
@@ -4527,7 +4585,7 @@ index 261322c..4794e04 100644
  }
  
  #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-@@ -339,6 +349,31 @@ impl FullscreenSources {
+@@ -339,6 +399,31 @@ impl FullscreenSources {
  }
  
  struct MonitorHost {
@@ -4559,7 +4617,7 @@ index 261322c..4794e04 100644
      desc: MonitorDesc,
      visual_hwnd: HWND,
      bar_input_hwnd: HWND,
-@@ -363,8 +398,8 @@ struct MonitorHost {
+@@ -363,8 +448,9 @@ struct MonitorHost {
      cpu_anim: TimedAnim,
      ram_anim: TimedAnim,
      disk_anim: TimedAnim,
@@ -4567,10 +4625,11 @@ index 261322c..4794e04 100644
 -    audio_peak: f32,
 +    /// The second of the track that the overview shows.
 +    shown_second: u64,
++    slider: SliderGrab,
      render_cache: RenderCache,
      playback: PlaybackMotion,
      // Interactive panel states
-@@ -377,6 +412,7 @@ struct MonitorHost {
+@@ -377,6 +463,7 @@ struct MonitorHost {
      popout_opened_at: Instant,
      right_mode: RightPanelMode,
      active_toast: Option<NotificationItem>,
@@ -4578,7 +4637,7 @@ index 261322c..4794e04 100644
      /// Logical height of the notification center.
      notification_height: f32,
      /// Rows scrolled past in the notification center.
-@@ -431,10 +467,14 @@ impl MonitorHost {
+@@ -431,10 +518,14 @@ impl MonitorHost {
          let style = if initial_fullscreen { WS_POPUP } else { WS_POPUP | WS_VISIBLE };
          let s = desc.scale();
          let (bar_w_dp, border_t_dp, _compact, _) = cfg.resolved_monitor(&desc.device_name, desc.is_portrait());
@@ -4595,7 +4654,7 @@ index 261322c..4794e04 100644
  
          // CRITICAL: WS_EX_LAYERED + WS_EX_TRANSPARENT makes the full-screen visual overlay
          // 100% click-through to ALL desktop apps across processes while keeping HostBackdrop live!
-@@ -477,8 +517,8 @@ impl MonitorHost {
+@@ -477,8 +568,8 @@ impl MonitorHost {
                  style,
                  desc.rect.left,
                  desc.rect.top,
@@ -4606,7 +4665,7 @@ index 261322c..4794e04 100644
                  None,
                  None,
                  Some(hinst),
-@@ -539,13 +579,15 @@ impl MonitorHost {
+@@ -539,13 +630,15 @@ impl MonitorHost {
              height: h as f32,
              bar_w: bar_w_px,
              border_t: border_t_px,
@@ -4623,7 +4682,7 @@ index 261322c..4794e04 100644
          };
  
          let tint = palette.surface.with_alpha(cfg.appearance.surface_opacity);
-@@ -554,7 +596,9 @@ impl MonitorHost {
+@@ -554,7 +647,9 @@ impl MonitorHost {
              visual_hwnd,
              w,
              h,
@@ -4634,7 +4693,7 @@ index 261322c..4794e04 100644
              cfg.appearance.blur_sigma_dp * s,
              tint,
              &spec,
-@@ -565,6 +609,22 @@ impl MonitorHost {
+@@ -565,6 +660,22 @@ impl MonitorHost {
          pending.0.clear();
  
          Ok(Self {
@@ -4657,17 +4716,18 @@ index 261322c..4794e04 100644
              desc,
              visual_hwnd,
              bar_input_hwnd,
-@@ -591,8 +651,7 @@ impl MonitorHost {
+@@ -591,8 +702,8 @@ impl MonitorHost {
              cpu_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
              ram_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
              disk_anim: TimedAnim::new(0.0, AnimCurve::StandardDecel),
 -            viz_phase: 0.0,
 -            audio_peak: 0.0,
 +            shown_second: 0,
++            slider: SliderGrab::default(),
              render_cache: RenderCache::default(),
              playback: PlaybackMotion::new(false),
              dash_open: false,
-@@ -604,6 +663,7 @@ impl MonitorHost {
+@@ -604,6 +715,7 @@ impl MonitorHost {
              popout_opened_at: Instant::now(),
              right_mode: RightPanelMode::None,
              active_toast: None,
@@ -4675,7 +4735,7 @@ index 261322c..4794e04 100644
              notification_height: 0.,
              first_notification: 0,
              expanded_apps: Vec::new(),
-@@ -636,21 +696,18 @@ impl MonitorHost {
+@@ -636,21 +748,18 @@ impl MonitorHost {
          !self.dash_open && self.popout_kind == PopoutKind::None && self.right_mode == RightPanelMode::None
      }
  
@@ -4704,7 +4764,7 @@ index 261322c..4794e04 100644
              || self.hover_fade.active
              || self.switch_anim.active
              || self.playback.active()
-@@ -665,7 +722,176 @@ impl MonitorHost {
+@@ -665,7 +774,176 @@ impl MonitorHost {
              || self.cpu_anim.active
              || self.ram_anim.active
              || self.disk_anim.active
@@ -4882,7 +4942,7 @@ index 261322c..4794e04 100644
      }
  
      fn hover_bar(&mut self, index: Option<usize>) {
-@@ -726,6 +952,9 @@ impl MonitorHost {
+@@ -726,6 +1004,9 @@ impl MonitorHost {
  
      /// Returns `(frame_spec, reveal_rect, final_target_rect, full_target_size, anim_opacity, slide_progress, slot, slide_from_right, slide_from_top)`.
      fn compute_frame_spec(&self, cfg: &ShellConfig, content: PopoutContent) -> (FrameGeometrySpec, Option<RectF>, Option<RectF>, Option<(f32, f32)>, f32, f32, ActivePanelSlot, bool, bool) {
@@ -4892,7 +4952,7 @@ index 261322c..4794e04 100644
          let s = self.desc.scale();
          let w = self.desc.width() as f32;
          let h = self.desc.height() as f32;
-@@ -791,7 +1020,7 @@ impl MonitorHost {
+@@ -791,7 +1072,7 @@ impl MonitorHost {
                  RightPanelMode::Session => (204.0, 372.0, false),
                  RightPanelMode::Notifications => (380., self.notification_height, true),
                  RightPanelMode::Toast => (360.0, 116.0, true),
@@ -4901,7 +4961,7 @@ index 261322c..4794e04 100644
              };
              let target_w = rw_dp * s;
              let rw = target_w * right_t;
-@@ -823,6 +1052,8 @@ impl MonitorHost {
+@@ -823,6 +1104,8 @@ impl MonitorHost {
              left_popout: left_pop,
              right_panel: right_pan,
              bottom_launcher: PanelProtrusion::default(),
@@ -4910,7 +4970,7 @@ index 261322c..4794e04 100644
          };
          (spec, active_panel_rect, final_target_rect, target_size, anim_opacity, slide_progress, slot, from_right, from_top)
      }
-@@ -831,6 +1062,12 @@ impl MonitorHost {
+@@ -831,6 +1114,12 @@ impl MonitorHost {
      // every frame. Map pointer coordinates back through the displayed brush.
      fn panel_point(&self, x: f32, y: f32) -> Option<(f32, f32)> {
          let target = self.panel_input_target?;
@@ -4923,7 +4983,7 @@ index 261322c..4794e04 100644
          let reveal = self.panel_rect?;
          let mut u = x + target.x.floor() - reveal.x;
          let mut v = y + target.y.floor() - reveal.y;
-@@ -848,6 +1085,8 @@ impl MonitorHost {
+@@ -848,6 +1137,8 @@ impl MonitorHost {
      }
  
      fn sync_panel_input_hwnd(&self, rect: Option<RectF>) {
@@ -4932,7 +4992,7 @@ index 261322c..4794e04 100644
          unsafe {
              if let Some(r) = rect {
                  if r.w > 20.0 && r.h > 20.0 && !self.is_fullscreen {
-@@ -884,6 +1123,7 @@ impl MonitorHost {
+@@ -884,6 +1175,7 @@ impl MonitorHost {
              self.right_anim.snap(0.0);
              self.right_mode = RightPanelMode::None;
              self.active_toast = None;
@@ -4940,7 +5000,7 @@ index 261322c..4794e04 100644
              self.hover_close_at = None;
              self.osd_close_at = None;
              self.toast_close_at = None;
-@@ -932,6 +1172,8 @@ impl MonitorHost {
+@@ -932,6 +1224,8 @@ impl MonitorHost {
  // ============================================================================
  
  const APPBAR_SETTLE: Duration = Duration::from_secs(1);
@@ -4949,7 +5009,7 @@ index 261322c..4794e04 100644
  const FULLSCREEN_SETTLE: Duration = Duration::from_millis(200);
  /// Long enough that reopening a panel straight away keeps the driver's buffers.
  const GPU_TRIM_DELAY: Duration = Duration::from_secs(3);
-@@ -1034,6 +1276,8 @@ struct ShellApp {
+@@ -1034,6 +1328,8 @@ struct ShellApp {
      notifications: Vec<NotificationItem>,
      tray_icons: Vec<TrayIconInfo>,
      window_icons: Vec<WindowIcon>,
@@ -4958,7 +5018,7 @@ index 261322c..4794e04 100644
      icon_request: std::sync::mpsc::Sender<(String, u64)>,
      active_preview: Option<WindowPreview>,
      brightness_pct: f32,
-@@ -1093,6 +1337,7 @@ impl ShellApp {
+@@ -1093,6 +1389,7 @@ impl ShellApp {
          let brightness_ctl = spawn_brightness_service(sender.clone());
          let radio_ctl = spawn_network_and_bluetooth_services(sender.clone());
          spawn_weather_service(config.weather.clone(), sender.clone());
@@ -4966,7 +5026,7 @@ index 261322c..4794e04 100644
          let lyrics_tx = sender.clone();
          let lyrics_ctl = spawn_lyrics_service(config.media.lyrics, move |key, lyrics, failed| {
              lyrics_tx.send(ShellEvent::Lyrics { key, lyrics, failed });
-@@ -1156,6 +1401,7 @@ impl ShellApp {
+@@ -1156,6 +1453,7 @@ impl ShellApp {
              notifications: Vec::new(),
              tray_icons: Vec::new(),
              window_icons: Vec::new(),
@@ -4974,7 +5034,7 @@ index 261322c..4794e04 100644
              icon_request: spawn_window_icons(sender.clone()),
              active_preview: None,
              brightness_pct: 0.75,
-@@ -1282,6 +1528,7 @@ impl ShellApp {
+@@ -1282,6 +1580,7 @@ impl ShellApp {
              if idx == 0 {
                  hotkeys::register_all(host.visual_hwnd, &self.config.hotkeys);
              }
@@ -4982,7 +5042,7 @@ index 261322c..4794e04 100644
              self.hosts.push(host);
          }
          self.appbar_retry_delay = APPBAR_SETTLE;
-@@ -1335,6 +1582,14 @@ impl ShellApp {
+@@ -1335,6 +1634,14 @@ impl ShellApp {
                  // Explorer may have discarded the registration itself. Remove
                  // any surviving edges before issuing a fresh ABM_NEW for each.
                  h.appbar = None;
@@ -4997,7 +5057,7 @@ index 261322c..4794e04 100644
                  let gap = (self.config.motionwm.outer_gap_compensation_dp * h.desc.scale()).round() as i32;
                  let left = (h.bar_w_px as i32 - gap).max(1);
                  let border = (h.border_t_px as i32 - gap).max(1);
-@@ -1403,11 +1658,11 @@ impl ShellApp {
+@@ -1403,11 +1710,11 @@ impl ShellApp {
              h.osd_close_at = None;
              h.toast_close_at = None;
              h.dash_open = true;
@@ -5011,7 +5071,7 @@ index 261322c..4794e04 100644
              h.hover_close_at = None;
              h.clip_dirty = true;
              h.panel_dirty = true;
-@@ -1418,6 +1673,18 @@ impl ShellApp {
+@@ -1418,6 +1725,18 @@ impl ShellApp {
          self.sync_lyrics();
      }
  
@@ -5030,7 +5090,7 @@ index 261322c..4794e04 100644
      fn open_popout(&mut self, mon_idx: usize, kind: PopoutKind, center_y: f32) {
          if kind == PopoutKind::None || self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) {
              return;
-@@ -1426,7 +1693,7 @@ impl ShellApp {
+@@ -1426,7 +1745,7 @@ impl ShellApp {
          let switch = self.switch_target(kind, RightPanelMode::None);
          let cfg = &self.config;
          if let Some(h) = self.hosts.get_mut(mon_idx) {
@@ -5039,7 +5099,7 @@ index 261322c..4794e04 100644
                  return;
              }
              if h.popout_kind == kind && h.popout_anim.to > 0.5 {
-@@ -1461,6 +1728,7 @@ impl ShellApp {
+@@ -1461,6 +1780,7 @@ impl ShellApp {
                  h.popout_content.snap(1.);
              }
              h.popout_kind = kind;
@@ -5047,7 +5107,15 @@ index 261322c..4794e04 100644
              h.popout_center_y = center_y;
              h.popout_opened_at = Instant::now();
              h.hovered_tray_idx = None;
-@@ -1538,7 +1806,7 @@ impl ShellApp {
+@@ -1508,7 +1828,6 @@ impl ShellApp {
+             tray_icons: self.tray_icons.len(),
+             preview_aspect: None,
+             audio_outputs: self.audio.outputs.len(),
+-            wifi_switch: self.wifi_radio.is_some(),
+             wifi_rows: wifi_rows(&self.wifi_networks, self.wifi_radio),
+             bluetooth_rows: bluetooth_rows(&self.bluetooth_devices, self.bluetooth.powered),
+         }
+@@ -1538,7 +1857,7 @@ impl ShellApp {
                  h.panel_dirty = true;
              }
              // Its quick toggles show the same states.
@@ -5056,7 +5124,7 @@ index 261322c..4794e04 100644
          }
      }
  
-@@ -1704,7 +1972,8 @@ impl ShellApp {
+@@ -1704,7 +2023,8 @@ impl ShellApp {
  
      /// Audio is only captured while the Media page shows something playing.
      fn sync_spectrum(&self) {
@@ -5066,7 +5134,7 @@ index 261322c..4794e04 100644
          self.spectrum.set_active(shown && self.media.playing);
      }
  
-@@ -1787,14 +2056,18 @@ impl ShellApp {
+@@ -1787,14 +2107,18 @@ impl ShellApp {
  
      fn open_right_panel(&mut self, mon_idx: usize, mode: RightPanelMode) {
          let switch = self.switch_target(PopoutKind::None, mode);
@@ -5087,7 +5155,7 @@ index 261322c..4794e04 100644
                          && h.right_anim.to > 0.5)) {
                  return;
              }
-@@ -1803,6 +2076,8 @@ impl ShellApp {
+@@ -1803,6 +2127,8 @@ impl ShellApp {
              h.popout_anim.snap(0.0);
              h.popout_kind = PopoutKind::None;
              h.right_mode = mode;
@@ -5096,7 +5164,7 @@ index 261322c..4794e04 100644
              h.switch_anim.snap(switch);
              h.expanded_apps.clear();
              h.first_notification = 0;
-@@ -1811,9 +2086,10 @@ impl ShellApp {
+@@ -1811,9 +2137,10 @@ impl ShellApp {
              }
              h.hovered_panel_idx = None;
              h.hover_close_at = None;
@@ -5108,7 +5176,7 @@ index 261322c..4794e04 100644
                  _ => None,
              };
              h.toast_close_at = match mode {
-@@ -1877,7 +2153,21 @@ impl ShellApp {
+@@ -1877,7 +2204,21 @@ impl ShellApp {
                      let same_window = self.motionwm.focused_window.as_ref()
                          .is_some_and(|old| old.handle == window.handle && old.id == window.id);
                      if !same_window && window.handle != 0 && !self.window_icons.iter().any(|i| i.matches(window)) {
@@ -5131,7 +5199,7 @@ index 261322c..4794e04 100644
                      }
                  }
                  for h in &mut self.hosts {
-@@ -1902,7 +2192,7 @@ impl ShellApp {
+@@ -1902,7 +2243,7 @@ impl ShellApp {
                  for h in &mut self.hosts {
                      h.bar_dirty |= bar_changed;
                      if changed
@@ -5140,7 +5208,7 @@ index 261322c..4794e04 100644
                              || h.right_mode == RightPanelMode::Notifications
                              || (h.dash_open && h.dashboard.tab() == 1))
                      {
-@@ -1916,6 +2206,14 @@ impl ShellApp {
+@@ -1916,6 +2257,14 @@ impl ShellApp {
                      self.open_right_panel(0, RightPanelMode::Osd(osd));
                  }
              }
@@ -5155,7 +5223,7 @@ index 261322c..4794e04 100644
              ShellEvent::BrightnessUpdated { percent, show_osd } => {
                  self.brightness_pct = percent;
                  if show_osd {
-@@ -1935,7 +2233,10 @@ impl ShellApp {
+@@ -1935,7 +2284,10 @@ impl ShellApp {
              ShellEvent::TimelineUpdated(timeline) => {
                  self.media.timeline = timeline;
                  for h in &mut self.hosts {
@@ -5167,7 +5235,7 @@ index 261322c..4794e04 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -1956,6 +2257,12 @@ impl ShellApp {
+@@ -1956,6 +2308,12 @@ impl ShellApp {
                      if art_changed {
                          h.render_cache.clear_album();
                      }
@@ -5180,7 +5248,7 @@ index 261322c..4794e04 100644
                      if h.dash_open {
                          h.playback.set_playing(self.media.playing);
                          h.panel_dirty = true;
-@@ -1973,7 +2280,7 @@ impl ShellApp {
+@@ -1973,7 +2331,7 @@ impl ShellApp {
                  self.network = n;
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
@@ -5189,7 +5257,7 @@ index 261322c..4794e04 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2026,7 +2333,7 @@ impl ShellApp {
+@@ -2026,7 +2384,7 @@ impl ShellApp {
              ShellEvent::WeatherUpdated(w) => {
                  self.weather = w;
                  for h in &mut self.hosts {
@@ -5198,7 +5266,7 @@ index 261322c..4794e04 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2039,11 +2346,11 @@ impl ShellApp {
+@@ -2039,11 +2397,11 @@ impl ShellApp {
                      0.0
                  };
                  for h in &mut self.hosts {
@@ -5212,7 +5280,7 @@ index 261322c..4794e04 100644
                          h.panel_dirty = true;
                      }
                  }
-@@ -2051,6 +2358,8 @@ impl ShellApp {
+@@ -2051,6 +2409,8 @@ impl ShellApp {
              ShellEvent::NotificationsUpdated { items, newest_toast } => {
                  self.notifications = items;
                  for h in &mut self.hosts {
@@ -5221,7 +5289,7 @@ index 261322c..4794e04 100644
                      if h.right_mode == RightPanelMode::Notifications {
                          h.layout_notifications(&self.notifications, &self.config);
                      }
-@@ -2069,7 +2378,7 @@ impl ShellApp {
+@@ -2069,7 +2429,7 @@ impl ShellApp {
                  let count_changed = self.tray_icons.len() != icons.len();
                  self.tray_icons = icons;
                  for h in &mut self.hosts {
@@ -5230,7 +5298,7 @@ index 261322c..4794e04 100644
                      if h.popout_kind == PopoutKind::TrayOverflow {
                          h.panel_dirty = true;
                      }
-@@ -2079,13 +2388,12 @@ impl ShellApp {
+@@ -2079,13 +2439,12 @@ impl ShellApp {
                  }
              }
              ShellEvent::WindowIconReady(icon) => {
@@ -5249,7 +5317,7 @@ index 261322c..4794e04 100644
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
                      h.panel_dirty |= h.popout_kind == PopoutKind::ActiveWindow;
-@@ -2112,7 +2420,7 @@ impl ShellApp {
+@@ -2112,7 +2471,7 @@ impl ShellApp {
              ShellEvent::ClockTick => {
                  for h in &mut self.hosts {
                      h.bar_dirty = true;
@@ -5258,7 +5326,7 @@ index 261322c..4794e04 100644
                  }
              }
              ShellEvent::ExplorerRestarted => self.schedule_appbar_check(),
-@@ -2191,6 +2499,7 @@ impl ShellApp {
+@@ -2191,6 +2550,7 @@ impl ShellApp {
              }
              // Input queued before SW_HIDE can arrive after a fullscreen probe.
              UiMsg::TopTriggerEnter { mon_idx }
@@ -5266,7 +5334,7 @@ index 261322c..4794e04 100644
              | UiMsg::BarMouseMove { mon_idx, .. }
              | UiMsg::BarMouseLeave { mon_idx }
              | UiMsg::BarClick { mon_idx, .. }
-@@ -2201,11 +2510,38 @@ impl ShellApp {
+@@ -2201,11 +2561,38 @@ impl ShellApp {
              | UiMsg::PanelWheel { mon_idx, .. }
                  if self.hosts.get(mon_idx).is_none_or(|h| h.is_fullscreen) => return,
              UiMsg::TopTriggerEnter { mon_idx } => {
@@ -5306,7 +5374,7 @@ index 261322c..4794e04 100644
              UiMsg::BarMouseMove { mon_idx, x, y } => {
                  let mut trigger_popout: Option<(PopoutKind, f32)> = None;
                  let close_delay = Duration::from_millis(self.config.interaction.hover_close_delay_ms);
-@@ -2215,7 +2551,9 @@ impl ShellApp {
+@@ -2215,7 +2602,9 @@ impl ShellApp {
                      for (i, hr) in h.bar_hits.iter().enumerate() {
                          if hr.rect.contains(x, y) {
                              found_idx = Some(i);
@@ -5317,7 +5385,7 @@ index 261322c..4794e04 100644
                                  match hr.action {
                                      BarHitAction::ActiveWindow => trigger_popout = Some((PopoutKind::ActiveWindow, hr.center_y)),
                                      BarHitAction::Status(k) if k != PopoutKind::None => trigger_popout = Some((k, hr.center_y)),
-@@ -2252,6 +2590,10 @@ impl ShellApp {
+@@ -2252,6 +2641,10 @@ impl ShellApp {
                  }
              }
              UiMsg::PanelMouseMove { mon_idx, x, y, left_down } => {
@@ -5328,7 +5396,33 @@ index 261322c..4794e04 100644
                  let mut drag_vol: Option<(bool, f32)> = None;
                  let mut drag_setting: Option<Setting> = None;
                  if let Some(h) = self.hosts.get_mut(mon_idx) {
-@@ -2325,7 +2667,7 @@ impl ShellApp {
+@@ -2292,17 +2685,14 @@ impl ShellApp {
+                             h.panel_dirty = true;
+                         }
+                     }
+-                    if left_down {
+-                        for hr in &h.panel_hits {
+-                            if hr.contains(x, y) {
+-                                let frac = ((x - hr.rect.x) / hr.rect.w.max(1.0)).clamp(0.0, 1.0);
+-                                match hr.action {
+-                                    PanelClickAction::AudioSetVolume => drag_vol = Some((false, frac)),
+-                                    PanelClickAction::MicSetVolume => drag_vol = Some((true, frac)),
+-                                    PanelClickAction::SettingSlider(slider) => drag_setting = Some(slider.at(frac)),
+-                                    _ => {}
+-                                }
+-                            }
++                    let under = new_hov_idx.map(|i| &h.panel_hits[i]);
++                    if let Some(slider) = h.slider.moved(left_down, under) {
++                        let frac = slider.along(x);
++                        match slider.action {
++                            PanelClickAction::AudioSetVolume => drag_vol = Some((false, frac)),
++                            PanelClickAction::MicSetVolume => drag_vol = Some((true, frac)),
++                            PanelClickAction::SettingSlider(slider) => drag_setting = Some(slider.at(frac)),
++                            _ => {}
+                         }
+                     }
+                 }
+@@ -2325,7 +2715,7 @@ impl ShellApp {
                      if h.hovered_tray_idx.take().is_some() | h.hovered_panel_idx.take().is_some() {
                          h.panel_dirty = true;
                      }
@@ -5337,7 +5431,7 @@ index 261322c..4794e04 100644
                          h.hover_close_at = Some(Instant::now() + delay);
                      }
                  }
-@@ -2391,6 +2733,7 @@ impl ShellApp {
+@@ -2391,6 +2781,7 @@ impl ShellApp {
                          }
                          BarHitAction::KeepAwake => self.apply_keep_awake(false),
                          BarHitAction::Power => self.trigger_action("session"),
@@ -5345,7 +5439,7 @@ index 261322c..4794e04 100644
                      }
                  } else {
                      // Clicking empty space on the bar cleanly dismisses any open panel
-@@ -2423,6 +2766,16 @@ impl ShellApp {
+@@ -2423,6 +2814,16 @@ impl ShellApp {
                  let local_y = y - h.desc.rect.top as f32;
                  let mon_h = h.desc.height() as f32;
                  let hmon = h.desc.hmon;
@@ -5362,9 +5456,21 @@ index 261322c..4794e04 100644
                  let on_ws = h.bar_hits.iter().any(|hr| {
                      matches!(hr.action, BarHitAction::Workspace(_))
                          && local_y >= hr.rect.y - 12.0
-@@ -2457,6 +2810,11 @@ impl ShellApp {
+@@ -2448,6 +2849,7 @@ impl ShellApp {
+                     }));
+                     h.playback.pointer(on_play, false);
+                 }
++                let held = h.slider.released();
+                 let mon_rect = h.desc.rect;
+                 let Some(panel_origin) = h.panel_input_target else { return };
+                 let screen_pt = POINT {
+@@ -2455,8 +2857,14 @@ impl ShellApp {
+                     y: mon_rect.top + panel_origin.y.floor() as i32 + y as i32,
+                 };
                  let Some((x, y)) = h.panel_point(x, y) else { return };
-                 let hit = h.panel_hits.iter().position(|hr| hr.contains(x, y))
+-                let hit = h.panel_hits.iter().position(|hr| hr.contains(x, y))
++                let hit = h.panel_hits.iter()
++                    .position(|hr| held.as_ref().map_or_else(|| hr.contains(x, y), |held| hr.action == held.action))
                      .map(|i| (i, h.panel_hits[i].clone()));
 +                if hit.is_none() && h.glancing() {
 +                    // Anywhere but on a button: the whole dashboard.
@@ -5374,7 +5480,7 @@ index 261322c..4794e04 100644
                  if let Some((hit_index, hr)) = hit {
                      match hr.action {
                          PanelClickAction::AudioToggleMute => self.audio_ctl.toggle_mute(),
-@@ -2498,6 +2856,11 @@ impl ShellApp {
+@@ -2498,6 +2906,11 @@ impl ShellApp {
                                  entered_media = target == 1 && hm.dashboard.tab() != 1;
                                  hm.dashboard.select(target);
                                  hm.panel_dirty = true;
@@ -5386,7 +5492,7 @@ index 261322c..4794e04 100644
                              }
                              if entered_media {
                                  self.retry_failed_lyrics();
-@@ -2530,8 +2893,8 @@ impl ShellApp {
+@@ -2530,8 +2943,8 @@ impl ShellApp {
                              set_power_profile(mode, self.battery.plugged_in);
                              self.handle_shell_event(ShellEvent::BatteryUpdated(read_battery_state()));
                          }
@@ -5397,7 +5503,7 @@ index 261322c..4794e04 100644
                                  self.seek_media(fraction);
                              }
                          }
-@@ -2621,6 +2984,9 @@ impl ShellApp {
+@@ -2621,6 +3034,9 @@ impl ShellApp {
                                  self.notif_ctl.dismiss(item.id);
                              }
                          }
@@ -5407,7 +5513,7 @@ index 261322c..4794e04 100644
                          PanelClickAction::WifiConnect(ssid) => self.devices_ctl.connect_wifi(ssid),
                          PanelClickAction::BluetoothDevice(id) => self.devices_ctl.toggle_bluetooth(id),
                          PanelClickAction::LyricsToggle => {
-@@ -2680,16 +3046,34 @@ impl ShellApp {
+@@ -2680,16 +3096,34 @@ impl ShellApp {
              if let Some(h) = self.hosts.get_mut(i) {
                  // Ground-truth cursor-outside check ONLY while a hover popout or dashboard is open
                  // (zero polling when closed!). Catches fast mouse exits even if Windows drops WM_MOUSELEAVE.
@@ -5447,7 +5553,7 @@ index 261322c..4794e04 100644
                              // Top trigger strip along the dashboard's horizontal span (plus 1.2s grace
                              // when opened via clock/logo click so user can move cursor up to dashboard)
                              let grace = h.dash_grace_until.is_some_and(|until| now < until);
-@@ -2710,18 +3094,20 @@ impl ShellApp {
+@@ -2710,18 +3144,20 @@ impl ShellApp {
                                      })
                                      .unwrap_or(false);
                              on_matching_bar_mod
@@ -5471,7 +5577,7 @@ index 261322c..4794e04 100644
                              }
                          }
                      }
-@@ -2746,7 +3132,7 @@ impl ShellApp {
+@@ -2746,7 +3182,7 @@ impl ShellApp {
                          h.toast_close_at = None;
                      }
                  }
@@ -5480,7 +5586,7 @@ index 261322c..4794e04 100644
                      need_gauge_refresh = true;
                  }
              }
-@@ -2785,6 +3171,7 @@ impl ShellApp {
+@@ -2785,6 +3221,7 @@ impl ShellApp {
              active_icon: self.motionwm.focused_window.as_ref()
                  .and_then(|w| self.window_icons.iter().find(|i| i.matches(w)))
                  .map(|i| &i.bgra),
@@ -5488,7 +5594,7 @@ index 261322c..4794e04 100644
              active_preview: self.active_preview.as_ref(),
              brightness_pct: self.brightness_pct,
              wifi_radio: self.wifi_radio,
-@@ -2827,6 +3214,60 @@ impl ShellApp {
+@@ -2827,6 +3264,59 @@ impl ShellApp {
              let mut tray_motion = false;
              let mut opacity_changed = false;
              let mut update_left = 0;
@@ -5496,7 +5602,6 @@ index 261322c..4794e04 100644
 +                tray_icons: snap.tray_icons.len(),
 +                preview_aspect: h.preview_aspect,
 +                audio_outputs: snap.audio.outputs.len(),
-+                wifi_switch: snap.wifi_radio.is_some(),
 +                wifi_rows: wifi_rows(snap.wifi, snap.wifi_radio),
 +                bluetooth_rows: bluetooth_rows(snap.bluetooth_devices, snap.bluetooth.powered),
 +            };
@@ -5549,7 +5654,7 @@ index 261322c..4794e04 100644
              if dt > 0.0 {
                  for channel in &mut h.bar_feedback {
                      bar_motion |= channel.step(dt);
-@@ -2858,26 +3299,24 @@ impl ShellApp {
+@@ -2858,26 +3348,24 @@ impl ShellApp {
                  // Reveal an already-painted panel. Start its live content as
                  // it reaches the screen, keeping the fast part of the entrance
                  // and tab slides free of repeated surface uploads.
@@ -5587,7 +5692,7 @@ index 261322c..4794e04 100644
                  }
              }
  
-@@ -2893,10 +3332,21 @@ impl ShellApp {
+@@ -2893,10 +3381,21 @@ impl ShellApp {
                  h.osd_close_at = None;
                  h.toast_close_at = None;
                  h.active_toast = None;
@@ -5610,7 +5715,7 @@ index 261322c..4794e04 100644
                  let (_, _, compact, mods) =
                      snap.config.resolved_monitor(&h.desc.device_name, h.desc.is_portrait());
                  h.tree.ensure_bar_size(h.bar_w_px as i32, h.desc.height())?;
-@@ -2927,17 +3377,17 @@ impl ShellApp {
+@@ -2927,17 +3426,17 @@ impl ShellApp {
              }
  
              if h.clip_dirty || h.panel_dirty || opacity_changed || tray_motion {
@@ -5636,7 +5741,7 @@ index 261322c..4794e04 100644
                      h.tree.update_clip(gfx, &spec)?;
                      h.clip_dirty = false;
                  }
-@@ -2945,7 +3395,9 @@ impl ShellApp {
+@@ -2945,7 +3444,9 @@ impl ShellApp {
                  if h.panel_rect != panel_rect || target_changed || opacity_changed {
                      h.panel_rect = panel_rect;
                      h.panel_target_size = target_sz;
@@ -5647,7 +5752,7 @@ index 261322c..4794e04 100644
                      if target_changed {
                          update_left = 0;
                          h.panel_dirty = true;
-@@ -2970,31 +3422,33 @@ impl ShellApp {
+@@ -2970,31 +3471,33 @@ impl ShellApp {
                                  render::draw::Hover {index: hov_panel, strength: h.hover_fade.value}
                              };
                              let cal_off = h.cal_month_offset;
@@ -5686,7 +5791,7 @@ index 261322c..4794e04 100644
                                          RightPanelMode::None => Ok(()),
                                      },
                                      ActivePanelSlot::Popout => draw_popout_panel(
-@@ -3054,10 +3508,23 @@ impl ShellApp {
+@@ -3054,10 +3557,23 @@ impl ShellApp {
                  let rem = dl.saturating_duration_since(now).as_millis() as u32;
                  wait = wait.min(rem.max(1));
              }
@@ -5712,7 +5817,7 @@ index 261322c..4794e04 100644
          }
          wait
 diff --git a/crates/caelestia-shell/src/motion_tests.rs b/crates/caelestia-shell/src/motion_tests.rs
-index b76b829..bba771b 100644
+index b76b829..e287a31 100644
 --- a/crates/caelestia-shell/src/motion_tests.rs
 +++ b/crates/caelestia-shell/src/motion_tests.rs
 @@ -58,6 +58,7 @@ fn visible_motion() -> Result<()> {
@@ -5723,6 +5828,15 @@ index b76b829..bba771b 100644
                  window_processes: if app.is_empty() {
                      vec![]
                  } else {
+@@ -229,7 +230,7 @@ fn visible_motion() -> Result<()> {
+                         _ => PopoutKind::ActiveWindow,
+                     };
+                     // The snapshot below has a Wi-Fi radio, so the popout carries its switch.
+-                    let content = PopoutContent { tray_icons: tray.len(), wifi_switch: true, ..Default::default() };
++                    let content = PopoutContent { tray_icons: tray.len(), ..Default::default() };
+                     let (w, height) = h.popout_target_dims_px(kind, &config, content);
+                     let y = h.desc.height() as f32 * if scene == "preview" { 0.24 } else { 0.58 };
+                     let open = h.popout_kind != PopoutKind::None;
 @@ -268,7 +269,6 @@ fn visible_motion() -> Result<()> {
                          .set_target(1., 0.5, AnimCurve::ExpressiveDefaultSpatial);
                      h.cpu_anim.set_target(38., 0.36, AnimCurve::StandardDecel);
@@ -6045,7 +6159,7 @@ index c05b419..36d9edf 100644
      }
  
 diff --git a/crates/caelestia-shell/src/render/draw.rs b/crates/caelestia-shell/src/render/draw.rs
-index 382ea78..4a47276 100644
+index 382ea78..d48097a 100644
 --- a/crates/caelestia-shell/src/render/draw.rs
 +++ b/crates/caelestia-shell/src/render/draw.rs
 @@ -45,10 +45,10 @@ use caelestia_core::motionwm::{app_category_icon, MotionWmMonitorState, MotionWm
@@ -6089,7 +6203,7 @@ index 382ea78..4a47276 100644
  }
  
  #[derive(Clone, Debug, PartialEq)]
-@@ -129,23 +132,13 @@ pub struct PanelHitRegion {
+@@ -129,23 +132,24 @@ pub struct PanelHitRegion {
  
  impl PanelHitRegion {
      pub fn contains(&self, x: f32, y: f32) -> bool {
@@ -6100,6 +6214,17 @@ index 382ea78..4a47276 100644
 -            _ => self.rect.contains(x, y),
 -        }
 +        self.rect.contains(x, y)
++    }
++
++    /// Whether it's dragged. A slider keeps the pointer until the button is let go.
++    pub fn is_slider(&self) -> bool {
++        use PanelClickAction::*;
++        matches!(self.action, AudioSetVolume | MicSetVolume | SettingSlider(_))
++    }
++
++    /// How far along it `x` is, from 0 to 1.
++    pub fn along(&self, x: f32) -> f32 {
++        ((x - self.rect.x) / self.rect.w.max(1.)).clamp(0., 1.)
      }
  
      /// Where a seek at this point lands, as a fraction of the track.
@@ -6115,7 +6240,7 @@ index 382ea78..4a47276 100644
              _ => None,
          }
      }
-@@ -167,6 +160,8 @@ pub struct RenderSnapshot<'a> {
+@@ -167,6 +171,8 @@ pub struct RenderSnapshot<'a> {
      pub notifications: &'a [NotificationItem],
      pub tray_icons: &'a [TrayIconInfo],
      pub active_icon: Option<&'a SharedBitmap>,
@@ -6124,7 +6249,7 @@ index 382ea78..4a47276 100644
      pub active_preview: Option<&'a WindowPreview>,
      pub brightness_pct: f32,
      /// `None` without a Wi-Fi radio.
-@@ -240,10 +235,9 @@ pub struct RenderCache {
+@@ -240,10 +246,9 @@ pub struct RenderCache {
      /// everything it fills, so each set of stops is built once.
      ramps: RefCell<Vec<(Vec<D2D1_GRADIENT_STOP>, ID2D1GradientStopCollection)>>,
      album: OnceCell<ID2D1Bitmap1>,
@@ -6136,7 +6261,7 @@ index 382ea78..4a47276 100644
      round_stroke: OnceCell<ID2D1StrokeStyle>,
  }
  
-@@ -276,6 +270,7 @@ impl RenderCache {
+@@ -276,6 +281,7 @@ impl RenderCache {
  
      pub fn clear_album(&mut self) {
          self.album.take();
@@ -6144,7 +6269,7 @@ index 382ea78..4a47276 100644
      }
  
      fn icon(&self, dc: &ID2D1DeviceContext, icon: &SharedBitmap) -> Result<ID2D1Bitmap1> {
-@@ -314,6 +309,12 @@ impl RenderCache {
+@@ -314,6 +320,12 @@ impl RenderCache {
          self.portrait.get()
      }
  
@@ -6157,7 +6282,7 @@ index 382ea78..4a47276 100644
      fn album(&self, dc: &ID2D1DeviceContext, media: &MediaState) -> Option<&ID2D1Bitmap1> {
          if self.album.get().is_none() {
              let (w, h, bytes) = media.art_bgra.as_deref()?;
-@@ -323,6 +324,52 @@ impl RenderCache {
+@@ -323,6 +335,52 @@ impl RenderCache {
      }
  }
  
@@ -6210,7 +6335,7 @@ index 382ea78..4a47276 100644
  fn draw_active_icon(dc: &ID2D1DeviceContext, cache: &RenderCache, snap: &RenderSnapshot<'_>, dst: RectF) -> bool {
      snap.active_icon.is_some_and(|icon| {
          cache.icon(dc, icon).and_then(|bitmap| draw_bitmap(dc, &bitmap, dst)).is_ok()
-@@ -355,12 +402,16 @@ fn upload_bitmap(dc: &ID2D1DeviceContext, w: u32, h: u32, bgra: &[u8]) -> Result
+@@ -355,12 +413,16 @@ fn upload_bitmap(dc: &ID2D1DeviceContext, w: u32, h: u32, bgra: &[u8]) -> Result
  }
  
  fn draw_bitmap(dc: &ID2D1DeviceContext, bmp: &ID2D1Bitmap1, dst: RectF) -> Result<()> {
@@ -6228,7 +6353,7 @@ index 382ea78..4a47276 100644
              D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
              None,
              None,
-@@ -834,9 +885,11 @@ pub fn draw_bar(
+@@ -834,9 +896,11 @@ pub fn draw_bar(
  // Panel Content Renderers (Popouts, OSD, Session, Dashboard, Notifications)
  // ============================================================================
  
@@ -6241,7 +6366,7 @@ index 382ea78..4a47276 100644
  mod playback;
  pub use playback::PlaybackMotion;
  pub use panels::{
-@@ -846,6 +899,9 @@ pub use panels::{
+@@ -846,6 +910,9 @@ pub use panels::{
  
  use super::dashboard::{Dashboard, HEADER_TABS, SETTINGS_TAB};
  
@@ -6251,7 +6376,7 @@ index 382ea78..4a47276 100644
  pub fn draw_dashboard_panel(
      dc: &ID2D1DeviceContext,
      offset: POINT,
-@@ -856,8 +912,6 @@ pub fn draw_dashboard_panel(
+@@ -856,8 +923,6 @@ pub fn draw_dashboard_panel(
      cache: &RenderCache,
      playback: &PlaybackMotion,
      cal_month_offset: i32,
@@ -6260,7 +6385,7 @@ index 382ea78..4a47276 100644
      smooth_cpu: f32,
      smooth_ram: f32,
      smooth_disk: f32,
-@@ -879,7 +933,6 @@ pub fn draw_dashboard_panel(
+@@ -879,7 +944,6 @@ pub fn draw_dashboard_panel(
          snap.config.appearance.layer_opacity,
          snap.wall_luminance,
      );
@@ -6268,7 +6393,7 @@ index 382ea78..4a47276 100644
  
      unsafe {
          dc.SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-@@ -890,11 +943,12 @@ pub fn draw_dashboard_panel(
+@@ -890,11 +954,12 @@ pub fn draw_dashboard_panel(
  
      let inner_w = w - pad * 2.0;
      let split = dashboard.body_top();
@@ -6284,7 +6409,7 @@ index 382ea78..4a47276 100644
  
      let body_y = split + pad;
      let inner_h = (h - body_y - pad).max(dp(160.0));
-@@ -906,8 +960,7 @@ pub fn draw_dashboard_panel(
+@@ -906,8 +971,7 @@ pub fn draw_dashboard_panel(
              1 => {
                  let card = RectF::new(pad, body_y, inner_w, inner_h);
                  return media_page::draw(
@@ -6294,7 +6419,7 @@ index 382ea78..4a47276 100644
                  );
              }
              2 => {
-@@ -927,179 +980,85 @@ pub fn draw_dashboard_panel(
+@@ -927,179 +991,85 @@ pub fn draw_dashboard_panel(
              _ => {}
          }
  
@@ -6518,7 +6643,7 @@ index 382ea78..4a47276 100644
                  unsafe { dc.FillRoundedRectangle(&rrect(area, dp(20.)), &highlight) };
              }
              out_hits.push(PanelHitRegion {rect:area, action:PanelClickAction::DashTab(target)});
-@@ -1136,47 +1095,6 @@ fn fill_m3_card(dc: &ID2D1DeviceContext, r: RectF, rad: f32, bg: Rgba, rim: Rgba
+@@ -1136,47 +1106,6 @@ fn fill_m3_card(dc: &ID2D1DeviceContext, r: RectF, rad: f32, bg: Rgba, rim: Rgba
      Ok(())
  }
  
@@ -6566,7 +6691,7 @@ index 382ea78..4a47276 100644
  /// Draws a BGRA bitmap clipped cleanly to a rounded rectangle (used for live ActiveWindow preview).
  fn draw_rounded_bgra_bitmap(
      dc: &ID2D1DeviceContext,
-@@ -1211,94 +1129,7 @@ fn draw_rounded_bitmap(dc: &ID2D1DeviceContext, bitmap: &ID2D1Bitmap1, dst: Rect
+@@ -1211,94 +1140,7 @@ fn draw_rounded_bitmap(dc: &ID2D1DeviceContext, bitmap: &ID2D1Bitmap1, dst: Rect
      res
  }
  
@@ -6662,7 +6787,7 @@ index 382ea78..4a47276 100644
      if timeline.duration.is_finite() && timeline.duration > 0.0 {
          timeline.elapsed()
      } else {
-@@ -1330,11 +1161,6 @@ fn draw_m3_segmented_arc(
+@@ -1330,11 +1172,6 @@ fn draw_m3_segmented_arc(
  ) -> Result<()> {
      let factory = unsafe { dc.GetFactory()? };
      let frac = if frac.is_finite() { frac.clamp(0., 1.) } else { 0. };
@@ -6674,7 +6799,7 @@ index 382ea78..4a47276 100644
  
      let draw_seg = |s_deg: f32, sw_deg: f32, c: Rgba| -> Result<()> {
          if sw_deg <= 1.0 {
-@@ -1364,80 +1190,14 @@ fn draw_m3_segmented_arc(
+@@ -1364,80 +1201,14 @@ fn draw_m3_segmented_arc(
          Ok(())
      };
  
@@ -6762,7 +6887,7 @@ index 382ea78..4a47276 100644
      Ok(())
  }
  
-@@ -1495,9 +1255,9 @@ fn draw_calendar_card(
+@@ -1495,9 +1266,9 @@ fn draw_calendar_card(
      // Interactive `<  Month Year  >` header matching upstream `Calendar.qml`
      let nav_y = r.y + dp(8.0);
      let nav_sz = dp(30.0);
@@ -6775,7 +6900,7 @@ index 382ea78..4a47276 100644
  
      // The transport indexes follow the calendar controls even on media-only frames.
      let first = out_hits.len();
-@@ -1532,8 +1292,8 @@ fn draw_calendar_card(
+@@ -1532,8 +1303,8 @@ fn draw_calendar_card(
      }
      draw_text(
          dc, fonts, &header, FAMILY_SANS, dp(15.0),
@@ -6786,7 +6911,7 @@ index 382ea78..4a47276 100644
      )?;
  
      if hovered_panel_idx == Some(first + 2) {
-@@ -1585,7 +1345,8 @@ fn draw_calendar_card(
+@@ -1585,7 +1356,8 @@ fn draw_calendar_card(
          let ink = if is_today {
              pal.on_primary
          } else if in_month {
@@ -6796,7 +6921,7 @@ index 382ea78..4a47276 100644
          } else {
              pal.outline.with_alpha(0.6)
          };
-@@ -1631,8 +1392,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
+@@ -1631,8 +1403,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
  }
  
  /// Everything the bar shows about audio: two glyphs and whether each is red.
@@ -8462,7 +8587,7 @@ index 0000000..2c0ecb7
 +    Ok(())
 +}
 diff --git a/crates/caelestia-shell/src/render/draw/panels.rs b/crates/caelestia-shell/src/render/draw/panels.rs
-index efd4767..90f1b39 100644
+index efd4767..7446935 100644
 --- a/crates/caelestia-shell/src/render/draw/panels.rs
 +++ b/crates/caelestia-shell/src/render/draw/panels.rs
 @@ -21,6 +21,7 @@ fn gradient(
@@ -8490,7 +8615,15 @@ index efd4767..90f1b39 100644
  
  /// Output devices listed in the volume popup.
  const OUTPUT_ROWS: usize = 6;
-@@ -75,6 +76,7 @@ pub fn popout_size(kind: PopoutKind, content: PopoutContent) -> (f32, f32) {
+@@ -48,7 +49,6 @@ pub struct PopoutContent {
+     pub tray_icons: usize,
+     pub preview_aspect: Option<f32>,
+     pub audio_outputs: usize,
+-    pub wifi_switch: bool,
+     /// Rows in the Wi-Fi popup's network list.
+     pub wifi_rows: usize,
+     /// Rows in the Bluetooth popup's device list.
+@@ -75,6 +75,7 @@ pub fn popout_size(kind: PopoutKind, content: PopoutContent) -> (f32, f32) {
              TRAY_PAD * 2. + TRAY_COLUMNS as f32 * TRAY_CELL,
              TRAY_TOP + content.tray_icons.div_ceil(TRAY_COLUMNS).max(1) as f32 * TRAY_CELL + TRAY_PAD,
          ),
@@ -8498,7 +8631,7 @@ index efd4767..90f1b39 100644
          PopoutKind::None => (0., 0.),
      }
  }
-@@ -95,7 +97,7 @@ pub struct Hover {
+@@ -95,7 +96,7 @@ pub struct Hover {
  }
  
  impl Hover {
@@ -8507,7 +8640,7 @@ index efd4767..90f1b39 100644
          if self.index == Some(index) { self.strength } else { 0. }
      }
  }
-@@ -112,7 +114,7 @@ fn layered(snap: &RenderSnapshot<'_>) -> M3DarkPalette {
+@@ -112,7 +113,7 @@ fn layered(snap: &RenderSnapshot<'_>) -> M3DarkPalette {
      }
  }
  
@@ -8516,7 +8649,7 @@ index efd4767..90f1b39 100644
      dc: &'a ID2D1DeviceContext,
      fonts: &'a FontEngine,
      p: &'a M3DarkPalette,
-@@ -124,7 +126,7 @@ fn r(x: f32, y: f32, w: f32, h: f32) -> RectF {
+@@ -124,7 +125,7 @@ fn r(x: f32, y: f32, w: f32, h: f32) -> RectF {
      RectF::new(x, y, w, h)
  }
  
@@ -8525,7 +8658,7 @@ index efd4767..90f1b39 100644
      let channel = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round() as u8;
      Rgba::new(channel(a.r, b.r), channel(a.g, b.g), channel(a.b, b.b), channel(a.a, b.a))
  }
-@@ -140,20 +142,20 @@ fn output_icon(form: u32) -> &'static str {
+@@ -140,20 +141,20 @@ fn output_icon(form: u32) -> &'static str {
  }
  
  impl<'a> Panel<'a> {
@@ -8550,7 +8683,7 @@ index efd4767..90f1b39 100644
          if b.w <= 0. || b.h <= 0. {
              return Ok(());
          }
-@@ -165,7 +167,7 @@ impl<'a> Panel<'a> {
+@@ -165,7 +166,7 @@ impl<'a> Panel<'a> {
      fn line(&self, x: f32, y: f32, w: f32) -> Result<()> {
          self.fill(r(x, y, w, 1. / self.scale), 0., self.p.outline.with_alpha(0.25))
      }
@@ -8559,7 +8692,7 @@ index efd4767..90f1b39 100644
          &self,
          b: RectF,
          txt: &str,
-@@ -188,7 +190,7 @@ impl<'a> Panel<'a> {
+@@ -188,7 +189,7 @@ impl<'a> Panel<'a> {
              false,
          )
      }
@@ -8568,7 +8701,7 @@ index efd4767..90f1b39 100644
          let fmt = self.fonts.create_format(
              FAMILY_SANS, size * self.scale, FontEngine::weight_normal(),
              DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_PARAGRAPH_ALIGNMENT_CENTER, false,
-@@ -211,7 +213,7 @@ impl<'a> Panel<'a> {
+@@ -211,7 +212,7 @@ impl<'a> Panel<'a> {
              self.px(b), color, false,
          )
      }
@@ -8577,7 +8710,196 @@ index efd4767..90f1b39 100644
          draw_text(
              self.dc,
              self.fonts,
-@@ -356,18 +358,6 @@ impl<'a> Panel<'a> {
+@@ -226,93 +227,80 @@ impl<'a> Panel<'a> {
+             false,
+         )
+     }
++    /// The last row, which opens Windows' own settings.
+     fn settings(&self, label: &str, uri: &'static str, hover: Hover, hits: &mut Vec<PanelHitRegion>) -> Result<()> {
+-        let (w, y) = (self.width(), self.height() - 55.);
+-        let b = r(14., y, w - 28., 40.);
+-        let active = hover.at(hits.len());
+-        self.fill(b, 13., self.p.surface_container_high)?;
+-        self.fill(b, 13., self.p.primary.with_alpha(active * 0.16))?;
+-        let tint = self.p.primary;
+-        self.icon(r(26., y, 20., 40.), "settings", 17., tint)?;
+-        self.text(r(56., y, w - 110., 40.), label, 13., tint, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-        self.icon(r(w - 48. + active * 1.5, y - active * 1.5, 24., 40.), "arrow_outward", 16., tint)?;
++        let (w, y) = (self.width(), self.height() - 46.);
++        self.line(20., y - 5., w - 40.)?;
++        let b = r(10., y, w - 20., 36.);
++        self.highlight(b, hover.at(hits.len()))?;
++        self.text(r(20., y, w - 40., 36.), &format!("{label}…"), 13., self.p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+         hits.push(PanelHitRegion { rect: self.px(b), action: PanelClickAction::OpenSettings(uri) });
+         Ok(())
+     }
+-    fn summary(&self, glyph: &str, title: &str, detail: &str, active: bool) -> Result<()> {
+-        let circle = r(20., 17., 44., 44.);
++    /// The light on a row under the pointer.
++    fn highlight(&self, b: RectF, hot: f32) -> Result<()> {
++        self.fill(b, 12., self.p.on_surface.with_alpha(0.1 * hot))
++    }
++    /// A panel's title and, under it, how things stand.
++    fn heading(&self, title: &str, detail: &str) -> Result<()> {
++        self.title(r(20., 16., self.width() - 100., 23.), title)?;
++        self.sub(r(20., 38., self.width() - 100., 20.), detail)
++    }
++    /// A round icon, lit while what it stands for is on.
++    fn badge(&self, x: f32, cy: f32, size: f32, glyph: &str, on: bool, hot: f32) -> Result<RectF> {
+         let p = self.p;
+-        self.fill(circle, 22., if active { p.primary_container } else { p.surface_container_high })?;
+-        self.icon(circle, glyph, 23., if active { p.on_primary_container } else { p.on_surface_variant })?;
+-        self.title(r(78., 16., self.width() - 98., 23.), title)?;
+-        self.sub(r(78., 39., self.width() - 98., 20.), detail)
++        let circle = r(x, cy - size * 0.5, size, size);
++        let ink = if on { p.on_primary } else { p.on_surface };
++        self.fill(circle, size, if on { p.primary } else { p.surface_container_highest })?;
++        self.fill(circle, size, ink.with_alpha(0.12 * hot))?;
++        self.icon(circle, glyph, size * 0.56, ink)?;
++        Ok(circle)
+     }
++    /// A thick slider with its icon inside, dragged anywhere along it.
++    fn capsule(&self, track: RectF, level: f32, muted: bool) -> Result<()> {
++        let p = self.p;
++        let level = if muted { 0. } else { level.clamp(0., 1.) };
++        self.fill(track, 14., p.surface_container_highest)?;
++        // Its edge is under the pointer that drags it, but it's never narrower than its round end.
++        let filled = r(track.x, track.y, (track.w * level).max(track.h), track.h);
++        self.fill(filled, 14., if muted { p.outline } else { p.primary })
++    }
++    /// The sound level or the microphone's: a name and a number over a capsule.
+     fn slider(
+-        &self,
+-        y: f32,
+-        mic: bool,
+-        audio: &AudioState,
+-        hover: Hover,
+-        hits: &mut Vec<PanelHitRegion>,
++        &self, y: f32, mic: bool, audio: &AudioState, hover: Hover, hits: &mut Vec<PanelHitRegion>,
+     ) -> Result<()> {
+         use PanelClickAction::*;
+-        let p = self.p;
+-        let (name, level, muted, glyph, toggle, set) = if mic {
+-            (
+-                "Microphone",
+-                audio.mic_volume,
+-                audio.mic_muted,
+-                if audio.mic_muted { "mic_off" } else { "mic" },
+-                MicToggleMute,
+-                MicSetVolume,
+-            )
+-        } else {
+-            (
+-                "Volume",
+-                audio.volume,
+-                audio.muted,
+-                volume_icon(audio.volume, audio.muted),
+-                AudioToggleMute,
+-                AudioSetVolume,
+-            )
+-        };
+-        let level = level.clamp(0., 1.);
+-        let color = if muted {
+-            p.error
+-        } else if mic {
+-            p.tertiary
++        let (p, w) = (self.p, self.width());
++        let (name, level, muted, toggle, set) = if mic {
++            ("Microphone", audio.mic_volume, audio.mic_muted, MicToggleMute, MicSetVolume)
+         } else {
+-            p.primary
++            ("Sound", audio.volume, audio.muted, AudioToggleMute, AudioSetVolume)
+         };
+-        let button = r(18., y + 5., 42., 42.);
+-        self.fill(button, 21., color.with_alpha(0.13 + 0.13 * hover.at(hits.len())))?;
+-        self.icon(button, glyph, 21., color)?;
+-        hits.push(PanelHitRegion { rect: self.px(button), action: toggle });
+-        let x = 76.;
+-        let span = self.width() - x - 25.;
+-        self.text(r(x, y, span - 55., 22.), name, 14., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        self.text(r(20., y, w - 100., 22.), name, if mic { 13. } else { 15. }, p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+         let number = if muted { "Muted".into() } else { format!("{:.0}%", level * 100.) };
+-        self.text(r(x + span - 60., y, 65., 22.), &number, 13., color, DWRITE_TEXT_ALIGNMENT_TRAILING, true)?;
+-        let track_y = y + 37.;
+-        let handle = x + span * level;
+-        let rad = 6. + 2. * hover.at(hits.len());
+-        self.fill(r(x, track_y - 3., span, 6.), 3., p.surface_container_highest)?;
+-        self.fill(r(x, track_y - 3., span * level, 6.), 3., if muted { p.outline } else { color })?;
+-        self.fill(r(handle - rad - 2., track_y - rad - 2., 2. * rad + 4., 2. * rad + 4.), 14., p.surface)?;
+-        self.fill(r(handle - rad, track_y - rad, 2. * rad, 2. * rad), rad, color)?;
+-        hits.push(PanelHitRegion { rect: self.px(r(x, track_y - 14., span, 28.)), action: set });
++        self.text(r(w - 90., y, 70., 22.), &number, 12.5, p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
++        let track = r(18., y + 27., w - 36., 28.);
++        self.capsule(track, level, muted)?;
++        // The icon mutes.
++        let button = r(track.x, track.y, 28., 28.);
++        self.fill(button, 14., p.on_primary.with_alpha(0.12 * hover.at(hits.len())))?;
++        if mic {
++            self.icon(button, if muted { "mic_off" } else { "mic" }, 17., p.on_primary)?;
++        } else {
++            let (b, s) = (self.px(button), self.scale);
++            glyphs::draw(self.dc, glyphs::speaker(audio), b.x + b.w * 0.5 + 1.5 * s, b.y + b.h * 0.5, 0.78 * s, p.on_primary)?;
++        }
++        hits.push(PanelHitRegion { rect: self.px(RectF { y: button.y - 3., h: 32., ..button }), action: toggle });
++        hits.push(PanelHitRegion { rect: self.px(RectF { y: track.y - 2., h: 32., ..track }), action: set });
+         Ok(())
+     }
+-    /// A pill switch. `on` is the knob's animated position, 0 to 1.
++    /// A switch, green when it's on. `on` is the knob's animated position, 0 to 1.
+     fn switch(&self, b: RectF, on: f32, hot: f32) -> Result<()> {
+-        let p = self.p;
+         let on = on.clamp(0., 1.);
+-        self.fill(b, b.h * 0.5, mix(p.surface_container_highest, p.primary, on))?;
+-        let (cx, cy) = (b.x + b.h * 0.5 + (b.w - b.h) * on, b.y + b.h * 0.5);
+-        self.fill(r(cx - 14., cy - 14., 28., 28.), 14., p.primary.with_alpha(0.16 * hot))?;
+-        let radius = 6. + 3. * on;
+-        let knob = mix(p.outline, p.on_primary, on);
+-        self.fill(r(cx - radius, cy - radius, 2. * radius, 2. * radius), radius, knob)
++        self.fill(b, b.h * 0.5, mix(self.p.surface_container_highest, Rgba::from_rgb(48, 209, 88), on))?;
++        self.fill(b, b.h * 0.5, self.p.on_surface.with_alpha(0.08 * hot))?;
++        let size = b.h - 4.;
++        self.fill(r(b.x + 2. + (b.w - b.h) * on, b.y + 2., size, size), size, Rgba::from_rgb(255, 255, 255))
+     }
+     fn outputs(
+         &self,
+@@ -325,7 +313,6 @@ impl<'a> Panel<'a> {
+             return Ok(());
+         }
+         let (p, w) = (self.p, self.width());
+-        self.line(18., y, w - 36.)?;
+         self.text(r(20., y + 6., w - 40., 18.), "Output", 12., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+         // Keep the device in use visible when there are more than fit.
+         let mut shown: Vec<&AudioOutput> = outputs.iter().take(OUTPUT_ROWS).collect();
+@@ -333,41 +320,22 @@ impl<'a> Panel<'a> {
+             shown[OUTPUT_ROWS - 1] = active;
+         }
+         for (i, output) in shown.into_iter().enumerate() {
+-            let row = r(14., y + 27. + i as f32 * OUTPUT_ROW, w - 28., OUTPUT_ROW - 2.);
+-            if output.active {
+-                self.fill(row, 14., p.primary.with_alpha(0.14))?;
+-            }
+-            self.fill(row, 14., p.primary.with_alpha(0.12 * hover.at(hits.len())))?;
+-            let tint = if output.active { p.primary } else { p.on_surface_variant };
+-            self.icon(r(row.x + 10., row.y, 24., row.h), output_icon(output.form), 19., tint)?;
+-            let (x, width) = (row.x + 44., row.w - 80.);
++            let row = r(10., y + 27. + i as f32 * OUTPUT_ROW, w - 20., OUTPUT_ROW - 2.);
++            self.highlight(row, hover.at(hits.len()))?;
++            self.badge(row.x + 9., row.y + row.h * 0.5, 28., output_icon(output.form), output.active, 0.)?;
++            let (x, width) = (row.x + 47., row.w - 60.);
+             if output.detail.is_empty() {
+-                self.text(r(x, row.y, width, row.h), &output.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++                self.text(r(x, row.y, width, row.h), &output.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+             } else {
+-                self.text(r(x, row.y + 4., width, 18.), &output.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++                self.text(r(x, row.y + 4., width, 18.), &output.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+                 self.text(r(x, row.y + 21., width, 16.), &output.detail, 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+             }
+-            if output.active {
+-                self.icon(r(row.right() - 32., row.y, 22., row.h), "check", 17., p.primary)?;
+-            }
+             hits.push(PanelHitRegion { rect: self.px(row), action: PanelClickAction::AudioOutput(output.id.clone()) });
+         }
+         Ok(())
      }
  }
  
@@ -8596,7 +8918,53 @@ index efd4767..90f1b39 100644
  pub fn draw_popout_panel(
      dc: &ID2D1DeviceContext,
      offset: POINT,
-@@ -466,9 +456,9 @@ pub fn draw_popout_panel(
+@@ -425,10 +393,9 @@ pub fn draw_popout_panel(
+         }
+         PopoutKind::Audio => {
+             ui.slider(15., false, snap.audio, hover, hits)?;
+-            ui.line(76., 73., w - 98.)?;
+-            ui.slider(82., true, snap.audio, hover, hits)?;
++            ui.slider(78., true, snap.audio, hover, hits)?;
+             ui.outputs(137., &snap.audio.outputs, hover, hits)?;
+-            ui.settings("Sound settings", "ms-settings:sound", hover, hits)?;
++            ui.settings("Sound Settings", "ms-settings:sound", hover, hits)?;
+         }
+         PopoutKind::Network => devices::network(&ui, snap, switch, hover, hits)?,
+         PopoutKind::Bluetooth => devices::bluetooth(&ui, snap, switch, hover, hits)?,
+@@ -441,24 +408,25 @@ pub fn draw_popout_panel(
+             } else {
+                 "On battery"
+             };
+-            ui.summary(battery_icon(b), &format!("Battery   {}%", b.percent), status, true)?;
++            ui.heading("Battery", status)?;
++            ui.text(r(w - 100., 16., 80., 23.), &format!("{}%", b.percent), 15., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_TRAILING, false)?;
+             let bw = (w - 44.) / 3.;
+             for (i, (glyph, label)) in
+                 [("eco", "Saver"), ("balance", "Balanced"), ("bolt", "Performance")].into_iter().enumerate()
+             {
+-                let tile = r(14. + i as f32 * (bw + 8.), 77., bw, 62.);
++                let tile = r(14. + i as f32 * (bw + 8.), 74., bw, 62.);
+                 let (fill, icon, text) = if b.mode == Some(i as u8) {
+-                    (p.primary_container, p.on_primary_container, p.on_primary_container)
++                    (p.primary, p.on_primary, p.on_primary)
+                 } else {
+-                    (p.surface_container, p.primary, p.on_surface)
++                    (p.surface_container_high, p.on_surface, p.on_surface)
+                 };
+                 ui.fill(tile, 15., fill)?;
+                 ui.fill(tile, 15., p.primary.with_alpha(0.16 * hover.at(hits.len())))?;
+-                ui.icon(r(tile.x, 84., bw, 24.), glyph, 20., icon)?;
+-                ui.text(r(tile.x, 110., bw, 20.), label, 12., text, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
++                ui.icon(r(tile.x, 81., bw, 24.), glyph, 20., icon)?;
++                ui.text(r(tile.x, 107., bw, 20.), label, 12., text, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+                 hits.push(PanelHitRegion { rect: ui.px(tile), action: PanelClickAction::PowerProfile(i as u8) });
+             }
+-            ui.settings("Power settings", "ms-settings:powersleep", hover, hits)?;
++            ui.settings("Power Settings", "ms-settings:powersleep", hover, hits)?;
+         }
+         PopoutKind::TrayOverflow => {
+             let tip = hover_tray
+@@ -466,9 +434,9 @@ pub fn draw_popout_panel(
                  .map(|i| i.tooltip.split_whitespace().collect::<Vec<_>>().join(" "))
                  .unwrap_or_default();
              ui.text(
@@ -8605,20 +8973,20 @@ index efd4767..90f1b39 100644
 -                12.5, p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true,
 +                r(20., 14., w - 40., 22.),
 +                if tip.is_empty() { "Running in the background" } else { &tip },
-+                13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true,
++                13., if tip.is_empty() { p.on_surface_variant } else { p.on_surface }, DWRITE_TEXT_ALIGNMENT_LEADING, !tip.is_empty(),
              )?;
              let inset = (TRAY_CELL - TRAY_ICON) * 0.5;
              for (i, entry) in snap.tray_icons.iter().enumerate() {
-@@ -476,7 +466,7 @@ pub fn draw_popout_panel(
+@@ -476,7 +444,7 @@ pub fn draw_popout_panel(
                  let y = TRAY_TOP + (i / TRAY_COLUMNS) as f32 * TRAY_CELL;
                  let tile = r(x, y, TRAY_CELL, TRAY_CELL);
                  if hover.index == Some(i) {
 -                    ui.fill(tile, 9., p.primary.with_alpha(0.18 * hover.at(i)))?;
-+                    ui.fill(tile, 13., p.primary.with_alpha(0.18 * hover.at(i)))?;
++                    ui.fill(tile, 13., p.on_surface.with_alpha(0.14 * hover.at(i)))?;
                  }
                  if let Some(source) = &entry.icon_bgra {
                      let dst = ui.px(r(x + inset, y + inset, TRAY_ICON, TRAY_ICON));
-@@ -485,6 +475,7 @@ pub fn draw_popout_panel(
+@@ -485,6 +453,7 @@ pub fn draw_popout_panel(
                  hits.push(PanelHitRegion { rect: ui.px(tile), action: PanelClickAction::TrayClick(i) });
              }
          }
@@ -8626,7 +8994,53 @@ index efd4767..90f1b39 100644
          PopoutKind::None => {}
      }
      Ok(())
-@@ -614,170 +605,40 @@ pub(super) fn dashboard_header(
+@@ -507,14 +476,13 @@ pub fn draw_session_panel(
+     let p = &layered(snap);
+     let ui = Panel::new(dc, fonts, p, r(0., 0., w, h), scale);
+     let w = ui.width();
+-    ui.title(r(24., 15., w - 48., 26.), "Session")?;
+-    let awake = r(12., 46., w - 24., 42.);
++    ui.title(r(24., 15., w - 48., 26.), "Power")?;
++    let awake = r(10., 48., w - 20., 40.);
+     let hot = hover.at(hits.len());
+-    ui.fill(awake, 14., p.surface_container)?;
+-    ui.fill(awake, 14., p.primary.with_alpha(0.14 * hot))?;
+-    ui.icon(r(24., awake.y, 26., awake.h), "coffee", 20., p.primary)?;
+-    ui.text(r(58., awake.y, w - 122., awake.h), "Keep awake", 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-    ui.switch(r(w - 62., 56., 40., 22.), switch, hot)?;
++    ui.highlight(awake, hot)?;
++    ui.icon(r(24., awake.y, 26., awake.h), "coffee", 20., p.on_surface)?;
++    ui.text(r(60., awake.y, w - 122., awake.h), "Keep awake", 13.5, p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++    ui.switch(r(w - 60., 57., 38., 22.), switch, hot)?;
+     hits.push(PanelHitRegion { rect: ui.px(awake), action: PanelClickAction::KeepAwake });
+     ui.line(24., 96., w - 48.)?;
+     let items = [
+@@ -530,17 +498,17 @@ pub fn draw_session_panel(
+         if i == 3 {
+             ui.line(24., y - 9., w - 48.)?;
+         }
+-        let rect = r(12., y, w - 24., row - 2.);
+-        let color = if i == 4 { p.error } else { p.primary };
+-        ui.fill(rect, 14., color.with_alpha(0.14 * hover.at(hits.len())))?;
++        let rect = r(10., y, w - 20., row - 2.);
++        let color = if i == 4 { p.error } else { p.on_surface };
++        ui.fill(rect, 12., color.with_alpha(0.12 * hover.at(hits.len())))?;
+         ui.icon(r(24., y, 26., rect.h), icon, 21., color)?;
+         ui.text(
+-            r(64., y, w - 80., rect.h),
++            r(60., y, w - 80., rect.h),
+             label,
+-            14.,
+-            if i == 4 { color } else { p.on_surface },
++            13.5,
++            color,
+             DWRITE_TEXT_ALIGNMENT_LEADING,
+-            true,
++            false,
+         )?;
+         hits.push(PanelHitRegion { rect: ui.px(rect), action: PanelClickAction::SessionAction(action) });
+     }
+@@ -614,170 +582,40 @@ pub(super) fn dashboard_header(
      let ui = Panel::new(dc, fonts, p, r(0., 0., w, h), scale);
      let cy = ui.height() * 0.5;
      let first = dashboard.tab_bounds(0).x;
@@ -8818,10 +9232,10 @@ index efd4767..90f1b39 100644
  }
 diff --git a/crates/caelestia-shell/src/render/draw/panels/control.rs b/crates/caelestia-shell/src/render/draw/panels/control.rs
 new file mode 100644
-index 0000000..fe2f641
+index 0000000..e79c295
 --- /dev/null
 +++ b/crates/caelestia-shell/src/render/draw/panels/control.rs
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,99 @@
 +//! The Control Center: what the bar no longer shows all the time.
 +use super::*;
 +
@@ -8831,17 +9245,6 @@ index 0000000..fe2f641
 +const PAD: f32 = 14.;
 +const GAP: f32 = 10.;
 +const ROUNDING: f32 = 20.;
-+
-+fn round_button(
-+    ui: &Panel<'_>, x: f32, cy: f32, glyph: &str, on: bool, hot: f32,
-+) -> Result<RectF> {
-+    let p = ui.p;
-+    let circle = r(x, cy - 17., 34., 34.);
-+    ui.fill(circle, 17., if on { p.primary } else { p.surface_container_highest })?;
-+    ui.fill(circle, 17., (if on { p.on_primary } else { p.primary }).with_alpha(0.12 * hot))?;
-+    ui.icon(circle, glyph, 19., if on { p.on_primary } else { p.on_surface })?;
-+    Ok(circle)
-+}
 +
 +pub(super) fn draw(ui: &Panel<'_>, snap: &RenderSnapshot<'_>, hover: Hover, hits: &mut Vec<PanelHitRegion>) -> Result<()> {
 +    use PanelClickAction as Act;
@@ -8873,10 +9276,10 @@ index 0000000..fe2f641
 +    ];
 +    for (i, (glyph, on, title, detail, press, open)) in rows.into_iter().enumerate() {
 +        let cy = links.y + 32. + 54. * i as f32;
-+        let circle = round_button(ui, links.x + 11., cy, glyph, on, hover.at(hits.len()))?;
++        let circle = ui.badge(links.x + 11., cy, 34., glyph, on, hover.at(hits.len()))?;
 +        hits.push(PanelHitRegion { rect: ui.px(circle), action: press });
 +        let row = r(circle.right() + 4., cy - 22., links.right() - circle.right() - 10., 44.);
-+        ui.fill(row, 12., p.primary.with_alpha(0.08 * hover.at(hits.len())))?;
++        ui.fill(row, 12., p.on_surface.with_alpha(0.08 * hover.at(hits.len())))?;
 +        label(row.x + 6., cy, row.w - 10., title, detail)?;
 +        hits.push(PanelHitRegion { rect: ui.px(row), action: open });
 +    }
@@ -8892,8 +9295,8 @@ index 0000000..fe2f641
 +        let tile = r(right, PAD + 64. * i as f32, half, 54.);
 +        let hot = hover.at(hits.len());
 +        card(tile)?;
-+        ui.fill(tile, ROUNDING, p.primary.with_alpha(0.08 * hot))?;
-+        round_button(ui, tile.x + 11., tile.y + 27., glyph, on, 0.)?;
++        ui.fill(tile, ROUNDING, p.on_surface.with_alpha(0.08 * hot))?;
++        ui.badge(tile.x + 11., tile.y + 27., 34., glyph, on, 0.)?;
 +        label(tile.x + 55., tile.y + 27., half - 61., title, detail)?;
 +        hits.push(PanelHitRegion { rect: ui.px(tile), action });
 +    }
@@ -8904,15 +9307,12 @@ index 0000000..fe2f641
 +    card(sound)?;
 +    let output = a.outputs.iter().find(|o| o.active).map_or("Sound", |o| o.name.as_str());
 +    let more = r(sound.x + 6., sound.y + 4., sound.w - 12., 26.);
-+    ui.fill(more, 13., p.primary.with_alpha(0.08 * hover.at(hits.len())))?;
++    ui.fill(more, 13., p.on_surface.with_alpha(0.08 * hover.at(hits.len())))?;
 +    ui.text(r(sound.x + 14., more.y, sound.w - 60., 26.), output, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
 +    ui.icon(r(sound.right() - 30., more.y, 18., 26.), "chevron_right", 17., p.on_surface_variant)?;
 +    hits.push(PanelHitRegion { rect: ui.px(more), action: Act::Popout(PopoutKind::Audio) });
 +    let track = r(sound.x + 12., sound.y + 34., sound.w - 24., 28.);
-+    let level = if a.muted { 0. } else { a.volume.clamp(0., 1.) };
-+    ui.fill(track, 14., p.surface_container_highest)?;
-+    // Never narrower than its own round end, which holds the icon.
-+    ui.fill(r(track.x, track.y, track.h + (track.w - track.h) * level, track.h), 14., if a.muted { p.outline } else { p.primary })?;
++    ui.capsule(track, a.volume, a.muted)?;
 +    let s = ui.scale;
 +    let icon = ui.px(r(track.x, track.y, track.h, track.h));
 +    glyphs::draw(ui.dc, glyphs::speaker(a), icon.x + icon.w * 0.5 + 1.5 * s, icon.y + icon.h * 0.5, 0.78 * s, p.on_primary)?;
@@ -8928,7 +9328,7 @@ index 0000000..fe2f641
 +    for (i, (glyph, name, action)) in actions.into_iter().enumerate() {
 +        let tile = r(PAD + (w + GAP) * i as f32, 226., w, 52.);
 +        ui.fill(tile, 16., p.surface_container)?;
-+        ui.fill(tile, 16., p.primary.with_alpha(0.1 * hover.at(hits.len())))?;
++        ui.fill(tile, 16., p.on_surface.with_alpha(0.1 * hover.at(hits.len())))?;
 +        ui.icon(r(tile.x, tile.y + 6., w, 24.), glyph, 19., p.on_surface)?;
 +        ui.text(r(tile.x, tile.y + 31., w, 15.), name, 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
 +        hits.push(PanelHitRegion { rect: ui.px(tile), action });
@@ -8936,10 +9336,303 @@ index 0000000..fe2f641
 +    Ok(())
 +}
 diff --git a/crates/caelestia-shell/src/render/draw/panels/devices.rs b/crates/caelestia-shell/src/render/draw/panels/devices.rs
-index 281147e..fc0f9c0 100644
+index 281147e..064ac05 100644
 --- a/crates/caelestia-shell/src/render/draw/panels/devices.rs
 +++ b/crates/caelestia-shell/src/render/draw/panels/devices.rs
-@@ -524,7 +524,7 @@ mod tests {
+@@ -5,9 +5,10 @@ use caelestia_core::devices::{DeviceKind, WifiNetwork};
+ const MAX_ROWS: usize = 5;
+ const ROW_STRIDE: f32 = 42.;
+ const ROW_H: f32 = 40.;
+-const LIST_HEADER: f32 = 28.;
+-const LIST_BOTTOM_GAP: f32 = 10.;
+-const SETTINGS_BLOCK: f32 = 55.;
++const LIST_TOP: f32 = 72.;
++const LIST_HEADER: f32 = 24.;
++const LIST_BOTTOM_GAP: f32 = 6.;
++const SETTINGS_BLOCK: f32 = 52.;
+ 
+ /// How many rows the network list needs.
+ pub fn wifi_rows(list: &WifiList, radio: Option<bool>) -> usize {
+@@ -38,16 +39,15 @@ fn list_section_height(list_y: f32, rows: usize) -> f32 {
+ pub(super) fn network_height(content: PopoutContent) -> f32 {
+     let rows = content.wifi_rows.min(MAX_ROWS);
+     if rows == 0 {
+-        if content.wifi_switch { 176. } else { 132. }
++        LIST_TOP + 49.
+     } else {
+-        let list_y = if content.wifi_switch { 122. } else { 71. };
+-        list_section_height(list_y, rows)
++        list_section_height(LIST_TOP, rows)
+     }
+ }
+ 
+ pub(super) fn bluetooth_height(content: PopoutContent) -> f32 {
+     let rows = content.bluetooth_rows.min(MAX_ROWS);
+-    if rows == 0 { 132. } else { list_section_height(71., rows) }
++    if rows == 0 { LIST_TOP + 49. } else { list_section_height(LIST_TOP, rows) }
+ }
+ 
+ fn wifi_signal_icon(signal: u8) -> &'static str {
+@@ -94,9 +94,8 @@ fn small_battery_icon(pct: u8) -> &'static str {
+ 
+ fn draw_section_header(ui: &Panel<'_>, y: f32, label: &str) -> Result<()> {
+     let w = ui.width();
+-    ui.line(18., y, w - 36.)?;
+     ui.text(
+-        r(20., y + 7., w - 40., 18.),
++        r(20., y, w - 40., 18.),
+         label,
+         12.,
+         ui.p.on_surface_variant,
+@@ -113,36 +112,25 @@ fn draw_wifi_row(
+     hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+     let (p, w) = (ui.p, ui.width());
+-    let row = r(14., y, w - 28., ROW_H);
+-    if net.connected {
+-        ui.fill(row, 14., p.primary.with_alpha(0.14))?;
+-    } else {
+-        let hot = hover.at(hits.len());
+-        ui.fill(row, 14., p.primary.with_alpha(0.12 * hot))?;
++    let row = r(10., y, w - 20., ROW_H);
++    if !net.connected {
++        ui.highlight(row, hover.at(hits.len()))?;
+     }
+-
+-    let icon_color = if net.connected { p.primary } else { p.on_surface_variant };
+-    ui.icon(r(row.x + 10., row.y, 24., row.h), wifi_signal_icon(net.signal), 19., icon_color)?;
++    ui.badge(row.x + 9., row.y + row.h * 0.5, 28., wifi_signal_icon(net.signal), net.connected, 0.)?;
+ 
+     let mut right_edge = row.right() - 12.;
+-    if net.connected {
+-        ui.icon(r(row.right() - 32., row.y, 20., row.h), "check", 17., p.primary)?;
+-        right_edge = row.right() - 36.;
+-    }
+     if net.secured {
+-        let lock_x = if net.connected { row.right() - 52. } else { row.right() - 31. };
+-        let lock_color = if net.connected { p.primary.with_alpha(0.75) } else { p.on_surface_variant.with_alpha(0.8) };
+-        ui.icon(r(lock_x, row.y, 18., row.h), "lock", 13.5, lock_color)?;
+-        right_edge = lock_x - 4.;
++        ui.icon(r(row.right() - 28., row.y, 18., row.h), "lock", 13.5, p.on_surface_variant)?;
++        right_edge = row.right() - 32.;
+     }
+ 
+-    let text_x = row.x + 42.;
++    let text_x = row.x + 47.;
+     let text_w = (right_edge - text_x).max(0.);
+     if net.connected {
+-        ui.text(r(text_x, row.y + 4., text_w, 18.), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-        ui.text(r(text_x, row.y + 21., text_w, 16.), "Connected", 11., p.primary, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++        ui.text(r(text_x, row.y + 4., text_w, 18.), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++        ui.text(r(text_x, row.y + 21., text_w, 16.), "Connected", 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+     } else if net.known {
+-        ui.text(r(text_x, row.y + 4., text_w, 18.), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        ui.text(r(text_x, row.y + 4., text_w, 18.), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+         ui.text(
+             r(text_x, row.y + 21., text_w, 16.),
+             "Saved",
+@@ -152,7 +140,7 @@ fn draw_wifi_row(
+             false,
+         )?;
+     } else {
+-        ui.text(r(text_x, row.y, text_w, row.h), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        ui.text(r(text_x, row.y, text_w, row.h), &net.ssid, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+     }
+ 
+     if !net.connected {
+@@ -173,25 +161,24 @@ fn draw_location_permission_row(
+     hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+     let (p, w) = (ui.p, ui.width());
+-    let row = r(14., y, w - 28., ROW_H);
++    let row = r(10., y, w - 20., ROW_H);
+     let hot = hover.at(hits.len());
+-    ui.fill(row, 14., p.surface_container)?;
+-    ui.fill(row, 14., p.primary.with_alpha(0.12 * hot))?;
+-    ui.icon(r(row.x + 10., row.y, 24., row.h), "location_off", 18., p.primary)?;
++    ui.highlight(row, hot)?;
++    ui.badge(row.x + 9., row.y + row.h * 0.5, 28., "location_off", false, 0.)?;
+     draw_text(
+         ui.dc,
+         ui.fonts,
+         "Allow location access to list networks",
+         FAMILY_SANS,
+         12. * ui.scale,
+-        FontEngine::weight_medium(),
++        FontEngine::weight_normal(),
+         DWRITE_TEXT_ALIGNMENT_LEADING,
+         DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+-        ui.px(r(row.x + 42., row.y + 2., row.w - 78., row.h - 4.)),
++        ui.px(r(row.x + 47., row.y + 2., row.w - 78., row.h - 4.)),
+         p.on_surface,
+         true,
+     )?;
+-    ui.icon(r(row.right() - 32. + hot * 1.5, row.y - hot * 1.5, 20., row.h), "arrow_outward", 15., p.primary)?;
++    ui.icon(r(row.right() - 28., row.y, 20., row.h), "chevron_right", 16., p.on_surface_variant)?;
+     hits.push(PanelHitRegion {
+         rect: ui.px(row),
+         action: PanelClickAction::OpenSettings("ms-settings:privacy-location"),
+@@ -207,15 +194,9 @@ fn draw_bluetooth_row(
+     hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+     let (p, w) = (ui.p, ui.width());
+-    let row = r(14., y, w - 28., ROW_H);
+-    let hot = hover.at(hits.len());
+-    if dev.connected {
+-        ui.fill(row, 14., p.primary.with_alpha(0.14))?;
+-    }
+-    ui.fill(row, 14., p.primary.with_alpha(0.12 * hot))?;
+-
+-    let icon_color = if dev.connected { p.primary } else { p.on_surface_variant };
+-    ui.icon(r(row.x + 10., row.y, 24., row.h), bluetooth_kind_icon(dev.kind), 19., icon_color)?;
++    let row = r(10., y, w - 20., ROW_H);
++    ui.highlight(row, hover.at(hits.len()))?;
++    ui.badge(row.x + 9., row.y + row.h * 0.5, 28., bluetooth_kind_icon(dev.kind), dev.connected, 0.)?;
+ 
+     let right_edge = if let Some(pct) = dev.battery {
+         let pct = pct.min(100);
+@@ -227,24 +208,21 @@ fn draw_bluetooth_row(
+             11.5,
+             bat_color,
+             DWRITE_TEXT_ALIGNMENT_TRAILING,
+-            true,
++            false,
+         )?;
+         ui.icon(r(row.right() - 29., row.y, 14., row.h), small_battery_icon(pct), 14.5, bat_color)?;
+         row.right() - 71.
+-    } else if dev.connected {
+-        ui.icon(r(row.right() - 32., row.y, 20., row.h), "check", 17., p.primary)?;
+-        row.right() - 36.
+     } else {
+         row.right() - 12.
+     };
+ 
+-    let text_x = row.x + 42.;
++    let text_x = row.x + 47.;
+     let text_w = (right_edge - text_x).max(0.);
+     if dev.connected {
+-        ui.text(r(text_x, row.y + 4., text_w, 18.), &dev.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-        ui.text(r(text_x, row.y + 21., text_w, 16.), "Connected", 11., p.primary, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++        ui.text(r(text_x, row.y + 4., text_w, 18.), &dev.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
++        ui.text(r(text_x, row.y + 21., text_w, 16.), "Connected", 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+     } else {
+-        ui.text(r(text_x, row.y, text_w, row.h), &dev.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
++        ui.text(r(text_x, row.y, text_w, row.h), &dev.name, 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, false)?;
+     }
+ 
+     let action = match dev.kind {
+@@ -258,32 +236,25 @@ fn draw_bluetooth_row(
+ pub(super) fn network(
+     ui: &Panel<'_>, snap: &RenderSnapshot<'_>, switch: f32, hover: Hover, hits: &mut Vec<PanelHitRegion>,
+ ) -> Result<()> {
+-    let (p, w) = (ui.p, ui.width());
++    let w = ui.width();
+     let n = snap.network;
+-    let (title, sub) = if !n.connected {
+-        let wifi_off = snap.wifi_radio == Some(false);
+-        ("Network", if wifi_off { "Wi-Fi is off" } else { "Disconnected" }.into())
+-    } else if n.is_ethernet {
+-        ("Ethernet", "Connected".into())
+-    } else {
+-        (
+-            if n.ssid.is_empty() { "Wi-Fi" } else { n.ssid.as_str() },
+-            format!("Connected  ·  {}% signal", n.signal_pct),
+-        )
++    let named = if n.ssid.is_empty() { "Connected" } else { n.ssid.as_str() };
++    let (title, sub) = match snap.wifi_radio {
++        Some(false) => ("Wi-Fi", if n.connected && n.is_ethernet { "Off, using Ethernet" } else { "Off" }),
++        Some(true) if n.connected && n.is_ethernet => ("Wi-Fi", "Using Ethernet"),
++        Some(true) if !n.connected => ("Wi-Fi", "Not connected"),
++        None if !n.connected => ("Network", "Not connected"),
++        None if n.is_ethernet => ("Ethernet", "Connected"),
++        _ => ("Wi-Fi", named),
+     };
+-    ui.summary(network_icon(n), title, &sub, n.connected)?;
++    ui.heading(title, sub)?;
+     if snap.wifi_radio.is_some() {
+-        let row = r(14., 72., w - 28., 40.);
+-        let hot = hover.at(hits.len());
+-        ui.fill(row, 14., p.surface_container)?;
+-        ui.fill(row, 14., p.primary.with_alpha(0.12 * hot))?;
+-        ui.text(r(28., 72., w - 110., 40.), "Wi-Fi", 13., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+-        ui.switch(r(w - 68., 80., 42., 24.), switch, hot)?;
+-        hits.push(PanelHitRegion { rect: ui.px(row), action: PanelClickAction::WifiSwitch });
++        ui.switch(r(w - 60., 25., 40., 24.), switch, hover.at(hits.len()))?;
++        hits.push(PanelHitRegion { rect: ui.px(r(w - 68., 17., 56., 40.)), action: PanelClickAction::WifiSwitch });
+     }
+ 
+     let rows = wifi_rows(snap.wifi, snap.wifi_radio);
+-    let list_y = if snap.wifi_radio.is_some() { 122. } else { 71. };
++    let list_y = LIST_TOP;
+     let settings_y = ui.height() - SETTINGS_BLOCK;
+     if rows > 0 && list_y + LIST_HEADER + ROW_H <= settings_y {
+         draw_section_header(ui, list_y, "Networks")?;
+@@ -306,7 +277,7 @@ pub(super) fn network(
+     }
+ 
+     ui.settings(
+-        "Network settings",
++        "Network Settings",
+         if n.is_ethernet { "ms-settings:network-ethernet" } else { "ms-settings:network-wifi" },
+         hover,
+         hits,
+@@ -326,22 +297,22 @@ pub(super) fn bluetooth(
+         (_, true, 1) => "1 device connected".into(),
+         (_, true, n) => format!("{n} devices connected"),
+     };
+-    ui.summary(if b.powered { "bluetooth" } else { "bluetooth_disabled" }, "Bluetooth", &detail, b.powered)?;
++    ui.heading("Bluetooth", &detail)?;
+     if b.available {
+-        ui.switch(r(w - 64., 27., 42., 24.), switch, hover.at(hits.len()))?;
+-        hits.push(PanelHitRegion { rect: ui.px(r(w - 72., 19., 58., 40.)), action: PanelClickAction::BluetoothSwitch });
++        ui.switch(r(w - 60., 25., 40., 24.), switch, hover.at(hits.len()))?;
++        hits.push(PanelHitRegion { rect: ui.px(r(w - 68., 17., 56., 40.)), action: PanelClickAction::BluetoothSwitch });
+     }
+ 
+-    let list_y = 71.;
++    let list_y = LIST_TOP;
+     let settings_y = ui.height() - SETTINGS_BLOCK;
+     if b.available && b.powered && list_y + LIST_HEADER + ROW_H <= settings_y {
+         draw_section_header(ui, list_y, "Devices")?;
+         let rows_y = list_y + LIST_HEADER;
+         if snap.bluetooth_devices.is_empty() {
+-            let row = r(14., rows_y, w - 28., ROW_H);
+-            ui.icon(r(row.x + 10., row.y, 24., row.h), "bluetooth_searching", 18., p.outline)?;
++            let row = r(10., rows_y, w - 20., ROW_H);
++            ui.badge(row.x + 9., row.y + row.h * 0.5, 28., "bluetooth_searching", false, 0.)?;
+             ui.text(
+-                r(row.x + 42., row.y, row.w - 54., row.h),
++                r(row.x + 47., row.y, row.w - 59., row.h),
+                 "No paired devices",
+                 12.5,
+                 p.on_surface_variant,
+@@ -359,7 +330,7 @@ pub(super) fn bluetooth(
+         }
+     }
+ 
+-    ui.settings("Bluetooth settings", "ms-settings:bluetooth", hover, hits)?;
++    ui.settings("Bluetooth Settings", "ms-settings:bluetooth", hover, hits)?;
+     Ok(())
+ }
+ 
+@@ -483,7 +454,7 @@ mod tests {
+     #[test]
+     fn render_device_popups() -> Result<()> {
+         let config = ShellConfig::default();
+-        let palette = M3DarkPalette::caelestia_default();
++        let palette = if std::env::var_os("SHELL_RENDER_BLACK").is_some() { M3DarkPalette::black() } else { M3DarkPalette::caelestia_default() };
+         let light = M3DarkPalette::light();
+         let wifi_many = WifiList::Networks(sample_wifi());
+         let wifi_perm = WifiList::NoLocationPermission;
+@@ -509,6 +480,7 @@ mod tests {
+         let bt_off = BluetoothState { available: true, powered: false, connected_count: 0 };
+         let bt_unavail = BluetoothState { available: false, powered: false, connected_count: 0 };
+ 
++        let sound = AudioState { volume: 0.65, ..Default::default() };
+         let base = RenderSnapshot {
+             palette: &palette,
+             wall_luminance: 0.18,
+@@ -524,7 +496,7 @@ mod tests {
              gauges: &Default::default(),
              notifications: &[],
              tray_icons: &[],
@@ -8948,11 +9641,596 @@ index 281147e..fc0f9c0 100644
              active_preview: None,
              brightness_pct: 0.6,
              wifi_radio: Some(true),
+@@ -700,6 +672,48 @@ mod tests {
+                         PanelClickAction::OpenSettings("ms-settings:network-wifi"),
+                     ],
+                 ),
++                (
++                    "control_1x",
++                    PopoutKind::Control,
++                    1.0,
++                    Hover { index: Some(3), strength: 1.0 },
++                    RenderSnapshot { audio: &sound, keep_awake: true, ..base },
++                    vec![
++                        PanelClickAction::Popout(PopoutKind::Network),
++                        PanelClickAction::Popout(PopoutKind::Network),
++                        PanelClickAction::BluetoothSwitch,
++                        PanelClickAction::Popout(PopoutKind::Bluetooth),
++                        PanelClickAction::Notifications,
++                        PanelClickAction::KeepAwake,
++                        PanelClickAction::Popout(PopoutKind::Audio),
++                        PanelClickAction::AudioSetVolume,
++                        PanelClickAction::Screenshot,
++                        PanelClickAction::SessionAction("lock"),
++                        PanelClickAction::SettingsPage,
++                        PanelClickAction::Session,
++                    ],
++                ),
++                (
++                    "control_175x",
++                    PopoutKind::Control,
++                    1.75,
++                    Hover { index: Some(8), strength: 1.0 },
++                    RenderSnapshot { audio: &sound, keep_awake: true, ..base },
++                    vec![
++                        PanelClickAction::Popout(PopoutKind::Network),
++                        PanelClickAction::Popout(PopoutKind::Network),
++                        PanelClickAction::BluetoothSwitch,
++                        PanelClickAction::Popout(PopoutKind::Bluetooth),
++                        PanelClickAction::Notifications,
++                        PanelClickAction::KeepAwake,
++                        PanelClickAction::Popout(PopoutKind::Audio),
++                        PanelClickAction::AudioSetVolume,
++                        PanelClickAction::Screenshot,
++                        PanelClickAction::SessionAction("lock"),
++                        PanelClickAction::SettingsPage,
++                        PanelClickAction::Session,
++                    ],
++                ),
+         ];
+ 
+         unsafe {
+@@ -711,7 +725,6 @@ mod tests {
+ 
+             for (name, kind, scale, hover, snap, expected) in cases {
+                 let content = PopoutContent {
+-                    wifi_switch: snap.wifi_radio.is_some(),
+                     wifi_rows: wifi_rows(snap.wifi, snap.wifi_radio),
+                     bluetooth_rows: bluetooth_rows(snap.bluetooth_devices, snap.bluetooth.powered),
+                     ..Default::default()
+@@ -757,7 +770,7 @@ mod tests {
+                     );
+                 }
+                 assert!(
+-                    hits.windows(2).all(|pair| pair[0].rect.bottom() <= pair[1].rect.y + 0.5),
++                    kind == PopoutKind::Control || hits.windows(2).all(|pair| pair[0].rect.bottom() <= pair[1].rect.y + 0.5),
+                     "{name}: overlapping hits {hits:?}"
+                 );
+ 
 diff --git a/crates/caelestia-shell/src/render/draw/panels/notifications.rs b/crates/caelestia-shell/src/render/draw/panels/notifications.rs
-index 8ce2f1a..dc9e27a 100644
+index 8ce2f1a..259d092 100644
 --- a/crates/caelestia-shell/src/render/draw/panels/notifications.rs
 +++ b/crates/caelestia-shell/src/render/draw/panels/notifications.rs
-@@ -1018,7 +1018,7 @@ mod tests {
+@@ -1,14 +1,13 @@
+-//! The notification center, grouped by app with quick toggles, and live toasts.
++//! The notification center, grouped by app, and live toasts.
+ use super::*;
+ use windows::Win32::Graphics::DirectWrite::DWRITE_LINE_METRICS;
+ 
+ const PAD_X: f32 = 16.;
+-const PAD_RIGHT: f32 = 18.;
++const PAD_RIGHT: f32 = 16.;
+ const HEADER_H: f32 = 52.;
+ const LIST_BOTTOM_PAD: f32 = 6.;
+-const FOOTER_H: f32 = 136.;
+-const MAX_LIST_H: f32 = 460.;
+-const EMPTY_H: f32 = HEADER_H + 166. + FOOTER_H;
++const MAX_LIST_H: f32 = 540.;
++const EMPTY_H: f32 = HEADER_H + 76.;
+ 
+ const GROUP_HEADER_H: f32 = 36.;
+ const CARD_TWO_LINE_H: f32 = 70.;
+@@ -123,33 +122,8 @@ fn row_height(row: &ListRow<'_>) -> f32 {
+     }
+ }
+ 
+-/// Minimum list height needed to display notification cards (at least the
+-/// tallest row, and the first group header plus its first card when present).
+-fn min_list_height_for_rows(rows: &[ListRow<'_>]) -> f32 {
+-    if rows.is_empty() {
+-        return 0.;
+-    }
+-    let tallest = rows.iter().map(row_height).fold(0.0f32, f32::max);
+-    let first_group = if matches!(rows.first(), Some(ListRow::Header { .. })) && rows.len() >= 2 {
+-        row_height(&rows[0]) + row_height(&rows[1])
+-    } else {
+-        tallest
+-    };
+-    tallest.max(first_group)
+-}
+-
+-fn panel_has_footer(panel_h: f32, rows: &[ListRow<'_>]) -> bool {
+-    if rows.is_empty() {
+-        panel_h + 0.5 >= HEADER_H + FOOTER_H
+-    } else {
+-        let remaining = panel_h - HEADER_H - FOOTER_H - LIST_BOTTOM_PAD;
+-        remaining + 0.5 >= min_list_height_for_rows(rows)
+-    }
+-}
+-
+-fn list_viewport_height(panel_h: f32, rows: &[ListRow<'_>]) -> f32 {
+-    let footer = if panel_has_footer(panel_h, rows) { FOOTER_H } else { 0. };
+-    (panel_h - HEADER_H - footer - LIST_BOTTOM_PAD).max(0.)
++fn list_viewport_height(panel_h: f32) -> f32 {
++    (panel_h - HEADER_H - LIST_BOTTOM_PAD).max(0.)
+ }
+ 
+ fn max_scroll_for_rows(rows: &[ListRow<'_>], list_h: f32) -> usize {
+@@ -177,14 +151,13 @@ pub fn notification_panel_height(items: &[NotificationItem], expanded: &[String]
+     }
+     let rows = build_rows(items, expanded);
+     let content_h: f32 = rows.iter().map(row_height).sum();
+-    let footer = if panel_has_footer(max, &rows) { FOOTER_H } else { 0. };
+-    (HEADER_H + content_h.min(MAX_LIST_H) + LIST_BOTTOM_PAD + footer).min(max)
++    (HEADER_H + content_h.min(MAX_LIST_H) + LIST_BOTTOM_PAD).min(max)
+ }
+ 
+ /// How far the list can scroll in a panel of this height, in logical pixels.
+ pub fn notification_max_scroll(items: &[NotificationItem], expanded: &[String], height: f32) -> usize {
+     let rows = build_rows(items, expanded);
+-    max_scroll_for_rows(&rows, list_viewport_height(height, &rows))
++    max_scroll_for_rows(&rows, list_viewport_height(height))
+ }
+ 
+ pub fn draw_notifications_panel(
+@@ -215,34 +188,19 @@ pub fn draw_notifications_panel(
+     } else {
+         build_rows(snap.notifications, expanded)
+     };
+-    let has_footer = panel_has_footer(h, &rows);
+-    let footer_y = h - FOOTER_H;
+-
+-    // Header: title, total count badge, and "Clear all" pill.
+-    let title_label = "Notifications";
+-    let title_w = measure_width(&ui, title_label, 17., true)?.min(w - 130.);
+-    ui.text(r(18., 12., title_w + 4., 28.), title_label, 17., p.on_surface, DWRITE_TEXT_ALIGNMENT_LEADING, true)?;
+ 
++    ui.title(r(20., 14., w - 130., 26.), "Notifications")?;
+     if !snap.notifications.is_empty() {
+-        let total = snap.notifications.len().to_string();
+-        let pill_w = (measure_width(&ui, &total, 11.5, true)? + 14.).max(22.);
+-        let pill_x = 18. + title_w + 10.;
+-        if pill_x + pill_w < w - 102. {
+-            let pill = r(pill_x, 16., pill_w, 20.);
+-            ui.fill(pill, 10., p.primary_container)?;
+-            ui.text(pill, &total, 11.5, p.on_primary_container, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+-        }
+-        let clear = r(w - 92., 12., 76., 28.);
+-        ui.fill(clear, 14., p.surface_container_high)?;
+-        ui.fill(clear, 14., p.primary.with_alpha(0.16 * hover.at(hits.len())))?;
+-        stroke_rounded(&ui, clear, 14., p.outline_variant.with_alpha(0.22))?;
+-        ui.text(clear, "Clear all", 12., p.primary, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
++        let clear = r(w - 80., 14., 64., 26.);
++        ui.fill(clear, 13., p.surface_container_highest)?;
++        ui.fill(clear, 13., p.on_surface.with_alpha(0.12 * hover.at(hits.len())))?;
++        ui.text(clear, "Clear", 12.5, p.on_surface, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
+         hits.push(PanelHitRegion { rect: ui.px(clear), action: PanelClickAction::NotifClearAll });
+     }
+ 
+     // Body: either empty state or grouped scrollable list.
+     let list_top = HEADER_H;
+-    let list_h = list_viewport_height(h, &rows);
++    let list_h = list_viewport_height(h);
+     let list_bottom = list_top + list_h;
+ 
+     if rows.is_empty() {
+@@ -259,24 +217,22 @@ pub fn draw_notifications_panel(
+             let thumb_h = (track_h * (list_h / total_h.max(1.)).clamp(0.14, 1.)).max(20.).min(track_h);
+             let frac = first as f32 / max_scroll as f32;
+             let thumb_y = track_top + (track_h - thumb_h) * frac;
+-            ui.fill(r(w - 8.5, track_top, 3., track_h), 1.5, p.surface_container_highest.with_alpha(0.45))?;
+-            ui.fill(r(w - 8.5, thumb_y, 3., thumb_h), 1.5, p.outline.with_alpha(0.65))?;
++            ui.fill(r(w - 7.5, thumb_y, 3., thumb_h), 1.5, p.outline.with_alpha(0.65))?;
+         }
+ 
+         let mut y = list_top;
+         let visible = &rows[first..];
+-        for (i, row) in visible.iter().enumerate() {
++        for row in visible {
+             let rh = row_height(row);
+             if y + rh > list_bottom + 0.5 {
+-                break;
+-            }
+-            // Avoid leaving an orphaned group header at the bottom without its first item.
+-            if matches!(row, ListRow::Header { .. })
+-                && y > list_top
+-                && let Some(next) = visible.get(i + 1)
+-                && matches!(next, ListRow::Item { .. })
+-                && y + rh + row_height(next) > list_bottom + 0.5
+-            {
++                // What doesn't fit peeks in from below, to show there's more. It takes no clicks.
++                if list_bottom - y > 12. {
++                    let area = ui.px(r(0., y, w, list_bottom - y));
++                    unsafe { dc.PushAxisAlignedClip(&rect_d2d(area), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE) };
++                    let drawn = draw_row(&ui, row, y, content_w, Hover::default(), &mut Vec::new());
++                    unsafe { dc.PopAxisAlignedClip() };
++                    drawn?;
++                }
+                 break;
+             }
+             draw_row(&ui, row, y, content_w, hover, hits)?;
+@@ -284,49 +240,14 @@ pub fn draw_notifications_panel(
+         }
+     }
+ 
+-    if has_footer {
+-        draw_quick_toggles(&ui, snap, footer_y, hover, hits)?;
+-    }
+     Ok(())
+ }
+ 
+ fn draw_empty_state(ui: &Panel<'_>, area: RectF) -> Result<()> {
+-    if area.h < 34. {
+-        return Ok(());
+-    }
+-    let p = ui.p;
+-    if area.h >= 108. {
+-        let cy = area.y + area.h * 0.5;
+-        let emblem = r((area.w - 50.) * 0.5, cy - 48., 50., 50.);
+-        ui.fill(emblem, 25., p.surface_container_high)?;
+-        ui.fill(emblem, 25., p.primary.with_alpha(0.10))?;
+-        stroke_rounded(ui, emblem, 25., p.outline_variant.with_alpha(0.24))?;
+-        ui.icon(emblem, "notifications_none", 25., p.primary)?;
+-        ui.text(r(20., emblem.bottom() + 10., area.w - 40., 22.), "All caught up", 14.5, p.on_surface, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+-        ui.text(
+-            r(20., emblem.bottom() + 33., area.w - 40., 18.),
+-            "No new notifications",
+-            12.,
+-            p.on_surface_variant,
+-            DWRITE_TEXT_ALIGNMENT_CENTER,
+-            false,
+-        )?;
+-    } else {
+-        let cy = area.y + (area.h - 24.) * 0.5;
+-        let label = "All caught up";
+-        let label_w = measure_width(ui, label, 13.5, true)?;
+-        let start_x = ((area.w - (24. + 8. + label_w)) * 0.5).max(16.);
+-        ui.icon(r(start_x, cy, 24., 24.), "notifications_none", 20., p.primary)?;
+-        ui.text(
+-            r(start_x + 30., cy, (area.w - start_x - 46.).max(0.), 24.),
+-            label,
+-            13.5,
+-            p.on_surface_variant,
+-            DWRITE_TEXT_ALIGNMENT_LEADING,
+-            true,
+-        )?;
+-    }
+-    Ok(())
++    ui.text(
++        r(20., area.y, area.w - 40., area.h - 8.), "No notifications", 13.5, ui.p.on_surface_variant,
++        DWRITE_TEXT_ALIGNMENT_CENTER, false,
++    )
+ }
+ 
+ fn draw_row(
+@@ -347,35 +268,15 @@ fn draw_row(
+             let count_w = measure_width(ui, &count_str, 11., true)?;
+ 
+             if *count > 1 {
+-                let pill_w = (count_w + 30.).max(46.);
+-                let pill_x = dismiss.x - 6. - pill_w;
++                let pill_x = dismiss.x - 28. - count_w;
+                 let expand_hit = r(PAD_X, y + 4., (dismiss.x - PAD_X - 4.).max(0.), 28.);
+                 let hot = hover.at(hits.len());
+                 if hot > 0. {
+                     ui.fill(expand_hit, 10., p.on_surface.with_alpha(0.05 * hot))?;
+                 }
+-                let pill = r(pill_x, y + 7., pill_w, 22.);
+-                let (pill_bg, pill_fg) = if *expanded {
+-                    (p.surface_container_high, p.primary)
+-                } else {
+-                    (p.primary_container.with_alpha(0.80), p.on_primary_container)
+-                };
+-                ui.fill(pill, 11., pill_bg)?;
+-                ui.fill(pill, 11., p.primary.with_alpha(0.18 * hot))?;
+-                ui.text(
+-                    r(pill.x + 7., pill.y, count_w + 6., pill.h),
+-                    &count_str,
+-                    11.,
+-                    pill_fg,
+-                    DWRITE_TEXT_ALIGNMENT_CENTER,
+-                    true,
+-                )?;
+-                ui.icon(
+-                    r(pill.right() - 21., pill.y, 18., pill.h),
+-                    if *expanded { "expand_less" } else { "expand_more" },
+-                    15.,
+-                    pill_fg,
+-                )?;
++                let count_x = dismiss.x - 24. - count_w;
++                ui.text(r(count_x - 4., y + 7., count_w + 6., 22.), &count_str, 12., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, false)?;
++                ui.icon(r(dismiss.x - 20., y + 7., 18., 22.), if *expanded { "expand_less" } else { "expand_more" }, 16., p.on_surface_variant)?;
+                 hits.push(PanelHitRegion {
+                     rect: ui.px(expand_hit),
+                     action: PanelClickAction::NotifExpand((*app_name).to_owned()),
+@@ -387,32 +288,27 @@ fn draw_row(
+                     r(name_x, y + 7., (pill_x - name_x - 8.).max(0.), 22.),
+                     display_name,
+                     12.5,
+-                    p.on_surface,
++                    p.on_surface_variant,
+                     DWRITE_TEXT_ALIGNMENT_LEADING,
+-                    true,
++                    false,
+                 )?;
+             } else {
+-                let pill_w = (count_w + 12.).max(20.);
+-                let pill_x = dismiss.x - 6. - pill_w;
+-                let pill = r(pill_x, y + 8., pill_w, 20.);
+-                ui.fill(pill, 10., p.surface_container_high)?;
+-                ui.text(pill, &count_str, 11., p.on_surface_variant, DWRITE_TEXT_ALIGNMENT_CENTER, true)?;
+-
++                let pill_x = dismiss.x;
+                 draw_app_icon(ui, r(PAD_X, y + 7., 22., 22.), 6., *icon, display_name)?;
+                 let name_x = PAD_X + 30.;
+                 ui.text(
+                     r(name_x, y + 7., (pill_x - name_x - 8.).max(0.), 22.),
+                     display_name,
+                     12.5,
+-                    p.on_surface,
++                    p.on_surface_variant,
+                     DWRITE_TEXT_ALIGNMENT_LEADING,
+-                    true,
++                    false,
+                 )?;
+             }
+ 
+             let hot = hover.at(hits.len());
+             ui.fill(dismiss, 12., p.primary.with_alpha(0.16 * hot))?;
+-            ui.icon(dismiss, "close", 14.5, if hot > 0. { p.on_surface } else { p.outline })?;
++            ui.icon(dismiss, "close", 14.5, mix(p.outline.with_alpha(0.6), p.on_surface, hot))?;
+             hits.push(PanelHitRegion {
+                 rect: ui.px(dismiss),
+                 action: PanelClickAction::NotifDismissGroup((*app_name).to_owned()),
+@@ -424,18 +320,16 @@ fn draw_row(
+             let card = r(PAD_X, y, content_w, card_h);
+             if *collapsed_more > 0 {
+                 let peek = r(card.x + 12., card.bottom() - 6., card.w - 24., 11.);
+-                ui.fill(peek, 9., p.surface_container_high.with_alpha(0.60))?;
+-                stroke_rounded(ui, peek, 9., p.outline_variant.with_alpha(0.32))?;
++                ui.fill(peek, 10., p.surface_container)?;
+             }
+-            ui.fill(card, 14., p.surface_container)?;
+-            stroke_rounded(ui, card, 14., p.outline_variant.with_alpha(0.24))?;
++            ui.fill(card, 16., p.surface_container_high)?;
+ 
+             let has_body = *body_lines > 0;
+             let dismiss_y = if has_body { card.y + 6. } else { card.y + (card_h - 24.) * 0.5 };
+             let dismiss = r(card.right() - 28., dismiss_y, 24., 24.);
+             let hot = hover.at(hits.len());
+             ui.fill(dismiss, 12., p.primary.with_alpha(0.18 * hot))?;
+-            ui.icon(dismiss, "close", 14., if hot > 0. { p.on_surface } else { p.on_surface_variant })?;
++            ui.icon(dismiss, "close", 14., mix(p.outline.with_alpha(0.6), p.on_surface, hot))?;
+             hits.push(PanelHitRegion { rect: ui.px(dismiss), action: PanelClickAction::NotifDismiss(item.id) });
+ 
+             let title_y = if has_body { card.y + 8. } else { card.y + (card_h - 20.) * 0.5 };
+@@ -479,119 +373,6 @@ fn draw_row(
+     }
+ }
+ 
+-struct QuickTile {
+-    glyph: &'static str,
+-    label: &'static str,
+-    active: bool,
+-    error_when_off: bool,
+-    action: PanelClickAction,
+-}
+-
+-fn draw_quick_toggles(
+-    ui: &Panel<'_>,
+-    snap: &RenderSnapshot<'_>,
+-    footer_y: f32,
+-    hover: Hover,
+-    hits: &mut Vec<PanelHitRegion>,
+-) -> Result<()> {
+-    let (p, w) = (ui.p, ui.width());
+-    ui.line(PAD_X, footer_y, w - PAD_X * 2.)?;
+-
+-    let mut tiles = Vec::with_capacity(6);
+-    if let Some(wifi_on) = snap.wifi_radio {
+-        tiles.push(QuickTile {
+-            glyph: if wifi_on { "wifi" } else { "wifi_off" },
+-            label: "Wi-Fi",
+-            active: wifi_on,
+-            error_when_off: false,
+-            action: PanelClickAction::WifiSwitch,
+-        });
+-    }
+-    if snap.bluetooth.available {
+-        tiles.push(QuickTile {
+-            glyph: if snap.bluetooth.powered { "bluetooth" } else { "bluetooth_disabled" },
+-            label: "Bluetooth",
+-            active: snap.bluetooth.powered,
+-            error_when_off: false,
+-            action: PanelClickAction::BluetoothSwitch,
+-        });
+-    }
+-    let mic_on = !snap.audio.mic_muted;
+-    tiles.push(QuickTile {
+-        glyph: if mic_on { "mic" } else { "mic_off" },
+-        label: if mic_on { "Mic" } else { "Mic muted" },
+-        active: mic_on,
+-        error_when_off: true,
+-        action: PanelClickAction::MicToggleMute,
+-    });
+-    tiles.push(QuickTile {
+-        glyph: "coffee",
+-        label: "Keep awake",
+-        active: snap.keep_awake,
+-        error_when_off: false,
+-        action: PanelClickAction::KeepAwake,
+-    });
+-    tiles.push(QuickTile {
+-        glyph: "screenshot_monitor",
+-        label: "Screenshot",
+-        active: false,
+-        error_when_off: false,
+-        action: PanelClickAction::Screenshot,
+-    });
+-    tiles.push(QuickTile {
+-        glyph: "settings",
+-        label: "Settings",
+-        active: false,
+-        error_when_off: false,
+-        action: PanelClickAction::SettingsPage,
+-    });
+-
+-    // Always lays out as 2 balanced rows: 3+3 (6), 3+2 (5), or 2+2 (4).
+-    let first_row = tiles.len().div_ceil(2);
+-    let (row0, row1) = tiles.split_at(first_row);
+-    let tile_h = 52.;
+-    let gap = 8.;
+-    let inner_w = w - PAD_X * 2.;
+-
+-    for (row_idx, row_tiles) in [row0, row1].into_iter().enumerate() {
+-        if row_tiles.is_empty() {
+-            continue;
+-        }
+-        let cols = row_tiles.len();
+-        let tile_w = (inner_w - gap * (cols - 1) as f32) / cols as f32;
+-        let ty = footer_y + 10. + row_idx as f32 * (tile_h + gap);
+-        for (col_idx, tile) in row_tiles.iter().enumerate() {
+-            let tx = PAD_X + col_idx as f32 * (tile_w + gap);
+-            let rect = r(tx, ty, tile_w, tile_h);
+-            let hot = hover.at(hits.len());
+-            let (bg, hover_tint, icon_fg, text_fg) = if tile.active {
+-                (p.primary, p.on_primary.with_alpha(0.12 * hot), p.on_primary, p.on_primary)
+-            } else {
+-                let icon_col = if tile.error_when_off { p.error } else { p.primary };
+-                (p.surface_container_high, p.primary.with_alpha(0.14 * hot), icon_col, p.on_surface)
+-            };
+-            ui.fill(rect, 14., bg)?;
+-            if !tile.active {
+-                stroke_rounded(ui, rect, 14., p.outline_variant.with_alpha(0.22))?;
+-            }
+-            if hot > 0. {
+-                ui.fill(rect, 14., hover_tint)?;
+-            }
+-            ui.icon(r(rect.x, rect.y + 7., rect.w, 21.), tile.glyph, 19., icon_fg)?;
+-            ui.text(
+-                r(rect.x + 6., rect.y + 29., (rect.w - 12.).max(0.), 17.),
+-                tile.label,
+-                11.5,
+-                text_fg,
+-                DWRITE_TEXT_ALIGNMENT_CENTER,
+-                true,
+-            )?;
+-            hits.push(PanelHitRegion { rect: ui.px(rect), action: tile.action.clone() });
+-        }
+-    }
+-    Ok(())
+-}
+-
+ fn draw_toast(
+     ui: &Panel<'_>,
+     item: &NotificationItem,
+@@ -610,7 +391,7 @@ fn draw_toast(
+     let dismiss = r(w - 38., 11., 26., 26.);
+     let hot = hover.at(hits.len());
+     ui.fill(dismiss, 13., p.primary.with_alpha(0.18 * hot))?;
+-    ui.icon(dismiss, "close", 15., if hot > 0. { p.on_surface } else { p.on_surface_variant })?;
++    ui.icon(dismiss, "close", 15., mix(p.outline, p.on_surface, hot))?;
+     hits.push(PanelHitRegion { rect: ui.px(dismiss), action: PanelClickAction::NotifDismiss(item.id) });
+ 
+     let x = 70.;
+@@ -633,7 +414,7 @@ fn draw_toast(
+         r(x, header_y, (name_right - x).max(0.), 18.),
+         name,
+         11.5,
+-        p.primary,
++        p.on_surface_variant,
+         DWRITE_TEXT_ALIGNMENT_LEADING,
+         true,
+     )?;
+@@ -712,22 +493,10 @@ fn draw_app_icon(
+             return Ok(());
+         }
+     }
+-    ui.fill(slot, radius, ui.p.primary.with_alpha(0.14))?;
++    ui.fill(slot, radius, ui.p.surface_container_highest)?;
+     ui.icon(slot, fallback_app_glyph(app_name), (slot.h * 0.54).clamp(13., 22.), ui.p.primary)
+ }
+ 
+-fn stroke_rounded(ui: &Panel<'_>, b: RectF, radius: f32, color: Rgba) -> Result<()> {
+-    if b.w <= 0. || b.h <= 0. {
+-        return Ok(());
+-    }
+-    let br = brush(ui.dc, color)?;
+-    let rad = radius.min(b.w.min(b.h) * 0.5);
+-    unsafe {
+-        ui.dc.DrawRoundedRectangle(&rrect(ui.px(b), rad * ui.scale), &br, (1.0 * ui.scale).max(1.0), None);
+-    }
+-    Ok(())
+-}
+-
+ fn measure_width(ui: &Panel<'_>, text: &str, size: f32, strong: bool) -> Result<f32> {
+     let fmt = ui.fonts.create_format(
+         FAMILY_SANS,
+@@ -902,36 +671,21 @@ mod tests {
+         let max_s = notification_max_scroll(&items, &exp, tight_h);
+         assert!(max_s > 0 && max_s < expanded_rows.len());
+ 
+-        // Empty panel height includes the quick toggles footer.
+         let empty_h = notification_panel_height(&[], &[], 900.);
+-        assert!(empty_h >= HEADER_H + FOOTER_H + 100.);
++        assert!(empty_h > HEADER_H && empty_h < full_h);
+         assert_eq!(notification_max_scroll(&[], &[], empty_h), 0);
+ 
+-        // Compact 720p @ 200% (max = 234): drop the footer so cards remain visible and scrollable.
+-        let short_items = vec![
+-            fake_item(1, "Mail", "One", "", "10:00", None),
+-            fake_item(2, "Chat", "Two", "", "10:01", None),
+-            fake_item(3, "Calendar", "Three", "", "10:02", None),
+-        ];
+-        let short_rows = build_rows(&short_items, &[]);
+-        let compact_h = notification_panel_height(&short_items, &[], 234.);
+-        assert!((compact_h - 234.).abs() < 0.01);
+-        assert!(!panel_has_footer(compact_h, &short_rows));
+-        let compact_list_h = list_viewport_height(compact_h, &short_rows);
+-        assert!(compact_list_h >= min_list_height_for_rows(&short_rows));
+-        let compact_scroll = notification_max_scroll(&short_items, &[], compact_h);
+-        assert!(compact_scroll > 0 && compact_scroll < short_rows.len());
+-
+-        // Single notification with plenty of space still keeps the footer.
+-        let single_h = notification_panel_height(&short_items[..1], &[], 640.);
+-        let single_rows = build_rows(&short_items[..1], &[]);
+-        assert!(panel_has_footer(single_h, &single_rows));
++        // On a small screen the cards stay visible and scroll.
++        let compact_h = notification_panel_height(&items, &[], 180.);
++        assert!((compact_h - 180.).abs() < 0.01);
++        let compact_scroll = notification_max_scroll(&items, &[], compact_h);
++        assert!(compact_scroll > 0 && compact_scroll < collapsed_rows.len());
+     }
+ 
+     #[test]
+     fn render_notification_views() -> Result<()> {
+         let config = ShellConfig::default();
+-        let palette = M3DarkPalette::caelestia_default();
++        let palette = if std::env::var_os("SHELL_RENDER_BLACK").is_some() { M3DarkPalette::black() } else { M3DarkPalette::caelestia_default() };
+         let light = M3DarkPalette::light();
+ 
+         let discord_icon = make_fake_icon([242, 101, 88, 255], [255, 255, 255, 255]);
+@@ -999,9 +753,7 @@ mod tests {
+ 
+         let expanded = vec!["Discord".to_owned()];
+         let bt_on = BluetoothState { available: true, powered: true, connected_count: 1 };
+-        let bt_none = BluetoothState { available: false, powered: false, connected_count: 0 };
+         let audio_live = AudioState { volume: 0.7, mic_volume: 0.5, mic_muted: false, ..Default::default() };
+-        let audio_muted = AudioState { volume: 0.7, mic_volume: 0.5, mic_muted: true, ..Default::default() };
+ 
+         let mut base_snap = RenderSnapshot {
+             palette: &palette,
+@@ -1018,7 +770,7 @@ mod tests {
              gauges: &Default::default(),
              notifications: &items,
              tray_icons: &[],
@@ -8961,6 +10239,69 @@ index 8ce2f1a..dc9e27a 100644
              active_preview: None,
              brightness_pct: 0.6,
              wifi_radio: Some(true),
+@@ -1035,26 +787,21 @@ mod tests {
+             let factory: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
+             let fonts = FontEngine::new()?;
+ 
+-            let cases: &[(&str, f32, Option<&NotificationItem>, &[NotificationItem], &[String], usize, f32, bool, bool, bool, bool)] = &[
+-                // name, scale, toast, list, expanded, first, max_h, wifi, bt, mic_muted, light_mode
+-                ("notif_collapsed_1x", 1.0, None, &items, &[], 0, 680., true, true, false, false),
+-                ("notif_expanded_1x", 1.0, None, &items, &expanded, 0, 680., true, true, true, false),
+-                ("notif_scrolled_1x", 1.0, None, &items, &expanded, 3, 520., true, true, false, false),
+-                ("notif_empty_1x", 1.0, None, &[], &[], 0, 680., true, true, false, false),
+-                ("notif_5toggles_1x", 1.0, None, &items[..3], &[], 0, 680., true, false, false, false),
+-                ("notif_4toggles_1x", 1.0, None, &items[..3], &[], 0, 680., false, false, true, false),
+-                ("notif_toast_1x", 1.0, Some(&items[0]), &items, &[], 0, 116., true, true, false, false),
+-                ("notif_toast_fallback_1x", 1.0, Some(&items[1]), &items, &[], 0, 116., true, true, false, false),
+-                ("notif_expanded_175x", 1.75, None, &items, &expanded, 0, 680., true, true, false, false),
+-                ("notif_toast_175x", 1.75, Some(&items[0]), &items, &[], 0, 116., true, true, false, false),
+-                ("notif_light_1x", 1.0, None, &items, &[], 0, 680., true, true, false, true),
++            let cases: &[(&str, f32, Option<&NotificationItem>, &[NotificationItem], &[String], usize, f32, bool)] = &[
++                // name, scale, toast, list, expanded, first, max_h, light_mode
++                ("notif_collapsed_1x", 1.0, None, &items, &[], 0, 680., false),
++                ("notif_expanded_1x", 1.0, None, &items, &expanded, 0, 680., false),
++                ("notif_scrolled_1x", 1.0, None, &items, &expanded, 3, 520., false),
++                ("notif_empty_1x", 1.0, None, &[], &[], 0, 680., false),
++                ("notif_toast_1x", 1.0, Some(&items[0]), &items, &[], 0, 116., false),
++                ("notif_toast_fallback_1x", 1.0, Some(&items[1]), &items, &[], 0, 116., false),
++                ("notif_expanded_175x", 1.75, None, &items, &expanded, 0, 680., false),
++                ("notif_toast_175x", 1.75, Some(&items[0]), &items, &[], 0, 116., false),
++                ("notif_light_1x", 1.0, None, &items, &[], 0, 680., true),
+             ];
+ 
+-            for &(name, scale, toast, list, exp, first, max_h, has_wifi, has_bt, mic_muted, is_light) in cases {
++            for &(name, scale, toast, list, exp, first, max_h, is_light) in cases {
+                 base_snap.notifications = list;
+-                base_snap.wifi_radio = if has_wifi { Some(true) } else { None };
+-                base_snap.bluetooth = if has_bt { &bt_on } else { &bt_none };
+-                base_snap.audio = if mic_muted { &audio_muted } else { &audio_live };
+                 base_snap.palette = if is_light { &light } else { &palette };
+ 
+                 let (lw, lh) = if toast.is_some() {
+@@ -1104,23 +851,6 @@ mod tests {
+                 }
+                 if toast.is_some() {
+                     assert_eq!(hits.len(), 1, "{name}");
+-                } else {
+-                    let expected_toggles = 4 + usize::from(has_wifi) + usize::from(has_bt);
+-                    let toggle_count = hits
+-                        .iter()
+-                        .filter(|h| {
+-                            matches!(
+-                                h.action,
+-                                PanelClickAction::WifiSwitch
+-                                    | PanelClickAction::BluetoothSwitch
+-                                    | PanelClickAction::MicToggleMute
+-                                    | PanelClickAction::KeepAwake
+-                                    | PanelClickAction::Screenshot
+-                                    | PanelClickAction::SettingsPage
+-                            )
+-                        })
+-                        .count();
+-                    assert_eq!(toggle_count, expected_toggles, "{name}");
+                 }
+ 
+                 if let Some(dir) = std::env::var_os("SHELL_RENDER_DIR") {
 diff --git a/crates/caelestia-shell/src/render/draw/panels/performance.rs b/crates/caelestia-shell/src/render/draw/panels/performance.rs
 index 62d1b05..59a58c9 100644
 --- a/crates/caelestia-shell/src/render/draw/panels/performance.rs
@@ -9407,7 +10748,7 @@ index 0da6b17..039c709 100644
      // Read through the actual collection after the local owner has gone out of scope.
      unsafe {
 diff --git a/crates/caelestia-shell/src/render/tests.rs b/crates/caelestia-shell/src/render/tests.rs
-index 1aa9f43..ece0a2a 100644
+index 1aa9f43..76f221f 100644
 --- a/crates/caelestia-shell/src/render/tests.rs
 +++ b/crates/caelestia-shell/src/render/tests.rs
 @@ -11,7 +11,7 @@ use windows::core::{Interface, Result};
@@ -9451,6 +10792,15 @@ index 1aa9f43..ece0a2a 100644
              (22, (212, 74)),
              (23, (380, 254)),
              (24, dash),
+@@ -269,7 +270,7 @@ fn render_shell() -> Result<()> {
+             (42, dash),
+             (43, dash),
+             (44, (334, 351)),
+-            (45, (308, 176)),
++            (45, (308, 121)),
+             (46, dash),
+             (47, dash),
+             (48, (204, 372)),
 @@ -443,11 +444,11 @@ fn render_shell() -> Result<()> {
                      if kind == PopoutKind::TrayOverflow {
                          let tiles = |tray_icons| popout_size(kind, PopoutContent { tray_icons, ..Default::default() });
@@ -9466,6 +10816,19 @@ index 1aa9f43..ece0a2a 100644
                          }
                      }
                      assert_eq!(
+@@ -510,10 +511,10 @@ fn render_shell() -> Result<()> {
+                     assert_eq!(
+                         hits.len(),
+                         match view {
+-                            18 => 9,
++                            18 => 6,
+                             19 => 1,
+                             28 => 3,
+-                            _ => 6,
++                            _ => 0,
+                         }
+                     );
+                 }
 @@ -548,7 +549,7 @@ fn render_shell() -> Result<()> {
                  }
                  _ => {
