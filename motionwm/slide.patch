@@ -18,7 +18,7 @@ index 97913a0..187560a 100644
      }
  }
 diff --git a/desktop/ui/Bars.cs b/desktop/ui/Bars.cs
-index a06041b..439d95c 100644
+index a06041b..de526cd 100644
 --- a/desktop/ui/Bars.cs
 +++ b/desktop/ui/Bars.cs
 @@ -2,6 +2,8 @@ using System;
@@ -30,29 +30,81 @@ index a06041b..439d95c 100644
  using System.IO;
  using System.Linq;
  using System.Net;
-@@ -33,6 +35,7 @@ namespace MotionWM.Desktop
+@@ -33,6 +35,9 @@ namespace MotionWM.Desktop
              public int borderWidth { get; set; }
              public string focusedBorder { get; set; }
              public string unfocusedBorder { get; set; }
 +            public bool roundedCorners { get; set; }
++            public int cornerRadius { get; set; }
++            public int unfocusedDim { get; set; }
          }
          sealed class Snapshot { public Monitor[] monitors { get; set; } }
          sealed class Monitor
-@@ -286,9 +289,11 @@ namespace MotionWM.Desktop
+@@ -68,6 +73,8 @@ namespace MotionWM.Desktop
+         readonly JavaScriptSerializer json = new JavaScriptSerializer();
+         readonly Dictionary<IntPtr, Overlay> tabs = new Dictionary<IntPtr, Overlay>();
+         readonly Dictionary<IntPtr, Overlay> frames = new Dictionary<IntPtr, Overlay>();
++        readonly Dictionary<IntPtr, Overlay> cuts = new Dictionary<IntPtr, Overlay>();
++        readonly HashSet<IntPtr> usedCuts = new HashSet<IntPtr>();
+         readonly HashSet<IntPtr> usedTabs = new HashSet<IntPtr>();
+         readonly HashSet<IntPtr> usedFrames = new HashSet<IntPtr>();
+         readonly System.Windows.Forms.Timer idleExit = new System.Windows.Forms.Timer { Interval = 5000 };
+@@ -189,8 +196,10 @@ namespace MotionWM.Desktop
+                         socket = null;
+                         usedTabs.Clear();
+                         usedFrames.Clear();
++                        usedCuts.Clear();
+                         RemoveUnused(tabs, usedTabs);
+                         RemoveUnused(frames, usedFrames);
++                        RemoveUnused(cuts, usedCuts);
+                     }
+                 }
+                 await Task.Delay(550);
+@@ -251,6 +260,7 @@ namespace MotionWM.Desktop
+         {
+             usedTabs.Clear();
+             usedFrames.Clear();
++            usedCuts.Clear();
+             hasAnyStack = false;
+             if (theme != null && theme.stackTabs)
+             {
+@@ -286,9 +296,25 @@ namespace MotionWM.Desktop
                                  new Rectangle(w.x, w.y - w.stackBarHeight, w.width, w.stackBarHeight), color, 0, items);
                              usedTabs.Add(h);
                          }
 -                        if (border > 0 && w.width > 2 * border && w.height > 2 * border)
-+                        // The others keep the thin line that Windows draws.
-+                        if (border > 0 && w.hasFocus && w.width > 2 * border && w.height > 2 * border)
++                        // Corners rounder than Windows' own are cut by covering them with the
++                        // wallpaper. That is only behind tiled windows.
++                        if (theme.roundedCorners && theme.cornerRadius > 8 && theme.borderWidth > 1 &&
++                            (w.state == null || w.state.type != "floating"))
                          {
 -                            Surface(frames, h, false).Place(h, new Rectangle(w.x, w.y, w.width, w.height), color, border, null);
++                            float radius = (float)(theme.cornerRadius * monitor.scaleFactor);
++                            var bounds = new Rectangle(w.x, w.y, w.width, w.height);
++                            if (Math.Min(w.width, w.height) < 2 * (Math.Ceiling(radius * Overlay.Spread) + 1)) continue;
++                            Surface(cuts, h, false).Cut(h, bounds, radius);
++                            usedCuts.Add(h);
++                            Surface(frames, h, false).Rim(h, bounds, color, border, radius,
++                                (float)monitor.scaleFactor, w.hasFocus ? 0 : theme.unfocusedDim);
++                            usedFrames.Add(h);
++                        }
++                        // The others keep the thin line that Windows draws.
++                        else if (border > 0 && w.hasFocus && w.width > 2 * border && w.height > 2 * border)
++                        {
 +                            Surface(frames, h, false).Ring(h, new Rectangle(w.x, w.y, w.width, w.height), color, border,
-+                                theme.roundedCorners ? (float)(8 * monitor.scaleFactor) : 0);
++                                theme.roundedCorners ? (float)(8 * monitor.scaleFactor) : 0, (float)monitor.scaleFactor);
                              usedFrames.Add(h);
                          }
                      }
-@@ -304,7 +309,14 @@ namespace MotionWM.Desktop
+@@ -296,6 +322,7 @@ namespace MotionWM.Desktop
+             }
+             RemoveUnused(tabs, usedTabs);
+             RemoveUnused(frames, usedFrames);
++            RemoveUnused(cuts, usedCuts);
+             if (Idle) idleExit.Start();
+             else idleExit.Stop();
+         }
+@@ -304,12 +331,20 @@ namespace MotionWM.Desktop
          {
              sealed class OwnerHandle : IWin32Window { public IntPtr Handle { get; set; } }
              [DllImport("user32.dll")] internal static extern bool IsWindow(IntPtr hwnd);
@@ -68,7 +120,13 @@ index a06041b..439d95c 100644
              readonly bool bar;
              readonly Action<string> focus;
              Window[] items;
-@@ -326,13 +338,6 @@ namespace MotionWM.Desktop
+             Color accent;
+             int borderWidth, hover = -1;
++            float hairlineWidth = 1;
+             Font tabFont;
+ 
+             internal Overlay(bool isBar, Action<string> onClick)
+@@ -326,13 +361,6 @@ namespace MotionWM.Desktop
  
              protected override bool ShowWithoutActivation { get { return true; } }
  
@@ -82,21 +140,235 @@ index a06041b..439d95c 100644
              protected override CreateParams CreateParams
              {
                  get
-@@ -365,6 +370,61 @@ namespace MotionWM.Desktop
+@@ -365,6 +393,282 @@ namespace MotionWM.Desktop
                  return true;
              }
  
 +            // A smooth ring inside the edges of a window. It is drawn once per size and color.
-+            internal void Ring(IntPtr h, Rectangle bounds, Color color, int border, float radius)
++            internal void Ring(IntPtr h, Rectangle bounds, Color color, int border, float radius, float scale)
 +            {
-+                bool redraw = !Visible || Size != bounds.Size || accent != color || borderWidth != border;
++                hairlineWidth = Math.Max(1, scale);
++                bool redraw = !Visible || Size != bounds.Size || accent != color || borderWidth != border ||
++                    rimRadius != radius;
 +                if (!redraw && Location == bounds.Location) return;
 +                if (Bounds != bounds) Bounds = bounds;
 +                accent = color;
 +                borderWidth = border;
++                rimRadius = radius;
++                dim = 0;
 +                // Showing it makes a new window, and a picture drawn before that is lost.
 +                if (!Visible) Show(new OwnerHandle { Handle = h });
 +                if (redraw) DrawRing(radius);
++            }
++
++            // The same as `cut_depth` in the engine's frame.rs.
++            internal const float Spread = 1.84f;
++            const double Curve = 3.9978735;
++
++            static float Depth(float x, float y, float radius)
++            {
++                float spread = radius * Spread;
++                if (x >= spread || y >= spread) return Math.Min(x, y);
++                double u = 1 - x / spread, v = 1 - y / spread;
++                double far = Math.Pow(Math.Pow(u, Curve) + Math.Pow(v, Curve), 1 / Curve);
++                double a = Math.Pow(u / far, Curve - 1), b = Math.Pow(v / far, Curve - 1);
++                return (float)(spread * (1 - far) / Math.Sqrt(a * a + b * b));
++            }
++
++            static float Unit(float v) { return Math.Max(0, Math.Min(1, v)); }
++
++            int dim;
++            float rimRadius;
++
++            // The border of a window whose corners are cut, and the shade over its page. The same
++            // as `rim` in the engine's frame.rs, so nothing changes when a slide starts or ends.
++            internal void Rim(IntPtr h, Rectangle bounds, Color color, int border, float radius, float scale, int shade)
++            {
++                bool redraw = !Visible || Size != bounds.Size || accent != color || borderWidth != border ||
++                    dim != shade || rimRadius != radius;
++                if (!redraw && Location == bounds.Location) return;
++                if (Bounds != bounds) Bounds = bounds;
++                accent = color;
++                borderWidth = border;
++                hairlineWidth = Math.Max(1, scale);
++                dim = shade;
++                rimRadius = radius;
++                if (!Visible) Show(new OwnerHandle { Handle = h });
++                if (redraw) DrawRim();
++            }
++
++            int RimPixel(float x, float y, bool lower)
++            {
++                float depth = Depth(x, y, rimRadius);
++                float cover = 1 - Unit(.5f - depth), dark = Unit((float)Math.Round(hairlineWidth) - depth + .5f);
++                float border = Unit(borderWidth - depth + .5f), turn = Unit(1 - y / (rimRadius * Spread));
++                float light = cover * border * (1 - dark) * (.68f + ((lower ? .56f : 1f) - .68f) * turn);
++                float alpha = cover * (border + (1 - border) * dim / 100f);
++                return (int)Math.Round(alpha * 255) << 24 | (int)Math.Round(accent.R * light) << 16 |
++                    (int)Math.Round(accent.G * light) << 8 | (int)Math.Round(accent.B * light);
++            }
++
++            void DrawRim()
++            {
++                int w = Width, h = Height, edge = (int)Math.Ceiling(rimRadius * Spread) + 1;
++                var row = new int[w];
++                using (var picture = new Bitmap(w, h, PixelFormat.Format32bppPArgb))
++                {
++                    var data = picture.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, picture.PixelFormat);
++                    try
++                    {
++                        for (int y = 0; y < h; ++y)
++                        {
++                            bool lower = y >= h / 2;
++                            // The rows between the corners are all alike.
++                            if (y <= edge || y >= h - edge)
++                            {
++                                float down = Math.Min(y, h - 1 - y) + .5f;
++                                for (int x = 0; x < edge; ++x) row[x] = row[w - 1 - x] = RimPixel(x + .5f, down, lower);
++                                int run = RimPixel(edge + .5f, down, lower);
++                                for (int x = edge; x < w - edge; ++x) row[x] = run;
++                            }
++                            Marshal.Copy(row, 0, new IntPtr(data.Scan0.ToInt64() + (long)y * data.Stride), w);
++                        }
++                    }
++                    finally { picture.UnlockBits(data); }
++                    ShowPicture(picture);
++                }
++            }
++
++            [StructLayout(LayoutKind.Sequential)] struct Box { public int Left, Top, Right, Bottom; }
++            [StructLayout(LayoutKind.Sequential)]
++            struct Thumb { public int Flags; public Box To, From; public byte Alpha; public int Shown, ClientOnly; }
++            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string name, string title);
++            [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Box box);
++            [DllImport("dwmapi.dll")] static extern int DwmRegisterThumbnail(IntPtr to, IntPtr from, out IntPtr thumb);
++            [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr thumb);
++            [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr thumb, ref Thumb look);
++            IntPtr desktop;
++            readonly List<IntPtr> thumbs = new List<IntPtr>();
++            // Rows from the first to before the second, and how wide the corner is there.
++            readonly List<int[]> strips = new List<int[]>();
++
++            // Covers what lies outside round corners with the live wallpaper. `Rim` lies above and
++            // hides the steps. Windows shows a live picture in the whole rectangle it is given,
++            // whatever the region of the window, so each corner is made of small ones.
++            internal void Cut(IntPtr h, Rectangle bounds, float radius)
++            {
++                IntPtr wallpaper = FindWindow("Progman", null);
++                bool reshape = !Visible || Size != bounds.Size || rimRadius != radius;
++                if (!reshape && Location == bounds.Location && wallpaper == desktop) return;
++                if (rimRadius != radius) Strips(radius);
++                if (reshape)
++                {
++                    using (var corners = new GraphicsPath(FillMode.Winding))
++                    {
++                        foreach (var r in CornerParts(bounds.Size)) corners.AddRectangle(r);
++                        var old = Region;
++                        Region = new Region(corners);
++                        if (old != null) old.Dispose();
++                    }
++                }
++                if (Bounds != bounds) Bounds = bounds;
++                // Showing it can make a new window, and thumbnails belong to the one they were made for.
++                if (!Visible) { DropThumbs(); BackColor = Color.Black; Opacity = 1; Show(new OwnerHandle { Handle = h }); }
++                if (wallpaper != desktop || thumbs.Count != 4 * strips.Count)
++                {
++                    DropThumbs();
++                    desktop = wallpaper;
++                    for (int i = 0; i < 4 * strips.Count && wallpaper != IntPtr.Zero; ++i)
++                    {
++                        IntPtr thumb;
++                        if (DwmRegisterThumbnail(Handle, wallpaper, out thumb) != 0) { DropThumbs(); break; }
++                        thumbs.Add(thumb);
++                    }
++                }
++                Box all;
++                // Without the wallpaper the window would only get black corners.
++                if (thumbs.Count == 0 || !GetWindowRect(desktop, out all)) { Hide(); return; }
++                var screen = Rectangle.FromLTRB(all.Left, all.Top, all.Right, all.Bottom);
++                int next = 0;
++                foreach (var part in CornerParts(bounds.Size))
++                {
++                    var seen = Rectangle.Intersect(new Rectangle(part.X + bounds.X, part.Y + bounds.Y, part.Width, part.Height), screen);
++                    var look = new Thumb { Flags = 1 | 2 | 4 | 8, Alpha = 255, Shown = seen.IsEmpty ? 0 : 1,
++                        To = At(seen, bounds.Location), From = At(seen, screen.Location) };
++                    DwmUpdateThumbnailProperties(thumbs[next++], ref look);
++                }
++            }
++
++            static Box At(Rectangle r, Point origin)
++            {
++                return new Box { Left = r.Left - origin.X, Top = r.Top - origin.Y,
++                    Right = r.Right - origin.X, Bottom = r.Bottom - origin.Y };
++            }
++
++            void DropThumbs()
++            {
++                foreach (var thumb in thumbs) DwmUnregisterThumbnail(thumb);
++                thumbs.Clear();
++            }
++
++            // The rim is opaque from half a pixel inside the outline to two and a half. The strips
++            // end somewhere in there, so a few are enough.
++            void Strips(float radius)
++            {
++                rimRadius = radius;
++                strips.Clear();
++                int edge = (int)Math.Ceiling(radius * Spread);
++                Func<int, float, int> reach = (y, depth) =>
++                {
++                    int x = 0;
++                    while (x < edge && Depth(x + .5f, y + .5f, radius) < depth) ++x;
++                    return x;
++                };
++                for (int y = 0; y < edge;)
++                {
++                    int wide = reach(y, .5f), first = y;
++                    if (wide == 0) break;
++                    do ++y; while (y < edge && reach(y, 2) >= wide);
++                    strips.Add(new[] { first, y, wide });
++                }
++            }
++
++            IEnumerable<Rectangle> CornerParts(Size size)
++            {
++                foreach (var s in strips)
++                {
++                    int high = s[1] - s[0], wide = s[2];
++                    yield return new Rectangle(0, s[0], wide, high);
++                    yield return new Rectangle(size.Width - wide, s[0], wide, high);
++                    yield return new Rectangle(0, size.Height - s[1], wide, high);
++                    yield return new Rectangle(size.Width - wide, size.Height - s[1], wide, high);
++                }
++            }
++
++            Color Shade(float share)
++            {
++                return Color.FromArgb((int)Math.Round(accent.R * share), (int)Math.Round(accent.G * share),
++                    (int)Math.Round(accent.B * share));
++            }
++
++            // A line this far inside the window's edges.
++            void Line(Graphics g, Brush brush, float inside, float width, float radius)
++            {
++                if (width <= 0) return;
++                using (var path = new GraphicsPath())
++                using (var pen = new Pen(brush, width))
++                {
++                    // The pen runs along the middle of the line.
++                    float half = inside + width / 2f, d = 2 * Math.Max(0, radius - half);
++                    var r = new RectangleF(half, half, Width - 2 * half, Height - 2 * half);
++                    if (d > 0)
++                    {
++                        path.AddArc(r.Left, r.Top, d, d, 180, 90);
++                        path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
++                        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
++                        path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
++                        path.CloseFigure();
++                    }
++                    else path.AddRectangle(r);
++                    g.DrawPath(pen, path);
++                }
 +            }
 +
 +            void DrawRing(float radius)
@@ -104,25 +376,32 @@ index a06041b..439d95c 100644
 +                using (var picture = new Bitmap(Width, Height, PixelFormat.Format32bppPArgb))
 +                {
 +                    using (var g = Graphics.FromImage(picture))
-+                    using (var path = new GraphicsPath())
-+                    using (var pen = new Pen(accent, borderWidth))
++                    using (var light = new LinearGradientBrush(new RectangleF(0, -1, Width, Height + 2), accent, accent, 90f))
 +                    {
-+                        // The pen runs along the middle of the line.
-+                        float half = borderWidth / 2f, d = 2 * Math.Max(0, radius - half);
-+                        var r = new RectangleF(half, half, Width - borderWidth, Height - borderWidth);
-+                        if (d > 0)
-+                        {
-+                            path.AddArc(r.Left, r.Top, d, d, 180, 90);
-+                            path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
-+                            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
-+                            path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
-+                            path.CloseFigure();
-+                        }
-+                        else path.AddRectangle(r);
 +                        g.SmoothingMode = SmoothingMode.AntiAlias;
 +                        g.PixelOffsetMode = PixelOffsetMode.Half;
-+                        g.DrawPath(pen, path);
++                        // As on macOS: a dark hairline outside, and within it one that catches the
++                        // light from above. The engine draws the same (`edge_light` in frame.rs).
++                        float hairline = borderWidth > 1 ? (float)Math.Round(hairlineWidth) : 0;
++                        if (hairline > 0)
++                        {
++                            float turn = Math.Min(.5f, Math.Max(1, radius) / Height);
++                            light.InterpolationColors = new ColorBlend
++                            {
++                                Colors = new[] { accent, Shade(.68f), Shade(.68f), Shade(.56f) },
++                                Positions = new[] { 0f, turn, 1 - turn, 1f }
++                            };
++                            using (var dark = new SolidBrush(Color.Black)) Line(g, dark, 0, hairline, radius);
++                        }
++                        Line(g, light, hairline, borderWidth - hairline, radius);
 +                    }
++                    ShowPicture(picture);
++                }
++            }
++
++            void ShowPicture(Bitmap picture)
++            {
++                {
 +                    IntPtr dc = CreateCompatibleDC(IntPtr.Zero), bits = picture.GetHbitmap(Color.FromArgb(0));
 +                    IntPtr old = SelectObject(dc, bits);
 +                    try
@@ -144,7 +423,7 @@ index a06041b..439d95c 100644
              internal void Place(IntPtr h, Rectangle bounds, Color color, int border, Window[] members)
              {
                  if (Visible && Bounds == bounds && accent == color && borderWidth == border && SameItems(members))
-@@ -374,14 +434,8 @@ namespace MotionWM.Desktop
+@@ -374,14 +678,8 @@ namespace MotionWM.Desktop
                  accent = color;
                  items = members;
                  borderWidth = border;
@@ -161,8 +440,16 @@ index a06041b..439d95c 100644
                  {
                      if (tabFont != null) tabFont.Dispose();
                      tabFont = new Font("Segoe UI Semibold", Math.Max(8, Height * .47f), GraphicsUnit.Pixel);
+@@ -392,6 +690,7 @@ namespace MotionWM.Desktop
+ 
+             protected override void Dispose(bool disposing)
+             {
++                DropThumbs();
+                 if (disposing && tabFont != null) tabFont.Dispose();
+                 base.Dispose(disposing);
+             }
 diff --git a/src/compat_ws.rs b/src/compat_ws.rs
-index 0cf54a6..6eb3318 100644
+index 0cf54a6..1896eaa 100644
 --- a/src/compat_ws.rs
 +++ b/src/compat_ws.rs
 @@ -605,7 +605,7 @@ impl CompatWsServer {
@@ -170,15 +457,60 @@ index 0cf54a6..6eb3318 100644
      pub fn set_appearance(&self, a: &crate::config::AppearanceSection) {
          if let Ok(mut value) = self.hub.appearance.write() {
 -            *value = json!({"stackTabs":a.stack_tabs,"borderWidth":a.border_width,"focusedBorder":a.focused_border_hex,"unfocusedBorder":a.unfocused_border_hex});
-+            *value = json!({"stackTabs":a.stack_tabs,"borderWidth":a.border_width,"focusedBorder":a.focused_border_hex,"unfocusedBorder":a.unfocused_border_hex,"roundedCorners":a.rounded_corners});
++            *value = json!({"stackTabs":a.stack_tabs,"borderWidth":a.border_width,"focusedBorder":a.focused_border_hex,"unfocusedBorder":a.unfocused_border_hex,"roundedCorners":a.rounded_corners,"cornerRadius":a.corner_radius,"unfocusedDim":a.unfocused_dim});
          }
      }
      pub fn update_snapshot(&self, snapshot: BarStateSnapshot) {
 diff --git a/src/config.rs b/src/config.rs
-index 0afd39a..cdcb444 100644
+index 0afd39a..68fa458 100644
 --- a/src/config.rs
 +++ b/src/config.rs
-@@ -759,6 +759,14 @@ impl MotionConfig {
+@@ -54,6 +54,13 @@ pub struct AppearanceSection {
+     pub stack_tabs: bool,
+     #[serde(default)]
+     pub border_width: u8,
++    /// Of tiled windows, in logical pixels. 8 is what Windows draws. Larger ones are cut by
++    /// MotionWM, in a continuous curve, and need a border of 2 or more.
++    #[serde(default = "windows_corner")]
++    pub corner_radius: u8,
++    /// How much darker tiled windows without the focus are, in percent.
++    #[serde(default)]
++    pub unfocused_dim: u8,
+     #[serde(default = "opaque")]
+     pub focused_opacity: u8,
+     #[serde(default = "opaque")]
+@@ -64,6 +71,9 @@ pub struct AppearanceSection {
+     pub hide_taskbar: bool,
+ }
+ 
++const fn windows_corner() -> u8 {
++    8
++}
+ const fn opaque() -> u8 {
+     100
+ }
+@@ -88,6 +98,8 @@ impl Default for AppearanceSection {
+             hover_highlight: true,
+             stack_tabs: true,
+             border_width: 0,
++            corner_radius: windows_corner(),
++            unfocused_dim: 0,
+             focused_opacity: 100,
+             unfocused_opacity: 100,
+             hide_title_bars: false,
+@@ -626,6 +638,11 @@ impl MotionConfig {
+                 modes.len()
+             )));
+         }
++        if !(8..=40).contains(&self.appearance.corner_radius) || self.appearance.unfocused_dim > 80 {
++            return Err(ConfigError::Validation(
++                "corner radius must be 8..40 and unfocused dim 0..80".into(),
++            ));
++        }
+         if self.appearance.border_width > 12
+             || [
+                 self.appearance.focused_opacity,
+@@ -759,6 +776,14 @@ impl MotionConfig {
                  )));
              }
          }
@@ -227,6 +559,39 @@ index 6ba39ba..38efbef 100644
          // A hidden window still has the size it had when it was last seen. Nothing on a strip
          // makes room.
          let resting = |tile: &TilePlacement| {
+diff --git a/src/input.rs b/src/input.rs
+index 5654447..a640468 100644
+--- a/src/input.rs
++++ b/src/input.rs
+@@ -805,7 +805,8 @@ impl HotkeyRouter {
+ 
+ /// What the keys do alone while the displays show all of their workspaces.
+ fn overview_key(key: u16, shift: bool) -> InputAction {
+-    if let Some(direction) = vk_arrow_direction(key).filter(|_| !shift) {
++    let direction = vk_arrow_direction(key).or_else(|| vk_hjkl_direction(key));
++    if let Some(direction) = direction.filter(|_| !shift) {
+         return InputAction::Command(ManagerCommand::FocusDirection { direction });
+     }
+     match key {
+@@ -1031,6 +1032,10 @@ mod tests {
+         for (vk, action) in [
+             (vk::LEFT, focus(Direction::Left)),
+             (vk::DOWN, focus(Direction::Down)),
++            (vk::KEY_H, focus(Direction::Left)),
++            (vk::KEY_J, focus(Direction::Down)),
++            (vk::KEY_K, focus(Direction::Up)),
++            (vk::KEY_L, focus(Direction::Right)),
+             (vk::PAGE_UP, step(false)),
+             (vk::PAGE_DOWN, step(true)),
+             (A, InputAction::Consume),
+@@ -1054,6 +1059,7 @@ mod tests {
+         key(&mut router, vk::LSHIFT, true);
+         assert_eq!(tap(&mut router, A), InputAction::Consume);
+         assert_eq!(tap(&mut router, vk::LEFT), InputAction::Consume);
++        assert_eq!(tap(&mut router, vk::KEY_H), InputAction::Consume);
+         key(&mut router, vk::LSHIFT, false);
+         for (modifier, vk) in [(vk::LCTRL, A), (vk::LALT, vk::TAB)] {
+             key(&mut router, modifier, true);
 diff --git a/src/model.rs b/src/model.rs
 index 23f541b..f8decb2 100644
 --- a/src/model.rs
@@ -335,31 +700,74 @@ index 14840dd..f926b2c 100644
      /// What windows cover at most: the area for them, and at the free ends of a strip also what
      /// lies below the frame of a bar.
      fn reach(&self, monitor: usize) -> Rect {
+diff --git a/src/model/workspace.rs b/src/model/workspace.rs
+index 1b28d0c..036bcfa 100644
+--- a/src/model/workspace.rs
++++ b/src/model/workspace.rs
+@@ -346,7 +346,32 @@ impl WorkspaceModel {
+     /// The same in the overview, where one sees that nothing comes after the last one.
+     pub fn next_in_overview(&self, monitor: usize, forward: bool) -> Option<u8> {
+         let now = self.active_workspace(monitor)?;
+-        let next = self.next_workspace(monitor, forward)?;
+-        (next != now && (next > now) == forward).then_some(next)
++        let mut shown = self.overview_workspaces(monitor).into_iter();
++        if forward {
++            shown.find(|&n| n > now)
++        } else {
++            shown.rfind(|&n| n < now)
++        }
++    }
++
++    /// The workspaces that the overview shows, in their order. In the style of Niri, empty
++    /// ones with a name stay out of it. Only the one that the display shows is always there,
++    /// and an empty one behind the last window, for the next app.
++    pub fn overview_workspaces(&self, monitor: usize) -> Vec<u8> {
++        let Some(mon) = self.monitors.get(monitor) else {
++            return Vec::new();
++        };
++        let all = 1..=mon.workspaces.len() as u8;
++        if !mon.options.is_niri() {
++            return all.collect();
++        }
++        let holds = |n: u8| {
++            let mut windows = self.windows.values();
++            windows.any(|w| w.monitor == monitor && w.workspace == n)
++        };
++        let active = mon.active_workspace as u8 + 1;
++        let last = all.clone().rfind(|&n| holds(n)).unwrap_or(0);
++        let spare = if active > last { active } else { last + 1 };
++        all.filter(|&n| n == active || n == spare || holds(n)).collect()
+     }
+ }
 diff --git a/src/render/compositor/mod.rs b/src/render/compositor/mod.rs
-index 6a028db..a9b31d2 100644
+index 6a028db..e7a86f9 100644
 --- a/src/render/compositor/mod.rs
 +++ b/src/render/compositor/mod.rs
-@@ -94,6 +94,7 @@ mod active {
+@@ -94,6 +94,9 @@ mod active {
                  &config.appearance.unfocused_border_hex,
                  defaults.unfocused_border_bgra,
              ),
 +            border_width: config.appearance.border_width,
++            corner_radius: config.appearance.corner_radius,
++            unfocused_dim: config.appearance.unfocused_dim,
              focused_opacity: config.appearance.focused_opacity,
              unfocused_opacity: config.appearance.unfocused_opacity,
              adaptive_repaint_protection: config.motion.adaptive_repaint_protection,
 diff --git a/src/render/compositor/scene/film/looks.rs b/src/render/compositor/scene/film/looks.rs
-index 88cb322..761e53c 100644
+index 88cb322..62a8ca7 100644
 --- a/src/render/compositor/scene/film/looks.rs
 +++ b/src/render/compositor/scene/film/looks.rs
-@@ -144,6 +144,7 @@ fn compare_on(mut display: DisplayInfo) {
+@@ -144,6 +144,9 @@ fn compare_on(mut display: DisplayInfo) {
          framed: true,
          rounded: true,
          small: false,
++        cut: 0,
++        dim: 0,
 +        thick: 1,
          dark: false,
          active: false,
          border_bgra: BORDER_BGRA,
-@@ -185,6 +186,7 @@ fn compare_on(mut display: DisplayInfo) {
+@@ -185,6 +188,7 @@ fn compare_on(mut display: DisplayInfo) {
                          visual,
                          _thumb,
                          origin: (0, 0),
@@ -368,23 +776,28 @@ index 88cb322..761e53c 100644
                      (None, Some(live))
                  }
 diff --git a/src/render/compositor/scene/mod.rs b/src/render/compositor/scene/mod.rs
-index 62b4b49..5b69357 100644
+index 62b4b49..e442f68 100644
 --- a/src/render/compositor/scene/mod.rs
 +++ b/src/render/compositor/scene/mod.rs
-@@ -278,6 +278,8 @@ pub struct HybridCompositorConfig {
+@@ -278,6 +278,11 @@ pub struct HybridCompositorConfig {
      pub rounded_corners: bool,
      pub focused_border_bgra: [u8; 4],
      pub unfocused_border_bgra: [u8; 4],
 +    /// Of the focused window, in logical pixels. 0 is what Windows draws.
 +    pub border_width: u8,
++    /// Of tiled windows, in logical pixels. Windows draws 8.
++    pub corner_radius: u8,
++    pub unfocused_dim: u8,
      /// Percent, as in the configuration.
      pub focused_opacity: u8,
      pub unfocused_opacity: u8,
-@@ -293,6 +295,7 @@ impl Default for HybridCompositorConfig {
+@@ -293,6 +298,9 @@ impl Default for HybridCompositorConfig {
              rounded_corners: true,
              focused_border_bgra: [0xF8, 0xB8, 0xCE, 0xFF], // #ceb8f8 in BGRA
              unfocused_border_bgra: [0x4F, 0x43, 0x47, 0xFF], // #47434f in BGRA
 +            border_width: 0,
++            corner_radius: 8,
++            unfocused_dim: 0,
              focused_opacity: 100,
              unfocused_opacity: 100,
              adaptive_repaint_protection: true,
@@ -400,20 +813,57 @@ index d3f4fc8..bc5d1e3 100644
          border_bgra: DEFAULT_BORDER_BGRA,
          ..look
      }
+diff --git a/src/render/compositor/scene/overview.rs b/src/render/compositor/scene/overview.rs
+index 718eb01..60d3522 100644
+--- a/src/render/compositor/scene/overview.rs
++++ b/src/render/compositor/scene/overview.rs
+@@ -928,7 +928,7 @@ impl View {
+         let width = (RING * logical).round() as i32;
+         let whole = (size.0 + 2 * width, size.1 + 2 * width);
+         let corner = if tools.config.rounded_corners {
+-            8.0 * logical * ZOOM + width as f32
++            f32::from(tools.config.corner_radius) * logical * ZOOM + width as f32
+         } else {
+             0.0
+         };
 diff --git a/src/render/compositor/scene/prepare.rs b/src/render/compositor/scene/prepare.rs
-index 82b791a..be64102 100644
+index 82b791a..c58b557 100644
 --- a/src/render/compositor/scene/prepare.rs
 +++ b/src/render/compositor/scene/prepare.rs
-@@ -101,6 +101,8 @@ pub(super) fn frame_look(
-         framed: !fullscreen && hwnd.is_none_or(has_frame),
-         rounded: config.rounded_corners && corner != Some(Corner::Square),
+@@ -87,6 +87,12 @@ pub(super) fn frame_look(
+         .iter()
+         .any(|&r| r != area && intersect_rect(r, area) == Some(area));
+     let dark = known.is_dark(window, hwnd);
++    // `Bars.cs` cuts the corners of tiled windows, and draws their borders.
++    let cut = config.corner_radius > 8
++        && config.border_width > 1
++        && config.rounded_corners
++        && window != super::others::NO_TILE
++        && !hwnd.is_some_and(crate::win32::borders::floats);
+     let hdr_page = scale.hdr_white_level.map(|white| {
+         let seen = known.corner_light(window, display_dpi, white.get() as f32 / 1000.0);
+         // Most pages are about as bright as their title bar.
+@@ -95,12 +101,16 @@ pub(super) fn frame_look(
+     });
+     FrameLook {
+         dpi: match corner {
+-            Some(Corner::Round { dpi }) => dpi,
++            Some(Corner::Round { dpi }) if !cut => dpi,
+             _ => display_dpi,
+         },
+-        framed: !fullscreen && hwnd.is_none_or(has_frame),
+-        rounded: config.rounded_corners && corner != Some(Corner::Square),
++        framed: !fullscreen && (cut || hwnd.is_none_or(has_frame)),
++        rounded: config.rounded_corners && (cut || corner != Some(Corner::Square)),
          small: false,
-+        // Only the focused window gets the wide one, see `Bars.cs`.
-+        thick: if active { config.border_width.max(1) } else { 1 },
++        cut: if cut { config.corner_radius } else { 0 },
++        dim: if cut && !active { config.unfocused_dim } else { 0 },
++        // Of the others only the focused window gets the wide one, see `Bars.cs`.
++        thick: if active || cut { config.border_width.max(1) } else { 1 },
          dark,
          active,
          border_bgra: if active {
-@@ -1272,6 +1274,7 @@ impl HybridCompositor {
+@@ -1272,6 +1282,7 @@ impl HybridCompositor {
                              visual,
                              _thumb: thumb,
                              origin: (pad_l, pad_t),
@@ -447,19 +897,23 @@ index a37307b..6b07173 100644
      })
  }
 diff --git a/src/render/compositor/window_node/frame.rs b/src/render/compositor/window_node/frame.rs
-index 6136721..dd1d256 100644
+index 6136721..2b4a69f 100644
 --- a/src/render/compositor/window_node/frame.rs
 +++ b/src/render/compositor/window_node/frame.rs
-@@ -18,6 +18,8 @@ pub struct FrameLook {
+@@ -18,6 +18,12 @@ pub struct FrameLook {
      pub rounded: bool,
      /// Palettes and other tool windows have smaller corners and a faint shadow.
      pub small: bool,
++    /// Radius of the corners that MotionWM cuts itself, in logical pixels, or 0.
++    pub cut: u8,
++    /// How much darker the window is, in percent. Only with `cut`.
++    pub dim: u8,
 +    /// Width of the border in logical pixels. Windows draws 1.
 +    pub thick: u8,
      /// Windows with a dark title bar cast a stronger shadow.
      pub dark: bool,
      pub active: bool,
-@@ -35,7 +37,7 @@ impl FrameLook {
+@@ -35,7 +41,7 @@ impl FrameLook {
      }
  
      pub fn border_px(self) -> i32 {
@@ -468,7 +922,71 @@ index 6136721..dd1d256 100644
      }
  
      /// How far the content stays inside the tile, so that it ends below the border. It would
-@@ -353,6 +355,7 @@ mod visuals {
+@@ -51,6 +57,7 @@ impl FrameLook {
+     pub fn radius_px(self) -> f32 {
+         match (self.rounded && self.framed, self.small) {
+             (false, _) => 0.0,
++            (true, _) if self.cut > 0 => f32::from(self.cut) * self.scale(),
+             (true, false) => CORNER_LOGICAL_PX * self.scale(),
+             (true, true) => CORNER_LOGICAL_PX / 2.0 * self.scale(),
+         }
+@@ -296,6 +303,55 @@ fn page_cover(x: f32, y: f32, radius: f32, thick: f32) -> f32 {
+     round_cover(x - thick, y - thick, radius, &[0.0, 22.5, 45.0])
+ }
+ 
++/// A continuous corner, as in the user's niri: it spreads over this many times its radius,
++/// and its diagonal is that of a circle.
++const SPREAD: f32 = 1.84;
++/// The exponent of the curve that does that.
++const CURVE: f32 = 3.997_873_5;
++
++/// How far a spot lies inside the outline of a window with continuous corners.
++fn cut_depth(x: f32, y: f32, radius: f32) -> f32 {
++    let spread = radius * SPREAD;
++    if x >= spread || y >= spread {
++        return x.min(y);
++    }
++    let (u, v) = (1.0 - x / spread, 1.0 - y / spread);
++    let far = (u.powf(CURVE) + v.powf(CURVE)).powf(1.0 / CURVE);
++    let slope = (u / far).powf(CURVE - 1.0).hypot((v / far).powf(CURVE - 1.0));
++    spread * (1.0 - far) / slope
++}
++
++/// The border of a window whose corners MotionWM cuts, and the shade over its page: how much
++/// of the border's color and how much alpha, both from 0 to 1. `Rim` in `Bars.cs` is the same.
++fn rim((x, y): (f32, f32), lower: bool, look: FrameLook) -> (f32, f32) {
++    let radius = look.radius_px();
++    let depth = cut_depth(x, y, radius);
++    let below = |edge: f32| (edge - depth + 0.5).clamp(0.0, 1.0);
++    let (outside, dark) = (below(0.0), below(look.scale().round()));
++    let border = below(look.border_px() as f32);
++    let turn = (1.0 - y / (radius * SPREAD)).clamp(0.0, 1.0);
++    let end = if lower { EDGE_LIGHT[2] } else { EDGE_LIGHT[0] };
++    let light = EDGE_LIGHT[1] + (end - EDGE_LIGHT[1]) * turn;
++    let dim = f32::from(look.dim) / 100.0;
++    let cover = 1.0 - outside;
++    (cover * border * (1.0 - dark) * light, cover * (border + (1.0 - border) * dim))
++}
++
++/// How light the wide border is, from 0 for black to 1 for its own color, at a depth inside
++/// the window's edges: a dark hairline outside, and within it one that catches the light from
++/// above. `Bars.cs` draws the same at rest.
++fn edge_light((x, y): (f32, f32), lower: bool, radius: f32, hairline: f32) -> f32 {
++    let (dx, dy) = (radius - x, radius - y);
++    let depth = if dx > 0.0 && dy > 0.0 { radius - dx.hypot(dy) } else { x.min(y) };
++    let dark = (hairline - depth + 0.5).clamp(0.0, 1.0);
++    let turn = (1.0 - y / radius.max(1.0)).clamp(0.0, 1.0);
++    let end = if lower { EDGE_LIGHT[2] } else { EDGE_LIGHT[0] };
++    (1.0 - dark) * (EDGE_LIGHT[1] + (end - EDGE_LIGHT[1]) * turn)
++}
++
++/// The share of the border's color along the top, the sides and the bottom.
++const EDGE_LIGHT: [f32; 3] = [1.0, 0.68, 0.56];
++
+ /// Windows draws a round corner with straight pieces. They meet at these angles, in degrees
+ /// from both edges, and fade out over one pixel.
+ fn round_cover(x: f32, y: f32, radius: f32, joints: &[f32]) -> f32 {
+@@ -353,6 +409,7 @@ mod visuals {
      use crate::timeline::SlideTiming;
      use std::collections::HashMap;
      use std::rc::Rc;
@@ -476,27 +994,114 @@ index 6136721..dd1d256 100644
      use windows::Win32::Graphics::DirectComposition::{
          DCOMPOSITION_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, IDCompositionDesktopDevice,
          IDCompositionSurface, IDCompositionVisual2,
-@@ -545,8 +548,8 @@ mod visuals {
+@@ -450,6 +507,9 @@ mod visuals {
+             device: &IDCompositionDesktopDevice,
+             look: FrameLook,
+         ) -> Result<Self> {
++            if look.cut > 0 {
++                return Self::rim(gpu, device, look);
++            }
+             let (radius, thick) = (look.radius_px(), look.border_px() as f32);
+             Self::ring(gpu, device, look, around(), |x, y| {
+                 match page_cover(x, y, radius, thick) {
+@@ -459,6 +519,27 @@ mod visuals {
+             })
+         }
+ 
++        /// The border of a window whose corners are cut, with the shade over its page.
++        fn rim(
++            gpu: &D3d11Context,
++            device: &IDCompositionDesktopDevice,
++            look: FrameLook,
++        ) -> Result<Self> {
++            let ends = Ends {
++                outside: (0, 0),
++                inside: (look.radius_px() * SPREAD).ceil() as i32 + 1,
++                run: 1,
++            };
++            let middle = (look.dim > 0).then_some((Part::Run, Part::Run));
++            let parts = around().chain(middle);
++            Self::new(gpu, device, (ends, ends), parts, |(col, x), (row, y)| {
++                let at = (ends.depth(col, x), ends.depth(row, y));
++                let (light, alpha) = rim(at, row == Part::End, look);
++                let [b, g, r, _] = look.border_bgra.map(|v| Pixel::from((f32::from(v) * light).round() as u8));
++                b | g << 8 | r << 16 | Pixel::from((alpha * 255.0).round() as u8) << 24
++            })
++        }
++
+         /// Those pixels, next to a page that looks this many sixteenths as bright as white.
+         fn shared(
+             gpu: &D3d11Context,
+@@ -472,7 +553,8 @@ mod visuals {
+             let hdr = page.map(|page| (page_light(page), light(border, false, 1.0)));
+             Self::ring(gpu, device, look, corners(), |x, y| {
+                 let page = page_cover(x, y, radius, thick);
+-                if page > 0.0 && page < 1.0 {
++                // `rim` has them already.
++                if look.cut == 0 && page > 0.0 && page < 1.0 {
+                     shared_with_page(page, hdr)
+                 } else {
+                     0.0
+@@ -498,7 +580,13 @@ mod visuals {
+                 let [b, g, r, alpha] = look.border_bgra;
+                 let share = share(ends.depth(col, x), ends.depth(row, y));
+                 let share = share * f32::from(alpha) / 255.0;
+-                let part = |v: u8| Pixel::from((f32::from(v) * share).round() as u8);
++                let light = if look.thick > 1 {
++                    let depth = (ends.depth(col, x), ends.depth(row, y));
++                    edge_light(depth, row == Part::End, look.radius_px(), look.scale().round())
++                } else {
++                    1.0
++                };
++                let part = |v: u8| Pixel::from((f32::from(v) * share * light).round() as u8);
+                 part(b) | part(g) << 8 | part(r) << 16 | part(255) << 24
+             })
+         }
+@@ -545,8 +633,9 @@ mod visuals {
          shared: HashMap<(BorderKey, Option<u8>), Rc<Skin>>,
      }
  
 -    /// What a border depends on: scale, round corners, small ones, and color.
 -    type BorderKey = (u32, [bool; 2], [u8; 4]);
-+    /// What a border depends on: scale, round corners, small ones, color, and width.
-+    type BorderKey = (u32, [bool; 2], [u8; 4], u8);
++    /// What a border depends on: scale, round corners, small ones, color, width, and the
++    /// radius and the shade of a window whose corners are cut.
++    type BorderKey = (u32, [bool; 2], [u8; 4], u8, [u8; 2]);
  
      /// The shadow of a window, its border, and the pixels that border and page share.
      struct Worn {
-@@ -584,7 +587,7 @@ mod visuals {
+@@ -584,7 +673,7 @@ mod visuals {
              let key = [look.dark, look.active, look.small, is_cut[0], is_cut[1]];
              let key = (look.dpi, key);
              let shadow = drawn(&mut self.shadows, key, || Skin::shadow(gpu, device, look))?;
 -            let key = (look.dpi, round, look.border_bgra);
-+            let key = (look.dpi, round, look.border_bgra, look.thick);
++            let key = (look.dpi, round, look.border_bgra, look.thick, [look.cut, look.dim]);
              let border = drawn(&mut self.borders, key, || Skin::border(gpu, device, look))?;
              let mut shared = |corner: usize| {
                  let page = look.hdr_page.map(|page| page[corner]);
-@@ -798,7 +801,8 @@ mod visuals {
+@@ -675,8 +764,11 @@ mod visuals {
+             }
+             for slice in &self.slices {
+                 let found = skin.slices.iter().find(|(part, _)| *part == slice.part);
+-                if let Some((_, surface)) = found {
+-                    unsafe { slice.visual.SetContent(surface)? };
++                unsafe {
++                    match found {
++                        Some((_, surface)) => slice.visual.SetContent(surface)?,
++                        None => slice.visual.SetContent(None::<&windows::core::IUnknown>)?,
++                    }
+                 }
+             }
+             self.skin = Some(skin);
+@@ -736,7 +828,7 @@ mod visuals {
+         pub fn new(device: &IDCompositionDesktopDevice) -> Result<Self> {
+             Ok(Self {
+                 shadow: Slices::new(device, around())?,
+-                border: Slices::new(device, around())?,
++                border: Slices::new(device, around().chain([(Part::Run, Part::Run)]))?,
+                 shared: Slices::new(device, corners())?,
+                 shares: std::cell::Cell::new(true),
+                 look: None,
+@@ -798,7 +890,8 @@ mod visuals {
  
          pub fn place(&self, device: &IDCompositionDesktopDevice, size: (f32, f32)) -> Result<()> {
              let framed = self.look.is_some_and(|look| look.framed);
@@ -506,7 +1111,7 @@ index 6136721..dd1d256 100644
              self.border.place(device, size, size, None, framed)?;
              let shares = framed && self.shares.get();
              self.shared.place(device, size, size, None, shares)
-@@ -841,7 +845,8 @@ mod visuals {
+@@ -841,7 +934,8 @@ mod visuals {
          ) -> Result<()> {
              let curve = Some((timing, begin));
              let framed = self.look.is_some_and(|look| look.framed);
@@ -516,14 +1121,60 @@ index 6136721..dd1d256 100644
              self.border.place(device, from, to, curve, framed)?;
              let shares = framed && self.shares.get();
              self.shared.place(device, from, to, curve, shares)
-@@ -859,6 +864,7 @@ mod tests {
+@@ -859,6 +953,9 @@ mod tests {
              framed: true,
              rounded: true,
              small: false,
++            cut: 0,
++            dim: 0,
 +            thick: 1,
              dark,
              active,
              border_bgra: [0xf8, 0xb8, 0xce, 0xff],
+@@ -965,6 +1062,43 @@ mod tests {
+     }
+ 
+     /// The outline of a real window, as shares of its pixels, measured on the screen.
++    #[test]
++    fn a_cut_corner_has_the_shape_it_has_in_niri() {
++        let spread = 24.0 * SPREAD;
++        // Its diagonal is a circle's, and it meets the edges without a step.
++        let gap = 24.0 * (1.0 - std::f32::consts::FRAC_1_SQRT_2);
++        assert!(cut_depth(gap, gap, 24.0).abs() < 0.01);
++        assert!((cut_depth(spread - 0.01, 3.0, 24.0) - 3.0).abs() < 0.01);
++        assert!(cut_depth(24.0, 0.0, 24.0) < 0.0, "it starts to turn before a circle does");
++        let mut look = look(96, true, false);
++        (look.cut, look.dim, look.thick) = (24, 20, 3);
++        let far = f32::INFINITY;
++        assert_eq!(rim((far, far), false, look), (0.0, 0.2));
++        assert_eq!(rim((far, 0.5), false, look), (0.0, 1.0));
++        let (top, bottom) = (rim((far, 1.5), false, look), rim((far, 1.5), true, look));
++        assert!(top.0 > 0.9 && bottom.0 < 0.6 && top.1 == 1.0, "{top:?} {bottom:?}");
++        assert_eq!(rim((0.5, 0.5), false, look), (0.0, 0.0));
++        // The tile's own clip is round. What it leaves outside the curve lies below the border.
++        let (inset, radius) = (look.inset_px(), look.radius_px() - look.inset_px());
++        for step in 0..=90 {
++            let (sin, cos) = (step as f32).to_radians().sin_cos();
++            let at = |v: f32| inset + radius * (1.0 - v);
++            assert!(cut_depth(at(cos), at(sin), 24.0) > 0.5, "at {step} degrees");
++        }
++    }
++
++    #[test]
++    fn the_wide_border_is_dark_outside_and_lit_from_above() {
++        let far = f32::INFINITY;
++        let at = |x, y, lower| edge_light((x, y), lower, 8.0, 1.0);
++        assert_eq!((at(far, 0.5, false), at(0.5, far, false), at(far, 0.5, true)), (0.0, 0.0, 0.0));
++        let (top, side, bottom) = (at(far, 1.5, false), at(1.5, far, false), at(far, 1.5, true));
++        assert!(top > side && side > bottom && bottom > 0.4, "{top} {side} {bottom}");
++        // Round the corner it goes from one to the other without a step.
++        let corner = at(8.0 - 6.5 * 0.7071, 8.0 - 6.5 * 0.7071, false);
++        assert!(top > corner && corner > side, "{corner}");
++    }
++
+     #[test]
+     fn the_border_is_round_and_as_thick_as_the_real_one() {
+         let look = look(168, true, true);
 diff --git a/src/render/compositor/window_node/layers.rs b/src/render/compositor/window_node/layers.rs
 index f501156..7601268 100644
 --- a/src/render/compositor/window_node/layers.rs
@@ -580,18 +1231,20 @@ index f916c6f..f635fd4 100644
  
  #[cfg(windows)]
 diff --git a/src/render/compositor/window_node/tests.rs b/src/render/compositor/window_node/tests.rs
-index e6d8012..0884533 100644
+index e6d8012..9e02f36 100644
 --- a/src/render/compositor/window_node/tests.rs
 +++ b/src/render/compositor/window_node/tests.rs
-@@ -425,6 +425,7 @@ mod direct_composition {
+@@ -425,6 +425,9 @@ mod direct_composition {
                  framed: true,
                  rounded: true,
                  small: false,
++                cut: 0,
++                dim: 0,
 +                thick: 1,
                  dark: true,
                  active: true,
                  border_bgra: DEFAULT_BACKDROP_BGRA,
-@@ -606,6 +607,7 @@ mod direct_composition {
+@@ -606,6 +609,7 @@ mod direct_composition {
                  visual: unsafe { device.CreateVisual() }.unwrap(),
                  _thumb: SharedThumbHandle(0),
                  origin: (0, 0),
@@ -599,7 +1252,7 @@ index e6d8012..0884533 100644
              };
              node.configure_layers(
                  &gpu,
-@@ -698,6 +700,7 @@ mod direct_composition {
+@@ -698,6 +702,7 @@ mod direct_composition {
                  visual: unsafe { device.CreateVisual() }.unwrap(),
                  _thumb: SharedThumbHandle(0),
                  origin: (0, 0),
@@ -607,6 +1260,15 @@ index e6d8012..0884533 100644
              });
              node.configure_layers(
                  &gpu,
+@@ -1027,7 +1032,7 @@ mod direct_composition {
+         let second = set_up(&mut node);
+         assert!(second.0 != first.0 && second.1 != first.1);
+         assert!(second.2.iter().zip(&first.2).all(|(new, old)| new != old));
+-        assert_eq!(second.2.len(), 8 + 8 + 4);
++        assert_eq!(second.2.len(), 8 + 9 + 4);
+     }
+ 
+     /// A tile at rest changes once, even if the app paints its new size in two steps.
 diff --git a/src/rules.rs b/src/rules.rs
 index b08166c..3638399 100644
 --- a/src/rules.rs
@@ -678,6 +1340,21 @@ index 0636bce..d0fc8aa 100644
              self.windows.register(hwnd, win_id, win, float_options);
              if already_fullscreen {
                  self.renderer.hide_preview(None);
+diff --git a/src/runtime/mod.rs b/src/runtime/mod.rs
+index 0ae8d66..782f533 100644
+--- a/src/runtime/mod.rs
++++ b/src/runtime/mod.rs
+@@ -864,7 +864,9 @@ pub mod live {
+             opacity,
+             band,
+         );
+-        let color = if highlighted == Some(meta.window_id) {
++        crate::win32::borders::set_floats(meta.fingerprint.hwnd, floating);
++        // Under the wide border Windows' own line stays as it is, or it would show at the corners.
++        let color = if highlighted == Some(meta.window_id) && appearance.border_width < 2 {
+             &config.appearance.focused_border_hex
+         } else {
+             &config.appearance.unfocused_border_hex
 diff --git a/src/runtime/openings.rs b/src/runtime/openings.rs
 index 3497b62..9fb1b94 100644
 --- a/src/runtime/openings.rs
@@ -692,6 +1369,67 @@ index 3497b62..9fb1b94 100644
          let tile = self
              .controller
              .tile_for_new(command)
+diff --git a/src/runtime/overview.rs b/src/runtime/overview.rs
+index 7824c85..dd7435c 100644
+--- a/src/runtime/overview.rs
++++ b/src/runtime/overview.rs
+@@ -103,12 +103,13 @@ impl LiveSession {
+             panes.collect()
+         };
+         let boards = (0..model.monitor_count()).filter_map(|monitor| {
+-            let count = model.open_workspace_count(monitor) as u8;
++            let shown = model.overview_workspaces(monitor);
++            let active = model.active_workspace(monitor)?;
+             Some(Board {
+                 area: model.monitor_spec(monitor)?.work_rect,
+                 axis: model.overview_axis(monitor),
+-                active: usize::from(model.active_workspace(monitor)?) - 1,
+-                workspaces: (1..=count).map(|n| panes_of(monitor, n)).collect(),
++                active: shown.iter().position(|&n| n == active)?,
++                workspaces: shown.iter().map(|&n| panes_of(monitor, n)).collect(),
+                 focused: match held {
+                     Some(held) => Some(held.pane.window),
+                     None => model
+@@ -339,13 +340,13 @@ impl LiveSession {
+     fn drop_held(&mut self, held: Held, at: (i32, i32), now_ns: u64) {
+         let hit = self.renderer.hit_overview(at);
+         if let Some(hit) = hit
+-            && let Some(workspace) = hit.workspace
+             && let Some(monitor) = self.display_at(hit)
++            && let Some(workspace) = self.workspace_at(monitor, hit)
+         {
+             let command = ManagerCommand::DropOnWorkspace {
+                 window: held.pane.window,
+                 monitor,
+-                workspace: workspace as u8 + 1,
++                workspace,
+                 at: hit.at,
+                 corner: (hit.at.0 - held.grip.0, hit.at.1 - held.grip.1),
+             };
+@@ -364,14 +365,21 @@ impl LiveSession {
+         (0..model.monitor_count()).find(is_here)
+     }
+ 
++    /// The number of the workspace there. The overview does not show all of them.
++    fn workspace_at(&self, monitor: usize, hit: Hit) -> Option<u8> {
++        let shown = self.controller.model().overview_workspaces(monitor);
++        shown.get(hit.workspace?).copied()
++    }
++
+     /// Goes to what the user has clicked on.
+     fn choose(&mut self, hit: Hit, now_ns: u64) {
+         let monitor = self.display_at(hit);
+-        let command = match (hit.window, hit.workspace) {
++        let workspace = monitor.and_then(|monitor| self.workspace_at(monitor, hit));
++        let command = match (hit.window, workspace) {
+             (Some(window), _) => Some(ManagerCommand::FocusWindow { window }),
+             (None, Some(workspace)) => Some(ManagerCommand::SwitchWorkspace {
+                 monitor,
+-                workspace: workspace as u8 + 1,
++                workspace,
+             }),
+             (None, None) => None,
+         };
 diff --git a/src/runtime/session.rs b/src/runtime/session.rs
 index 41f7a15..b8ef675 100644
 --- a/src/runtime/session.rs
@@ -704,6 +1442,34 @@ index 41f7a15..b8ef675 100644
          // Build the model first. No intermediate all-on-workspace-one placement.
          let opened = controller
              .model_mut()
+diff --git a/src/win32/borders.rs b/src/win32/borders.rs
+index dd1f522..2c63139 100644
+--- a/src/win32/borders.rs
++++ b/src/win32/borders.rs
+@@ -13,6 +13,23 @@ use crate::model::HandleFingerprint;
+ 
+ type Rgb = [u8; 3];
+ 
++/// The windows that float. They keep the corners that Windows gives them.
++static FLOATING: std::sync::Mutex<std::collections::BTreeSet<isize>> =
++    std::sync::Mutex::new(std::collections::BTreeSet::new());
++
++pub fn set_floats(hwnd: isize, floats: bool) {
++    let mut floating = FLOATING.lock().unwrap_or_else(|p| p.into_inner());
++    if floats {
++        floating.insert(hwnd);
++    } else {
++        floating.remove(&hwnd);
++    }
++}
++
++pub fn floats(hwnd: isize) -> bool {
++    FLOATING.lock().unwrap_or_else(|p| p.into_inner()).contains(&hwnd)
++}
++
+ /// How often a border takes a new color on its way.
+ pub const STEP_MS: u32 = 8;
+ 
 diff --git a/src/win32/mod.rs b/src/win32/mod.rs
 index b019b11..4af4cc0 100644
 --- a/src/win32/mod.rs
@@ -832,7 +1598,7 @@ index 061ebac..ba3331e 100644
          assert!(from.overlaps(AREA) && to.overlaps(AREA));
          // On the portrait display they lie side by side, because its strips go down.
 diff --git a/tests/strip.rs b/tests/strip.rs
-index d212838..84f6f34 100644
+index d212838..94cd6a3 100644
 --- a/tests/strip.rs
 +++ b/tests/strip.rs
 @@ -330,6 +330,23 @@ fn a_column_moves_as_a_whole() {
@@ -887,3 +1653,42 @@ index d212838..84f6f34 100644
      // A column hanging into a wide bar becomes a clipped picture instead of bleeding over it.
      desk.change(ColumnChange::Width(40));
      assert_eq!(desk.seen(), [1, 2]);
+@@ -949,6 +967,38 @@ fn the_overview_shows_all_columns_and_the_workspaces_across_them() {
+     assert_eq!(next(&desk), [true, true, false, false]);
+ }
+ 
++#[test]
++fn the_overview_leaves_out_empty_workspaces_with_a_name() {
++    let names = |n| format!("[[workspaces]]\nname = \"w{n}\"\nworkspace = {n}\n");
++    let config = format!("{NIRI}\n{}", (1..=5).map(names).collect::<String>());
++    let mut desk = Desk::new(&config, &[wide()]);
++    let go = |workspace| ManagerCommand::SwitchWorkspace {
++        monitor: None,
++        workspace,
++    };
++    let sees = |desk: &Desk| desk.model.overview_workspaces(0);
++    let ways = |desk: &Desk| [false, true].map(|way| desk.model.next_in_overview(0, way));
++    // Nothing is open.
++    assert_eq!(sees(&desk), [1]);
++    assert_eq!(ways(&desk), [None, None]);
++    desk.open([1]);
++    desk.run(go(4));
++    assert_eq!(sees(&desk), [1, 4]);
++    desk.open([2]);
++    // One more behind the last window. The way back leads past the ones left out.
++    assert_eq!(sees(&desk), [1, 4, 5]);
++    assert_eq!(ways(&desk), [Some(1), Some(5)]);
++    // The one that the display shows is always there.
++    desk.run(go(2));
++    assert_eq!(sees(&desk), [1, 2, 4, 5]);
++    assert_eq!(ways(&desk), [Some(1), Some(4)]);
++    desk.run(go(5));
++    assert_eq!(sees(&desk), [1, 4, 5]);
++    assert_eq!(ways(&desk), [Some(4), None]);
++    // They are all still there.
++    assert!(desk.model.open_workspace_count(0) >= 5);
++}
++
+ #[test]
+ fn the_overview_of_tiles_ends_at_the_last_workspace() {
+     let mut desk = Desk::new(TILES, &[wide()]);

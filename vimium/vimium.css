@@ -1,0 +1,117 @@
+/* Link hints */
+div > .vimiumHintMarker {
+  background: #000 !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  padding: 3px 6px !important;
+  box-shadow: 0 0 0 1px rgba(244, 244, 246, .28), 0 2px 8px rgba(0, 0, 0, .35) !important;
+}
+div > .vimiumHintMarker span {
+  color: #f4f4f6 !important;
+  font: 600 11px/13px Inter, "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: .4px !important;
+  text-shadow: none !important;
+}
+/* Letters already typed */
+div > .vimiumHintMarker > .matchingCharacter { color: #7a7a81 !important; }
+
+/* gi: choosing a text box */
+div.internal-vimium-input-hint {
+  background: rgba(122, 122, 129, .2) !important;
+  border: 1px solid #7a7a81 !important;
+  border-radius: 6px !important;
+}
+div.internal-vimium-selected-input-hint {
+  background: rgba(101, 254, 8, .12) !important;
+  border: 2px solid #65fe08 !important;
+}
+div.vimium-flash {
+  box-shadow: 0 0 0 2px #65fe08 !important;
+  border-radius: 6px !important;
+}
+
+/* Find: the current match. ::highlight is for Vimium versions after 2.4.2 */
+body.vimium-find-mode ::selection { background: #65fe08 !important; color: #000 !important; }
+::highlight(vimium-find-active) { background-color: #65fe08; color: #000; }
+
+/* Search bar */
+#vomnibar {
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 720px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #000;
+  color: #f4f4f6;
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 0 0 1px rgba(122, 122, 129, .25), 0 4px 10px rgba(0, 0, 0, .4);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+#vomnibar #vomnibar-search-area { padding: 0 24px; border: 0; }
+#vomnibar input {
+  height: 56px;
+  padding: 0;
+  background: transparent;
+  color: #f4f4f6;
+  border: 0;
+  box-shadow: none;
+  caret-color: #65fe08;
+  font: 400 20px Inter, "Segoe UI", system-ui, sans-serif;
+}
+#vomnibar input::selection { background: #3a3a3f; color: #f4f4f6; }
+#vomnibar ul { padding: 0 10px 10px; border-radius: 0; box-sizing: border-box; }
+#vomnibar li {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 18px;
+}
+#vomnibar li.selected { background: rgba(244, 244, 246, .12); }
+#vomnibar li .top-half { display: flex; gap: 12px; white-space: nowrap; }
+#vomnibar li .title {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #f4f4f6;
+}
+/* "history", "tab" and so on, at the right */
+#vomnibar li .top-half .source {
+  order: 2;
+  margin: 0 0 0 auto;
+  color: #7a7a81;
+  font-size: 12px;
+}
+#vomnibar li .top-half .source + .source { margin-left: auto; }
+#vomnibar li .no-insert-text { display: none; }
+#vomnibar li .bottom-half {
+  margin: 1px 0 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#vomnibar li .url { color: #7a7a81; }
+#vomnibar li .match, #vomnibar li .title .match { color: #fff; font-weight: 600; }
+#vomnibar li .url .match { color: #a2a2a9; }
+
+/* Status pill, bottom right (find, insert mode) */
+#hud-container {
+  overflow: hidden;
+  background: #000;
+  color: #f4f4f6;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(122, 122, 129, .25), 0 2px 8px rgba(0, 0, 0, .4);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+}
+#hud-container #search-area { padding: 3px 14px; color: #f4f4f6; }
+#hud-container #hud, #hud-container #hud.hud-find {
+  padding: 5px 0;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+}
+#hud-container #hud-match-count { color: #7a7a81; }

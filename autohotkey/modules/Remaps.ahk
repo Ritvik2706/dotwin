@@ -17,8 +17,6 @@ ToggleRemaps() {
 *CapsLock:: {
     if !ShouldRemap()
         Send("{Blind}{CapsLock}")
-    else if GetKeyState("Alt", "P")
-        LockSession()   ; niri's Mod+Escape: same physical keys
     else if OverviewOpen()   ; MotionWM ignores the simulated Escape below
         MotionCommand("toggle-overview")
     else

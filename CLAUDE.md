@@ -25,9 +25,7 @@ Each top-level directory maps to a Windows config location:
 | `glazewm/`, `zebar/` (retired 2026-12-28, not deployed) | |
 | `wezterm.lua` (see-through, so the live wallpaper shows; `TINT` is how dark. It can use a blurred still instead, `frame-rust/terminal-blur.png`: run `frame-rust/blur.py` after changing the wallpaper. Windows' acrylic vanishes in MotionWM's slides) | `C:\Users\Ritvik\.wezterm.lua` |
 | `.wslconfig` | `C:\Users\Ritvik\.wslconfig` |
-| `flowlauncher/settings.json` | `C:\Users\Ritvik\AppData\Roaming\FlowLauncher\Settings\Settings.json` |
-| `flowlauncher/themes/` (Reliquary: the bar's silver-on-black look; deploy can't restyle a running Flow, and Flow overwrites `Settings.json` when it exits, so stop it first) | `C:\Users\Ritvik\AppData\Roaming\FlowLauncher\Themes\` |
-| `flowlauncher/fonts/*.ttf` (installed per user and registered under HKCU; `GrenzeGotisch-Medium.ttf` is the bar's blackletter, unpacked from its `@fontsource` WOFF) | `%LOCALAPPDATA%\Microsoft\Windows\Fonts\` |
+| `flowlauncher/` (retired 2026-12-29, not deployed: the pill's own launcher replaced it, see `caelestia-win/README.md`) | |
 | `powertoys/settings.json` | `C:\Users\Ritvik\AppData\Local\Microsoft\PowerToys\settings.json` |
 | `powertoys/keyboard-manager/default.json` | `C:\Users\Ritvik\AppData\Local\Microsoft\PowerToys\Keyboard Manager\default.json` |
 | `powertoys/fancyzones-settings.json` | `C:\Users\Ritvik\AppData\Local\Microsoft\PowerToys\FancyZones\settings.json` |
@@ -42,13 +40,13 @@ Each top-level directory maps to a Windows config location:
 | `frame-rust/settings.json` (live wallpaper; deploy skips while it runs, since it rewrites them. `autostart.ahk` starts it, so keep its own "start with Windows" off, and `relaunch-after-game.ps1` stops it for games. The app itself is installed from its GitHub MSI) | `C:\Users\Ritvik\AppData\Roaming\frame-rust\settings.json` |
 | The wallpapers to pick from in frame-rust (`settings.json` has the current one; the videos are MoeWalls' originals without sound, most of them 4K; `far-from-home` is re-encoded, because the original has one bright frame at 28.95 s that flashed once a loop): `frame-rust/shadow-king.mp4`, `zenitsu.mp4`, `miles-morales.mp4`, `kabuki.mp4`, `goku-nimbus.mp4`, `skyline-sakura.mp4`, `gojo-sukuna.mp4`, `goku-sunset.mp4`, `thorfinn.mp4`, `far-from-home.mp4`, `sunset-cat.png` and `reliquary-loop.mp4` (`render.py` makes it from `wallhaven-zpqr1w.png`) | `C:\Users\Ritvik\Pictures\Wallpapers\` |
 | `windows/tweaks.ps1` (not deployed; run by hand, `-Restore` undoes it: classic right-click menu, faster key repeat and submenus, no window shadows) | HKCU registry |
-| `cursors/` (not deployed: `generate.py` builds `reliquary/`, `install.ps1` installs it, `-Restore` undoes it) | `%LOCALAPPDATA%\Microsoft\Windows\Cursors\Reliquary\` |
+| `cursors/` (not deployed: `generate.py` builds `island/`, the black pill look; and `islandring/`, the same with a plain dot for the arrow (the user found a ring round it distracting, a glow ugly, and a spinning ring for loading too much like Android) and everything in kbrgb's lime, on trial since 2026-12-29; `install.ps1` installs `island`, `-Set islandring` or `-Set reliquary` (the old gothic set) another, `-Restore` with the same `-Set` puts back what was there before it. Over links `islandring` locks on instead of showing the hand: `link.ani`, the dot opens into a crosshair with a red dot; for resizing and moving the dot parts into drops around a red dot (no arrows, by the user's choice). The hand, `link.cur`, is the same in the other two: the user likes it, don't change it) | `%LOCALAPPDATA%\Microsoft\Windows\Cursors\<set>\` |
 
 ## deploy.sh internals
 
 - `set -euo pipefail` — aborts on any error except explicitly handled ones
 - `copy_dir src dest [names...]` — `cp -r src/. dest/` with `mkdir -p`, then removes listed names from dest
-- `copy_app_files src dest` — for files the apps rewrite themselves (Flow, PowerToys, OBS, KovaaK's, frame-rust's settings): one that's newer on Windows is kept and reported, so a push can't undo scores or settings changed there; `sync` first, then deploy
+- `copy_app_files src dest` — for files the apps rewrite themselves (PowerToys, OBS, KovaaK's, frame-rust's settings): one that's newer on Windows is kept and reported, so a push can't undo scores or settings changed there; `sync` first, then deploy
 - `deploy_wallpapers running` — copies changed wallpapers, except the one on screen while frame-rust runs
 - `clean_after_copy dest [find-predicates...]` — post-copy `find ... -delete` for things like `*.bak` and `*.log`
 - `try_privileged_copy src dest label` — wraps `cp -r` with a graceful fallback message when write access to Program Files is denied
@@ -71,15 +69,19 @@ The hook always exits 0 so a deploy failure never blocks a push.
 
 ## MotionWM and caelestia-win
 
-They replaced GlazeWM and Zebar on 2026-12-28. **Where the sections below mention GlazeWM, Zebar, `stop-glazewm.ps1` or `brightness.ahk`, that describes the retired setup**; the AutoHotkey, game and taskbar notes otherwise still hold, with `stop-desktop.ps1` in place of `stop-glazewm.ps1`.
+They replaced GlazeWM and Zebar on 2026-12-28, and the pill's launcher (Alt+D) replaced Flow Launcher on 2026-12-29. **Where the sections below mention GlazeWM, Zebar, Flow Launcher, `stop-glazewm.ps1` or `brightness.ahk`, that describes the retired setup**; the AutoHotkey, game and taskbar notes otherwise still hold, with `stop-desktop.ps1` in place of `stop-glazewm.ps1`.
 
 - MotionWM runs in its `niri` style: every workspace is a scrolling strip, workspaces 1-5 are named (so they stay when empty) and there's always one more empty one. Check a config with `motionwm.exe config-check <file>`; deploy reloads it when it changed, as does Alt+Shift+C, but `[bar_compat]` needs a restart (Alt+F9).
 - `motionwm/slide.patch` makes workspaces slide the whole height of the screen, behind the bar, as in niri (upstream cuts them off at the work area). `build.sh` cross-compiles the pinned release in `~/.cache/motionwm-patched` (`--save` writes edits there back to the patch), `shaders.ps1` compiles its shaders with Windows' compiler, `install.ps1` swaps the exe. MotionWM's own updater or setup.exe puts the original back: raise `COMMIT` and deploy again. The originals are `*-stock.exe` beside it.
-- The same patch stops see-through windows turning black in a slide that starts right after another (MotionWM stacked two live pictures), and makes `border_width` a smooth round ring for the focused window only. `MotionWMSettings.exe --bars` draws the ring at rest (`desktop/ui/Bars.cs`, built on Windows), the engine draws it on moving tiles. Ordinary screenshots (`CopyFromScreen`) leave the ring out; ffmpeg's `gfxcapture` shows it. The engine also follows Windows' "Show shadows under windows", which is off (`windows/tweaks.ps1`): a shadow jumps to the other window with the focus, and hangs into the screen from a window that has slid off it, which flashes on a colourful wallpaper.
+- The same patch stops see-through windows turning black in a slide that starts right after another (MotionWM stacked two live pictures), and makes `border_width` a smooth round ring (for a floating window only while it has the focus). `MotionWMSettings.exe --bars` draws the ring at rest (`desktop/ui/Bars.cs`, built on Windows), the engine draws it on moving tiles. Ordinary screenshots (`CopyFromScreen`) leave the ring out; ffmpeg's `gfxcapture` shows it. The engine also follows Windows' "Show shadows under windows", which is off (`windows/tweaks.ps1`): a shadow jumps to the other window with the focus, and hangs into the screen from a window that has slid off it, which flashes on a colourful wallpaper.
 - `renderer = "hybrid"` must stay set: without the line MotionWM uses `legacy`, which has no overview.
-- MotionWM's keys are in `[niri.bindings]`. It can't name `` ` ``, `\`, `,`, `.`, Home, End, Alt+Tab or the wheel without Win, and it ignores simulated key presses, so `autohotkey/modules/MotionWM.ahk` sends those as commands over its WebSocket (`ws://127.0.0.1:6123`, GlazeWM's protocol). Only exact paths in `trusted_clients` may connect. The built-in defaults (`binding()` in its `src/input.rs`) stay active unless they're rebound or set to `unbind`; one that AutoHotkey also uses goes to whichever started last. Alt+Shift+Q (stop tiling) is fixed.
+- MotionWM's keys are in `[niri.bindings]`. It can't name `` ` ``, `\`, `,`, `.`, Home, End, CapsLock or the wheel without Win, and it ignores simulated key presses, so `autohotkey/modules/MotionWM.ahk` sends those as commands over its WebSocket (`ws://127.0.0.1:6123`, GlazeWM's protocol). Only exact paths in `trusted_clients` may connect. The built-in defaults (`binding()` in its `src/input.rs`) stay active unless they're rebound or set to `unbind`; one that AutoHotkey also uses goes to whichever started last. Alt+Shift+Q (stop tiling) is fixed.
 - `slide.patch` also adds `width` (percent) to window rules: the column a window opens in gets that width. `launchers-main` uses it to open Steam, Battle.net and the like full width; their side windows (sign-in, friends) still float. `width` on another rule works the same, for example `to-browser`.
-- Window border colours follow the wallpaper: `autohotkey/modules/Borders.ahk` takes them from `autohotkey/wallpaper-colors.txt` (add a line for each new wallpaper) and writes them to the deployed config when the script starts and after frame-rust's window loses the focus. The two `*_border_hex` in the repo's `config.toml` are only the starting value; `deploy.sh` keeps each side's own.
+- And it adds H/J/K/L to the arrow keys that move the focus in the overview (`overview_key()` in `src/input.rs`; those keys can't be set in the config).
+- The overview leaves out empty workspaces, also from `slide.patch` (`overview_workspaces()` in `src/model/workspace.rs`): it shows those with windows, the current one, and one empty one after the last window. Everywhere else 1-5 stay.
+- Window borders are macOS-like greys from `slide.patch`: a black hairline with a light rim inside it, brightest along the top. Tiled windows have niri's corners (`corner_radius = 24`, continuous, spread over 1.84x), and those without the focus are `unfocused_dim` percent darker, which is how the focus shows. `rim()`/`cut_depth()` in `frame.rs` draw it in slides, `Rim()`/`Depth()` in `Bars.cs` at rest: change both. Floating windows and dialogs keep Windows' 8 px (`edge_light()`, `DrawRing`), since the wallpaper isn't what's behind them.
+- Windows has no setting for the radius, so `Cut()` in `Bars.cs` covers the corners with live thumbnails of `Progman`. A thumbnail ignores the window's region and fills its whole rectangle (it once covered every window), so each corner is made of a few strips. Don't use `SetWindowRgn` on the apps: they lose their title bar. `corner_radius = 8` turns it off.
+- `autohotkey/modules/Borders.ahk` takes the two border colours from `autohotkey/wallpaper-colors.txt` (the wallpapers' own colours are there, commented out) and writes them to the deployed config when the script starts and after frame-rust's window loses the focus. The two `*_border_hex` in the repo's `config.toml` are only the starting value; `deploy.sh` keeps each side's own.
 - It isn't elevated, so its shortcuts don't work while an administrator window (Task Manager) has the focus.
 - In the niri style a lone column keeps its width (Alt+F fills the screen); niri's auto-fit has no setting here.
 - Start and stop it through `MotionWMTray.exe` (`--exit` brings every window back). `motionwm.exe recover` shows windows a crash left hidden. Its "Start with Windows" stays off: `autostart.ahk` starts it.
@@ -90,7 +92,7 @@ They replaced GlazeWM and Zebar on 2026-12-28. **Where the sections below mentio
 
 ## Game mode
 
-What starts it and the display settings are under "AutoHotkey: gaming / display behaviour". Besides MotionWM, the bar and the script, `relaunch-after-game.ps1` closes the apps listed in `$GameApps` in `autohotkey/game-apps.ps1` and opens again exactly those it closed: Zen, Brave, Edge, Claude, Flow Launcher, frame-rust, Ditto, Spotify, OneDrive, Unified Remote and every launcher the game doesn't need (all launchers stay if the game can't be matched to one).
+What starts it and the display settings are under "AutoHotkey: gaming / display behaviour". Besides MotionWM, the bar and the script, `relaunch-after-game.ps1` closes the apps listed in `$GameApps` in `autohotkey/game-apps.ps1` and opens again exactly those it closed: Zen, Brave, Edge, Claude, frame-rust, Ditto, Spotify, OneDrive, Unified Remote and every launcher the game doesn't need (all launchers stay if the game can't be matched to one).
 
 - Stay open by choice: OBS, Discord, Twinkle Tray, WezTerm and WSL. KovaaK's and GTA V don't start game mode. Apps that can hold unsaved work (VS Code, Obsidian, Premiere) are left out too, since their "Save changes?" would come up over the game.
 - `powershell -File game-apps.ps1 -ListFor cod.exe` shows what would quit, without doing it.
@@ -101,7 +103,7 @@ What starts it and the display settings are under "AutoHotkey: gaming / display 
 
 ## Startup
 
-The "Desktop autostart" task runs `autostart.ahk`, which starts MotionWM, the bar, Flow Launcher, Twinkle Tray, frame-rust and the script. Besides it, only Ditto (Run key) and OBS (Startup folder) start by themselves; keep the apps' own "start with Windows" off.
+The "Desktop autostart" task runs `autostart.ahk`, which starts MotionWM, the bar, Twinkle Tray, frame-rust and the script. Besides it, only Ditto (Run key) and OBS (Startup folder) start by themselves; keep the apps' own "start with Windows" off.
 
 ## Zebar bar (retired)
 
@@ -123,7 +125,7 @@ The "Desktop autostart" task runs `autostart.ahk`, which starts MotionWM, the ba
 
 ## Keybindings
 
-They follow `dotnix/niri/conf/binds/`. Alt on Windows is the same physical key as niri's Mod (keyd maps it to Super on Linux). `motionwm/config.toml` owns window and workspace keys; `autohotkey/modules/` owns app and system keys. A key bound in both fires twice. `Alt+Shift+/` shows the sheet (`KEY_SHEET` in `modules/Session.ahk`): update it with any key change. Not mapped, because MotionWM has no equivalent: tabbed columns, the monitor keys, Home/End, Mod+drag (it's Win+drag). `focus_follows_cursor` stays off because Flow and Ditto close when they lose focus.
+They follow `dotnix/niri/conf/binds/`. Alt on Windows is the same physical key as niri's Mod (keyd maps it to Super on Linux). `motionwm/config.toml` owns window and workspace keys; `autohotkey/modules/` owns app and system keys. A key bound in both fires twice. `Alt+Shift+/` shows the sheet (`KEY_SHEET` in `modules/Session.ahk`): update it with any key change. Not mapped, because MotionWM has no equivalent: tabbed columns, the monitor keys, Home/End, Mod+drag (it's Win+drag). `focus_follows_cursor` stays off because the launcher and Ditto close when they lose focus.
 
 ## AutoHotkey layout
 

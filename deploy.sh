@@ -83,25 +83,6 @@ try_privileged_copy() {
     fi
 }
 
-# Install each .ttf in src/ as a per-user font (no admin needed): copy it to
-# %LOCALAPPDATA%\Microsoft\Windows\Fonts and register it under HKCU. A font in
-# use is locked, so unchanged files aren't copied again. Apps see a new font
-# once they restart.
-install_user_fonts() {
-    local src="$1" dest="$WIN_LOCAL/Microsoft/Windows/Fonts" font name
-    mkdir -p "$dest"
-    for font in "$src"/*.ttf; do
-        [[ -e "$font" ]] || continue
-        name="$(basename "$font")"
-        if ! cmp -s "$font" "$dest/$name"; then
-            cp "$font" "$dest/$name" || { echo "    $name is in use; close the apps using it and deploy again"; continue; }
-        fi
-        reg.exe add 'HKCU\Software\Microsoft\Windows NT\CurrentVersion\Fonts' \
-            /v "${name%.ttf} (TrueType)" /t REG_SZ /d "$(wslpath -w "$dest/$name")" /f >/dev/null \
-            || echo "    couldn't register $name"
-    done
-}
-
 # Build kbrgb (Rust, cross-compiled for Windows) and install it. A running copy
 # holds its exe open, so it's stopped first and started again afterwards
 # (CapsEscSwap.ahk starts it at logon and after games).
@@ -226,12 +207,6 @@ deploy() {
     echo "  wslconfig"
     cp "$REPO_DIR/.wslconfig" "$WIN_USER/.wslconfig"
 
-    echo "  flowlauncher"
-    copy_app_files "$REPO_DIR/flowlauncher/settings.json" "$WIN_ROAMING/FlowLauncher/Settings/Settings.json"
-    # Reliquary theme, and the blackletter font it names in settings.json
-    copy_dir "$REPO_DIR/flowlauncher/themes" "$WIN_ROAMING/FlowLauncher/Themes"
-    install_user_fonts "$REPO_DIR/flowlauncher/fonts"
-
     echo "  powertoys"
     copy_app_files "$REPO_DIR/powertoys/settings.json" "$WIN_LOCAL/Microsoft/PowerToys/settings.json"
     copy_app_files "$REPO_DIR/powertoys/keyboard-manager/default.json" \
@@ -303,10 +278,6 @@ sync() {
 
     echo "  wslconfig"
     cp "$WIN_USER/.wslconfig" "$REPO_DIR/.wslconfig"
-
-    echo "  flowlauncher"
-    cp "$WIN_ROAMING/FlowLauncher/Settings/Settings.json" "$REPO_DIR/flowlauncher/settings.json"
-    cp "$WIN_ROAMING/FlowLauncher/Themes/Reliquary.xaml" "$REPO_DIR/flowlauncher/themes/" 2>/dev/null || true
 
     echo "  powertoys"
     cp "$WIN_LOCAL/Microsoft/PowerToys/settings.json" \

@@ -7,8 +7,8 @@
 ;   Remaps             CapsLock ⇄ Escape and ShouldRemap() (Win+F1)
 ;   ErrorLog           uncaught errors go to errors.log, never a dialog over a game
 ;   Launchers          Alt+key focus-or-launch apps and niri's system shortcuts
-;   Session            lock, screens off, caffeine, the Alt+Shift+/ key sheet
-;   MotionWM           commands for keys it can't bind (Alt+Tab, Alt+`, Alt+O, wheel), restart (Alt+F9)
+;   Session            screens off, caffeine, the Alt+Shift+/ key sheet
+;   MotionWM           commands for keys it can't bind (Alt+CapsLock, Alt+`, Alt+O, wheel), restart (Alt+F9)
 ;   Caelestia          restart the bar (Alt+F7)
 ;   Borders            window borders in the wallpaper's colours (wallpaper-colors.txt)
 ;   TaskbarHiding      Windows taskbar hidden, no Start on Win tap (Win+F4); taskbar.ahk bridge

@@ -1,6 +1,6 @@
 ; ── MotionWM: commands, the keys it can't bind, restart — Alt+F9 ──
 ; MotionWM's own shortcuts are in motionwm/config.toml. It can't name some of
-; niri's keys (Alt+Tab, `, \, the wheel with Alt) and ignores simulated key
+; niri's keys (Alt+CapsLock, `, \, the wheel with Alt) and ignores simulated key
 ; presses, so those go to it as commands over its local WebSocket (the
 ; [bar_compat] section, where AutoHotkey64.exe is a trusted client).
 
@@ -149,7 +149,12 @@ FocusPreviousWindow() {
 }
 
 #HotIf ShouldRemap()
-!Tab::  MotionCommand("toggle-overview")          ; niri's Mod+Tab. Windows' switcher: Win+Tab
+; The overview. Alt+Tab stays Windows' switcher, which also reaches other workspaces.
+; Goes before *CapsLock in Remaps.ahk. Waits, or a held key would open and close it.
+!CapsLock:: {
+    MotionCommand("toggle-overview")
+    KeyWait("CapsLock")
+}
 !SC029:: MotionCommand("focus --recent-workspace")   ; the ` key
 !o::    FocusPreviousWindow()
 !\::    MotionCommand("wm-toggle-pause")

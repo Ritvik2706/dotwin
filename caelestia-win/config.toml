@@ -45,12 +45,13 @@ dashboard = "Alt+Shift+D"
 session = "Alt+Shift+P"
 # AutoHotkey also sends this for Alt+Shift+Backspace, niri's key.
 notifications = "Alt+Shift+N"
-launcher = ""
+# Apps, sound devices, Bluetooth, Wi-Fi and system commands, typed into the pill (README.md).
+launcher = "Alt+D"
 
-# Alt+D opens Flow Launcher.
 [launcher]
-mode = "external"
-external_command = 'C:\Users\Ritvik\AppData\Local\FlowLauncher\Flow.Launcher.exe'
+# "external" would start external_command instead.
+mode = "builtin"
+external_command = ""
 
 [motionwm]
 ws_url = "ws://127.0.0.1:6123"

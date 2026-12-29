@@ -23,7 +23,6 @@ $programs = Join-Path $env:LOCALAPPDATA 'Programs'
 #          game can't be matched to any launcher
 # ForPath  the same, matched against the game's path
 $GameApps = @(
-    @{ Name = 'Flow.Launcher'; Open = "$env:LOCALAPPDATA\FlowLauncher\Flow.Launcher.exe" }   # Squirrel's stub, which survives updates
     # Its worker (frame-tools.exe) is in a job that ends with it. Windows' own still wallpaper shows meanwhile.
     @{ Name = 'frame-rust'; Open = "$programs\frame-rust\frame-rust.exe"; With = '--minimized' }
     @{ Name = 'Ditto' }
@@ -47,7 +46,7 @@ $GameApps = @(
 )
 
 # Games started without any launcher in the list.
-$Standalone = '^vodka'
+$Standalone = '^(vodka|tlou-i)'
 
 # The launchers that must stay open for this game.
 function Get-NeededLaunchers([string]$Game) {

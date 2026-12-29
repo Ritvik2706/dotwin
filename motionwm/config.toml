@@ -11,7 +11,7 @@ scrolling_columns = 2
 scrolling_direction = "right"
 column_widths = [33.33, 50, 66.67, 100]
 center_focused_column = false
-# Off: Flow Launcher and Ditto close when they lose the focus.
+# Off: the launcher and Ditto close when they lose the focus.
 focus_follows_cursor = false
 
 [gaps]
@@ -19,22 +19,33 @@ inner_logical_px = 8
 outer_logical_px = 8
 
 [appearance]
-focused_border_hex = "#d9d7df"
-unfocused_border_hex = "#26252a"
-# The focused window's border in pixels (slide.patch: a smooth ring; the others keep 1).
-border_width = 2
+focused_border_hex = "#d1d1d6"
+unfocused_border_hex = "#48484a"
+# The focused window's border in pixels (slide.patch): as on macOS, a dark hairline and
+# inside it a light one, brightest along the top. The others keep a faint line of 1.
+border_width = 3
+# Also from slide.patch, for tiled windows: niri's 24 px continuous corners, and how much
+# darker the windows without the focus are, in percent.
+corner_radius = 24
+unfocused_dim = 20
 rounded_corners = true
 # autohotkey/modules/TaskbarHiding.ahk hides the taskbar; two owners would fight.
 hide_taskbar = false
 
-# niri's timings where they map (window-open 220 ms; the springs settle in about 250).
+# The curve is steep at first: 90% of the way takes 80 ms of these 180. Measured with
+# "diagnostics = true" (writes %LOCALAPPDATA%\MotionWM\motion.log), windows start to
+# move 15 to 35 ms after a command, so a slow feel comes from these lengths.
 [motion]
 # The overview needs this one; without the line MotionWM uses "legacy".
 renderer = "hybrid"
-open_ms = 220
-workspace_switch_ms = 240
-reflow_or_swap_ms = 220
-swap_ms = 200
+open_ms = 180
+workspace_switch_ms = 180
+# The same slide, taking the window along.
+move_and_follow_ms = 180
+reflow_or_swap_ms = 180
+swap_ms = 165
+# The thin borders fade; the focused window's ring moves at once, so they shouldn't trail it.
+border_ms = 120
 
 [input]
 resize_step_percent = 5
@@ -180,7 +191,7 @@ action = "route"
 workspace = 5
 
 # Alt is niri's Mod. niri's Mod+Alt is Win+Alt here. Keys that MotionWM can't
-# name (Alt+Tab, `, \, the wheel with Alt) are in autohotkey/modules/MotionWM.ahk,
+# name (Alt+CapsLock, `, \, the wheel with Alt) are in autohotkey/modules/MotionWM.ahk,
 # app and system keys in the other modules; a key in both places fires twice.
 # Alt+Shift+Q always stops MotionWM; that one is fixed.
 [niri.bindings]

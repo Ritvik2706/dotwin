@@ -1,0 +1,8 @@
+g: https://www.google.com/search?q=%s Google
+y: https://www.youtube.com/results?search_query=%s YouTube
+gh: https://github.com/search?q=%s&type=repositories GitHub
+r: https://www.reddit.com/search/?q=%s Reddit
+w: https://www.wikipedia.org/w/index.php?title=Special:Search&search=%s Wikipedia
+m: https://www.google.com/maps?q=%s Google Maps
+d: https://duckduckgo.com/?q=%s DuckDuckGo
+n: https://search.nixos.org/packages?channel=unstable&query=%s Nix packages

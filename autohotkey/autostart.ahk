@@ -1,8 +1,7 @@
 ; Starts the desktop stack at logon, from a scheduled task (see CLAUDE.md).
 ; The Startup folder is too slow: Windows runs the Run-key apps first, one at a
 ; time with up to 30 s each, so Startup items began about 5 minutes after logon.
-; MotionWM's own "Start with Windows" is off too, and Flow Launcher's
-; "start on system startup" is off so it starts only from here.
+; MotionWM's own "Start with Windows" is off too, so it starts only from here.
 #Requires AutoHotkey v2.0
 #NoTrayIcon
 #SingleInstance Off
@@ -24,9 +23,6 @@ if !ProcessExist("MotionWMTray.exe")
     Run('"' Programs '\MotionWM\MotionWMTray.exe"')
 if !ProcessExist("caelestia-shell.exe")
     Run('"' Programs '\caelestia-win\caelestia-shell.exe"')
-; Squirrel's stub, which survives Flow updates (the real exe is in app-<version>\).
-if !ProcessExist("Flow.Launcher.exe")
-    Run(EnvGet("LOCALAPPDATA") "\FlowLauncher\Flow.Launcher.exe")
 ; Monitor brightness (Alt + volume knob), games included. Its own "launch at
 ; startup" is off so it starts only from here.
 Twinkle := EnvGet("LOCALAPPDATA") "\Programs\twinkle-tray\Twinkle Tray.exe"

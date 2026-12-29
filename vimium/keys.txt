@@ -1,0 +1,26 @@
+# Hints: s opens here, S opens a new tab and goes to it, F (default) opens one in the background.
+map s LinkHints.activateMode
+map S LinkHints.activateModeToOpenInNewForegroundTab
+map zf LinkHints.activateModeWithQueue
+
+# Tabs: J is down and K is up in Zen's vertical tab bar.
+map J nextTab
+map K previousTab
+map d removeTab
+map u restoreTab
+map t Vomnibar.activateInNewTab
+map zd duplicateTab
+
+# Alt belongs to MotionWM, so these replace Vimium's Alt+P, Alt+M and Alt+F (zf above).
+map zp togglePinTab
+map zm toggleMuteTab
+unmap <a-p>
+unmap <a-m>
+unmap <a-f>
+
+# Scrolling half a page, since d and u are taken.
+map <c-d> scrollPageDown
+map <c-u> scrollPageUp
+
+map zz zoomReset
+map ' Marks.activateGotoMode
